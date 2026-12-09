@@ -2,7 +2,7 @@
 /**
  * generate-image-prompts.js
  *
- * Reads the DB (index.html) and YOGA_DB (js/yoga.js) and produces structured
+ * Reads the DB (index.html) and YOGA_DB (js/yoga-data.js) and produces structured
  * image-generation prompts for every exercise.
  *
  * Outputs:
@@ -383,7 +383,7 @@ function loadDB() {
 }
 
 function loadYogaDB() {
-  const file = path.join(ROOT, 'js', 'yoga.js');
+  const file = path.join(ROOT, 'js', 'yoga-data.js');
   const src = fs.readFileSync(file, 'utf8');
   const literal = extractArrayLiteral(src, 'const YOGA_DB = ');
   const arr = evalArrayLiteral(literal, 'YOGA_DB');

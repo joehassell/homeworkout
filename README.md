@@ -138,7 +138,8 @@ homeworkout/
 ├── index.html                    # Web app — UI + generator + timer
 ├── js/
 │   ├── exercises.js              # Exercise database (113 exercises)
-│   ├── yoga.js                   # Yoga pose DB + generator (47 poses, 5 styles)
+│   ├── yoga-data.js              # Yoga pose DB and style configs (47 poses, 5 styles)
+│   ├── yoga.js                   # Yoga generator
 │   ├── builder.js                # Work/rest interval calculations
 │   ├── templates.js              # 32 expert workout templates
 │   ├── capability.js             # Safety filtering (age, BMI, mobility)
