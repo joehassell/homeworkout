@@ -59,7 +59,7 @@ function renderExerciseLibrary() {
       if (App.state.exlibFilters.body === 'yoga') {
         if (!ex.cat.startsWith('yoga-')) return false;
       } else {
-        const cats = App.generatorUi.REGIONS[App.state.exlibFilters.body] || [];
+        const cats = App.generator.REGIONS[App.state.exlibFilters.body] || [];
         if (!cats.includes(ex.cat)) return false;
       }
     }

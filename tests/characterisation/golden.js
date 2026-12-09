@@ -57,7 +57,7 @@ function resetState(c) {
   App.state.userProfile = { ...window.capability.DEFAULT_PROFILE, ...c.profile };
   App.state.userWeightKg = 70;
   App.state.exerciseSettings = { ...window.capability.DEFAULT_EXERCISE_SETTINGS };
-  App.state.focusState = { ...App.generatorUi.DEFAULT_FOCUS, ...(c.focus || {}) };
+  App.state.focusState = { ...App.generator.DEFAULT_FOCUS, ...(c.focus || {}) };
   App.state.userGoals = (c.goals || []).slice();
   App.state.workout = [];
   App.state.activeTemplateName = null;

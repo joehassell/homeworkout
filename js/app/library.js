@@ -350,7 +350,7 @@ function addExercise(name) {
   const sets = App.state.config.sets || 1;
   // Work backwards through sets so splice indices stay valid.
   for (let s = sets - 1; s >= 0; s--) {
-    const entry = App.generatorUi.buildMainEntry(ex, App.state.config.type, App.state.config.intensity, s);
+    const entry = App.generator.buildMainEntry(ex, App.state.config.type, App.state.config.intensity, s);
     // Find the last main exercise of this set
     let insertAt = App.state.workout.length; // default: end
     // Find the first cooldown or end

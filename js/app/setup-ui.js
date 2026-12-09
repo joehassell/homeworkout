@@ -95,7 +95,7 @@ function navTo(screen) {
 }
 
 function resetFocus() {
-  App.state.focusState = { ...App.generatorUi.DEFAULT_FOCUS };
+  App.state.focusState = { ...App.generator.DEFAULT_FOCUS };
   App.equipment.syncFocusUI();
 }
 

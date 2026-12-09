@@ -254,7 +254,7 @@ function advancePhase() {
       // Post-warmup rest: special voice + maybe ramp-up prompt.
       const nextIdx = App.state.timerState.idx + 1;
       const nextEntry = App.state.workout[nextIdx];
-      if (w.section === 'warmup' && w.restLabel === App.core.POST_WARMUP_LABEL) {
+      if (w.section === 'warmup' && w.restLabel === App.generator.POST_WARMUP_LABEL) {
         App.speech.speak('Warm-up done. Get ready.');
       } else if (nextEntry) {
         const sideHint = nextEntry.single_sided ? ' (single side)' : '';

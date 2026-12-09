@@ -153,7 +153,7 @@ function finishWorkout() {
     actualDurationSec,
     focus: { ...App.state.focusState },
     warmup: warmupExercises,
-    post_warmup_rest_seconds: App.generatorUi.POST_WARMUP_REST,
+    post_warmup_rest_seconds: App.generator.POST_WARMUP_REST,
     exercises: mainExercises,
     cooldown: cooldownExercises,
     strengthSetLog: App.state.config.type === 'strength' && App.state.strengthSetLog.length > 0 ? App.state.strengthSetLog : undefined,

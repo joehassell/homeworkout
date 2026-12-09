@@ -349,8 +349,8 @@ function chooseSwap(name) {
     const t = App.state.workout[i];
     if (!t) return;
     t.exercise = newEx;
-    if (t.section === 'warmup') { t.workSec = App.generatorUi.WARMUP_PER_MOVE; }
-    else if (t.section === 'cooldown') { t.workSec = App.generatorUi.COOLDOWN_PER_MOVE; }
+    if (t.section === 'warmup') { t.workSec = App.generator.WARMUP_PER_MOVE; }
+    else if (t.section === 'cooldown') { t.workSec = App.generator.COOLDOWN_PER_MOVE; }
   });
   applyInterSetRest();
   closeSwap();

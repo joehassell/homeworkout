@@ -453,23 +453,23 @@ describe('Generator — workout structure', () => {
 
 describe('Cooldown — scaling', () => {
   it('15min session gets 5min cooldown', () => {
-    const dur = App.generatorUi.cooldownDuration(15, []);
+    const dur = App.generator.cooldownDuration(15, []);
     assertEqual(dur, 300);
   });
 
   it('45min session gets 6min cooldown', () => {
-    const dur = App.generatorUi.cooldownDuration(45, []);
+    const dur = App.generator.cooldownDuration(45, []);
     assertEqual(dur, 360);
   });
 
   it('60min session gets 8min cooldown', () => {
-    const dur = App.generatorUi.cooldownDuration(60, []);
+    const dur = App.generator.cooldownDuration(60, []);
     assertEqual(dur, 480);
   });
 
   it('mobility goal multiplies cooldown by 1.5', () => {
-    const base = App.generatorUi.cooldownDuration(30, []);
-    const withGoal = App.generatorUi.cooldownDuration(30, ['mobility']);
+    const base = App.generator.cooldownDuration(30, []);
+    const withGoal = App.generator.cooldownDuration(30, ['mobility']);
     assertEqual(withGoal, Math.round(base * 1.5));
   });
 });
@@ -1104,7 +1104,7 @@ describe('Yoga — profile safety filter', () => {
     App.state.config = { type: 'yoga', duration: dur, intensity: 'moderate', sets: 1, yogaStyle: style, yogaExperience: 'confident' };
     App.state.userProfile = { ...restricted };
     App.state.userWeightKg = 70;
-    App.state.focusState = { ...App.generatorUi.DEFAULT_FOCUS };
+    App.state.focusState = { ...App.generator.DEFAULT_FOCUS };
     App.state.yogaEquipment = new Set(['mat', 'wall']);
     App.state.workout = [];
     return captureGenError(() => App.generatorUi.generateWorkout());
@@ -1145,7 +1145,7 @@ describe('Generator module — pure entry point', () => {
       profile: { ...window.capability.DEFAULT_PROFILE, fitness_level: 'intermediate', height_cm: 175 },
       weightKg: 75,
       settings: { ...window.capability.DEFAULT_EXERCISE_SETTINGS },
-      focus: { ...App.generatorUi.DEFAULT_FOCUS },
+      focus: { ...App.generator.DEFAULT_FOCUS },
       goals: [],
       db: DB,
       prevWorkout: [],

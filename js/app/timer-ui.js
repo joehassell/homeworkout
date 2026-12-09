@@ -126,9 +126,9 @@ function updateTimerUI() {
   // Show the next exercise's description during rest only — gives the user a moment to read up.
   // Strength ramp-up prompt overrides during the post-warmup rest if the first main is loaded.
   if (
-    App.state.timerState.phase === 'rest' && w.section === 'warmup' && w.restLabel === App.core.POST_WARMUP_LABEL &&
+    App.state.timerState.phase === 'rest' && w.section === 'warmup' && w.restLabel === App.generator.POST_WARMUP_LABEL &&
     App.state.config.type === 'strength' && nextEntry &&
-    nextEntry.exercise.equip.some(eq => App.generatorUi.LOADED_EQUIP.includes(eq))
+    nextEntry.exercise.equip.some(eq => App.generator.LOADED_EQUIP.includes(eq))
   ) {
     App.state.timerEls.nextInfo.innerHTML =
       '<strong style="color:var(--accent);">Ramp-up:</strong> before your first working set of ' +

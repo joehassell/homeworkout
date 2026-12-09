@@ -243,7 +243,7 @@ function cycleFocus(el) {
   if (!region) return;
   const cur = App.state.focusState[region] || 'include';
   // All users can cycle through all focus states (include → increase → exclude)
-  const states = App.generatorUi.FOCUS_STATES;
+  const states = App.generator.FOCUS_STATES;
   const next = states[(states.indexOf(cur) + 1) % states.length];
   App.state.focusState[region] = next;
   el.className = 'pill focus-pill fs-' + next;
@@ -257,7 +257,7 @@ function loadFocus() {
       const f = JSON.parse(raw);
       if (f && typeof f === 'object') {
         Object.keys(App.state.focusState).forEach(k => {
-          if (App.generatorUi.FOCUS_STATES.includes(f[k])) App.state.focusState[k] = f[k];
+          if (App.generator.FOCUS_STATES.includes(f[k])) App.state.focusState[k] = f[k];
         });
       }
     }

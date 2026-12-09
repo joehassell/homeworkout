@@ -5,18 +5,7 @@
 // bottom. Shared mutable state lives on App.state.
 (function () {
 
-// Names other app files still use from the generator.
-const REGIONS = App.generator.REGIONS;
-const FOCUS_STATES = App.generator.FOCUS_STATES;
-const DEFAULT_FOCUS = App.generator.DEFAULT_FOCUS;
-const POST_WARMUP_REST = App.generator.POST_WARMUP_REST;
-const COOLDOWN_PER_MOVE = App.generator.COOLDOWN_PER_MOVE;
-const WARMUP_PER_MOVE = App.generator.WARMUP_PER_MOVE;
-const LOADED_EQUIP = App.generator.LOADED_EQUIP;
-const cooldownDuration = App.generator.cooldownDuration;
-const buildMainEntry = App.generator.buildMainEntry;
-
-App.state.focusState = { ...DEFAULT_FOCUS };
+App.state.focusState = { ...App.generator.DEFAULT_FOCUS };
 
 function showGenError(msg) {
   const el = document.getElementById('gen-error');
@@ -63,16 +52,7 @@ function generateWorkout() {
 }
 
 App.generatorUi = {
-  COOLDOWN_PER_MOVE,
-  DEFAULT_FOCUS,
-  FOCUS_STATES,
-  LOADED_EQUIP,
-  POST_WARMUP_REST,
-  REGIONS,
-  WARMUP_PER_MOVE,
-  buildMainEntry,
   clearGenError,
-  cooldownDuration,
   generateWorkout,
   showGenError
 };

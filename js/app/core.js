@@ -87,7 +87,6 @@ function cacheTimerEls() {
   };
 }
 const YOGA_PHASE_LABELS = { centering:'CENTERING', 'sun-sal':'SUN SALUTATION', standing:'STANDING', balance:'BALANCE', floor:'FLOOR', seated:'SEATED', 'core-flow':'CORE FLOW', supported:'SUPPORTED', savasana:'SAVASANA' };
-const POST_WARMUP_LABEL = App.generator.POST_WARMUP_LABEL;
 App.state.currentSetType = 'normal';          // set type for strength mode
 App.state.strengthSetLog = [];                // per-set log for current workout [{name, type, reps, weight_kg, rpe}]
 App.state.wasPausedBeforeInfo = false;
@@ -96,7 +95,6 @@ App.state.voiceEnabled = true;
 
 
 App.core = {
-  POST_WARMUP_LABEL,
   YOGA_PHASE_LABELS,
   cacheTimerEls,
   cmToFtIn,
