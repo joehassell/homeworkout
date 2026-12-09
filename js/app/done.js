@@ -257,10 +257,10 @@ function doneActionRecord() {
 }
 
 function _completeProgramDayIfActive() {
-  if (!window._programWorkout || !window.ProgramState) return;
-  var pw = window._programWorkout;
+  if (!activeProgramDay || !window.ProgramState) return;
+  var pw = activeProgramDay;
   window.ProgramState.completeDay(pw.week, pw.day, pendingSessionId, pendingRpe);
-  window._programWorkout = null;
+  activeProgramDay = null;
 }
 
 function doneActionModify() {

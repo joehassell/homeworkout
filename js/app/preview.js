@@ -2,7 +2,12 @@
 // Classic script: shares one global scope with the other js/app files,
 // which index.html loads in order. Moved verbatim from index.html.
 // ── Program workout bridge ─────────────────────────────
-function startProgramWorkout(resolved) {
+// Program day the current workout came from ({week, day}), or null. Set when a
+// program workout starts; cleared when that day is completed (done.js).
+let activeProgramDay = null;
+
+function startProgramWorkout(resolved, programDay) {
+  activeProgramDay = programDay || null;
   if (!resolved || !resolved.exercises || resolved.exercises.length === 0) return;
   workout = [];
   activeTemplateName = resolved.title || 'Program Workout';
@@ -26,7 +31,7 @@ function startProgramWorkout(resolved) {
         intensity: 'moderate',
         single_sided: !!dbEntry.single_sided,
         _programReps: ex.reps || null,
-        _programMeta: { week: window._programWorkout ? window._programWorkout.week : null, day: window._programWorkout ? window._programWorkout.day : null }
+        _programMeta: { week: activeProgramDay ? activeProgramDay.week : null, day: activeProgramDay ? activeProgramDay.day : null }
       });
     }
   });

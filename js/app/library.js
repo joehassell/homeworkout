@@ -165,7 +165,7 @@ function renderLibrary() {
           (tpl.description ? '<div style="font-size:0.75rem;color:var(--text-dim);margin-top:4px;width:100%;">' + escapeHtml(tpl.description) + '</div>' : '') +
         '</div>' +
         '<div class="library-card-actions">' +
-          '<button class="btn btn-primary" onclick="window._tplFiltered=window.templates.TEMPLATES;applyTemplate(' + globalIdx + ')">Start</button>' +
+          '<button class="btn btn-primary" onclick="applyTemplate(' + globalIdx + ', true)">Start</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -224,7 +224,7 @@ function showTemplatePicker() {
   }
   if (!html) html = '<div class="tpl-card-empty">No templates available.</div>';
   list.innerHTML = html;
-  window._tplFiltered = allTpls;
+  templatePickerList = allTpls;
   document.getElementById('template-modal').classList.add('active');
 }
 
@@ -241,8 +241,13 @@ function closeTemplateIfBg(e) {
   if (e.target === document.getElementById('template-modal')) closeTemplatePicker();
 }
 
-function applyTemplate(idx) {
-  const tpls = window._tplFiltered || [];
+// Templates the picker's buttons index into (set when the picker opens).
+let templatePickerList = [];
+
+// idx indexes the picker list, or the full template list when fromLibrary.
+function applyTemplate(idx, fromLibrary) {
+  if (fromLibrary) templatePickerList = window.templates.TEMPLATES;
+  const tpls = templatePickerList;
   const tpl = tpls[idx];
   if (!tpl) return;
   closeTemplatePicker();
@@ -301,7 +306,7 @@ function showAddExerciseModal() {
   let searchHtml = '<input type="text" class="add-search" id="add-exercise-search" placeholder="Search exercises..." oninput="filterAddExercises()">';
   list.innerHTML = '';
   // Store available list for filtering
-  window._addExPool = available;
+  addExercisePool = available;
   const wrapper = document.getElementById('swap-modal');
   // Insert search before list
   const existingSearch = document.getElementById('add-exercise-search');
@@ -311,9 +316,12 @@ function showAddExerciseModal() {
   wrapper.classList.add('active');
 }
 
+// Exercises the add-exercise search filters (set when the list opens).
+let addExercisePool = [];
+
 function filterAddExercises() {
   const q = (document.getElementById('add-exercise-search')?.value || '').toLowerCase();
-  const pool = window._addExPool || [];
+  const pool = addExercisePool;
   const filtered = q ? pool.filter(e => e.name.toLowerCase().includes(q) || e.muscles.some(m => m.toLowerCase().includes(q))) : pool;
   const list = document.getElementById('swap-list');
   if (filtered.length === 0) {

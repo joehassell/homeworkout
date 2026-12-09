@@ -376,23 +376,8 @@
 
     if (!resolved || resolved.type !== 'inline') return;
 
-    // Feed into existing workout flow by setting window._programWorkout
-    window._programWorkout = {
-      week: today.week,
-      day: today.day,
-      title: resolved.title,
-      exercises: resolved.exercises,
-      duration_min: resolved.duration_min
-    };
-
-    // Trigger the existing preview/timer flow
-    if (typeof window.startProgramWorkout === 'function') {
-      window.startProgramWorkout(resolved);
-    } else {
-      // Fallback: store and let index.html pick it up
-      window._pendingProgramWorkout = resolved;
-      showScreen('preview');
-    }
+    // Hand off to the existing preview/timer flow, tagged with the program day
+    window.startProgramWorkout(resolved, { week: today.week, day: today.day });
   }
 
   // ── Assessment ─────────────────────────────────────────
