@@ -1,0 +1,314 @@
+// Watch connectivity, iCloud sync and iPad relay.
+// Classic script: shares one global scope with the other js/app files,
+// which index.html loads in order. Moved verbatim from index.html.
+// ── Watch Connectivity bridge ─────────────────────────
+let watchConnected = false;
+let currentHeartRate = 0;
+
+let _watchConnectivityInited = false;
+function initWatchConnectivity() {
+  if (!isNative()) return;
+  if (_watchConnectivityInited) return;
+  _watchConnectivityInited = true;
+  // The Watch app + paired-watch + companion install are the real gate.
+  // Don't gate on Entitlement.isPro() — if Pro is granted later (promo code,
+  // restored purchase), HR samples already arriving over WC would be missed.
+  try {
+    const wc = window.Capacitor.Plugins.WatchConnectivityPlugin;
+
+    // Listen for heart rate from watch
+    wc.addListener('watchHeartRate', (data) => {
+      currentHeartRate = Math.round(data.bpm || 0);
+      const hrEl = document.getElementById('t-hr');
+      const hrVal = document.getElementById('t-hr-val');
+      if (hrEl && hrVal && currentHeartRate > 0) {
+        hrEl.style.display = '';
+        hrEl.classList.remove('waiting');
+        hrVal.textContent = currentHeartRate;
+        updateHRZoneDisplay(currentHeartRate);
+        checkHRZoneCoaching(currentHeartRate);
+      }
+    });
+
+    // Listen for control commands from watch
+    wc.addListener('watchControl', (data) => {
+      switch (data.action) {
+        case 'pause':
+          if (timerState.running && !timerState.paused) togglePause();
+          break;
+        case 'resume':
+          if (timerState.running && timerState.paused) togglePause();
+          break;
+        case 'skip':
+          if (timerState.running) skipExercise();
+          break;
+        case 'restart':
+          if (timerState.running) {
+            const w = workout[timerState.idx];
+            if (w) {
+              timerState.phase = 'work';
+              timerState.remaining = w.workSec;
+              timerState.elapsed = 0;
+              timerState.strengthSide = 0;
+              updateTimerUI();
+              watchSendState();
+            }
+          }
+          break;
+        case 'end':
+          if (timerState.running) {
+            const reached = workout
+              .map((w, i) => ({ w, i }))
+              .filter(({ w, i }) => w.section === 'main' && i < timerState.idx)
+              .length;
+            if (reached === 0) {
+              stopWorkout();
+            } else {
+              timerState.endedEarly = true;
+              finishWorkout();
+            }
+          }
+          break;
+      }
+    });
+
+    // Listen for music control from watch
+    wc.addListener('watchMusicControl', (data) => {
+      // Music controls are handled natively by WatchConnectivityPlugin
+      // via MPMusicPlayerController. JS listener is for future use.
+    });
+
+    // Listen for watch reachability changes
+    wc.addListener('watchReachability', (data) => {
+      watchConnected = !!data.reachable;
+    });
+
+    // Check initial state and update Watch settings UI
+    wc.isWatchAvailable().then(r => {
+      watchConnected = !!r.reachable;
+      isRelaySource = !!r.supported;
+      updateWatchStatus(r);
+    }).catch(() => {
+      updateWatchStatus({ supported: false, paired: false, reachable: false });
+    });
+    // Timeout fallback if plugin hangs
+    setTimeout(() => {
+      const el = document.getElementById('watch-status');
+      if (el && el.textContent === 'Checking...') {
+        updateWatchStatus({ supported: false, paired: false, reachable: false });
+      }
+    }, 5000);
+  } catch (e) {
+    const el = document.getElementById('watch-status');
+    if (el) el.textContent = 'Not available';
+  }
+}
+
+function updateWatchStatus(r) {
+  const statusEl = document.getElementById('watch-status');
+  const btnEl = document.getElementById('watch-install-btn');
+  if (!statusEl) return;
+  if (r.paired && r.installed) {
+    statusEl.textContent = r.reachable ? 'Connected' : 'Paired (not reachable)';
+    statusEl.classList.add('connected');
+    statusEl.classList.remove('disconnected');
+    if (btnEl) btnEl.textContent = 'Open Watch App';
+  } else if (r.paired) {
+    statusEl.textContent = 'Watch paired — app not installed';
+    statusEl.classList.remove('connected');
+    statusEl.classList.add('disconnected');
+    if (btnEl) btnEl.textContent = 'Install on Watch';
+  } else {
+    statusEl.textContent = 'No Apple Watch paired';
+    statusEl.classList.remove('connected');
+    statusEl.classList.add('disconnected');
+    if (btnEl) btnEl.textContent = 'Open Watch App';
+  }
+}
+
+function openWatchAppSettings() {
+  // Deep-link to the Watch app on iPhone where the user can install the companion
+  if (isNative()) {
+    try {
+      // Open the Apple Watch app's "My Watch" screen
+      window.Capacitor.Plugins.App && window.Capacitor.Plugins.App.openUrl({ url: 'itms-watchs://' });
+    } catch (e) {
+      // Fallback: open the Watch app via general settings URL
+      try {
+        window.Capacitor.Plugins.App && window.Capacitor.Plugins.App.openUrl({ url: 'App-prefs:WATCH' });
+      } catch (e2) {}
+    }
+  }
+}
+
+function watchSendState() {
+  if (!isNative() || !timerState.running) return;
+  try {
+    const w = workout[timerState.idx];
+    const next = workout[timerState.idx + 1];
+    window.Capacitor.Plugins.WatchConnectivityPlugin.sendWorkoutState({
+      exerciseName: w ? w.exercise.name : '',
+      phase: timerState.phase,
+      remaining: timerState.remaining,
+      section: w ? w.section : 'main',
+      nextExerciseName: next ? next.exercise.name : '',
+      exerciseIndex: timerState.idx,
+      exerciseCount: timerState.mainCount,
+      totalRemaining: timerState.totalRemaining,
+      isPaused: timerState.paused,
+      workoutType: config.type,
+      workSec: w ? w.workSec : 0,
+      restSec: w ? w.restSec : 0,
+    });
+  } catch (e) { /* degrade silently */ }
+}
+
+function watchSendCommand(type, data) {
+  if (!isNative()) return;
+  try {
+    window.Capacitor.Plugins.WatchConnectivityPlugin.sendCommand({
+      type: type,
+      data: data || {},
+    });
+  } catch (e) {}
+}
+
+function computeTotalRemaining() {
+  let total = timerState.remaining;
+  // If in work phase, also include the current entry's rest
+  const w = workout[timerState.idx];
+  if (timerState.phase === 'work' && w) {
+    total += w.restSec || 0;
+  }
+  for (let i = timerState.idx + 1; i < workout.length; i++) {
+    total += workout[i].workSec + workout[i].restSec;
+  }
+  return total;
+}
+function nativeHaptic(style) {
+  if (!isNative()) return;
+  const H = window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+  if (!H) return;
+  try {
+    if (style === 'selection') H.selectionStart();
+    else if (style === 'heavy') H.impact({ style: 'HEAVY' });
+    else if (style === 'medium') H.impact({ style: 'MEDIUM' });
+    else H.impact({ style: 'LIGHT' });
+  } catch (e) {}
+}
+
+// ── iCloud sync bridge ──────────────────────────────
+const SYNC_KEYS = ['wk_sessions','wk_settings','wk_equipment','wk_focus',
+                   'wk_saved_workouts','wk_exercise_prs','wk_weekly_plan','wk_equip_prefs',
+                   'wk_program_state','wk_programs_history','wk_milestones','wk_trial_consumed'];
+
+async function initCloudSync() {
+  if (!isNative()) return;
+  try {
+    const cs = window.Capacitor.Plugins.iCloudSyncPlugin;
+
+    // Load cloud data on startup (cloud fills empty local keys)
+    const { pairs } = await cs.loadAllFromCloud({ keys: SYNC_KEYS });
+    for (const { key, value } of pairs) {
+      if (value && !localStorage.getItem(key)) {
+        localStorage.setItem(key, value);
+      }
+    }
+
+    // Listen for remote changes from other devices
+    cs.addListener('cloudSync', (data) => {
+      // Watch relay data from iPhone → iPad
+      if (data.key === RELAY_KEY && data.value) {
+        applyRelayData(data.value);
+        return;
+      }
+      if (data.key && data.value && SYNC_KEYS.includes(data.key)) {
+        localStorage.setItem(data.key, data.value);
+        // Reload relevant state into memory
+        if (data.key === 'wk_settings') loadAppSettings();
+        if (data.key === 'wk_equipment') loadEquipmentSelection();
+        if (data.key === 'wk_focus') loadFocus();
+        if (data.key === 'wk_equip_prefs') { loadEquipPrefs(); syncEquipFromPrefs(); }
+      }
+    });
+  } catch (e) { /* degrade silently */ }
+}
+
+// Push a single key to iCloud whenever localStorage changes
+function cloudPush(key) {
+  if (!isNative()) return;
+  try {
+    const value = localStorage.getItem(key);
+    if (value) {
+      window.Capacitor.Plugins.iCloudSyncPlugin.syncToCloud({ key, value });
+    }
+  } catch (e) {}
+}
+
+// ── iPad←iPhone Watch relay via iCloud KV ────────────
+// iPhone writes Watch HR + state to iCloud KV; iPad reads it.
+const RELAY_KEY = 'swg.watch_relay';
+let isRelaySource = false; // true on iPhone (has Watch), false on iPad
+
+function relayWatchState() {
+  // Only relay if this device has Watch connectivity (iPhone)
+  if (!isRelaySource || !timerState.running) return;
+  try {
+    const relay = JSON.stringify({
+      hr: currentHeartRate,
+      ts: Date.now(),
+      phase: timerState.phase,
+      exerciseName: workout[timerState.idx] ? workout[timerState.idx].exercise.name : '',
+      remaining: timerState.remaining,
+      idx: timerState.idx,
+      musicTitle: musicState.title || '',
+      musicArtist: musicState.artist || '',
+      musicIsPlaying: !!musicState.isPlaying,
+    });
+    window.Capacitor.Plugins.iCloudSyncPlugin.syncToCloud({ key: RELAY_KEY, value: relay });
+  } catch (e) {}
+}
+
+let relayStaleTimer = null;
+function applyRelayData(json) {
+  // iPad receives Watch data relayed from iPhone
+  try {
+    const d = JSON.parse(json);
+    const age = Date.now() - d.ts;
+    const hrEl = document.getElementById('t-hr');
+    const hrVal = document.getElementById('t-hr-val');
+    const hrSource = document.getElementById('t-hr-source');
+    // Stale data (>10s) — show waiting indicator
+    if (age > 10000) {
+      if (hrEl && timerState.running) {
+        hrEl.classList.add('waiting');
+        if (hrSource) hrSource.textContent = 'Waiting...';
+      }
+      return;
+    }
+    if (d.hr > 0) {
+      currentHeartRate = Math.round(d.hr);
+      if (hrEl && hrVal && timerState.running) {
+        hrEl.style.display = '';
+        hrEl.classList.remove('waiting');
+        hrVal.textContent = currentHeartRate;
+        if (hrSource) hrSource.textContent = 'HR via iPhone';
+        updateHRZoneDisplay(currentHeartRate);
+      }
+    }
+    // Music state from iPhone relay
+    if (d.musicTitle) {
+      const title = document.getElementById('music-title');
+      const artist = document.getElementById('music-artist');
+      if (title) title.textContent = d.musicTitle;
+      if (artist) artist.textContent = d.musicArtist || '';
+    }
+    // Reset stale timer
+    clearTimeout(relayStaleTimer);
+    relayStaleTimer = setTimeout(() => {
+      if (hrEl) hrEl.classList.add('waiting');
+      if (hrSource) hrSource.textContent = 'Waiting...';
+    }, 10000);
+  } catch (e) {}
+}
+
