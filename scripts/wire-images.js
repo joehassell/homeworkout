@@ -4,7 +4,7 @@
  *
  * After images are generated and placed in www/img/exercises/{slug}.webp,
  * this script adds  image: "slug.webp"  to each exercise entry in
- * js/exercises.js (DB) and js/yoga-data.js (YOGA_DB).
+ * js/exercises.js and js/exercises-extended.js (DB) and js/yoga-data.js (YOGA_DB).
  *
  * It only adds the field if:
  *   1. The corresponding .webp file exists on disk
@@ -106,9 +106,12 @@ console.log(`Yoga exercises: ${yogaSlugs.length}`);
 if (dryRun) console.log('DRY RUN — no files will be written\n');
 
 const exercisesJs = path.join(ROOT, 'www', 'js', 'exercises.js');
+const exercisesExtendedJs = path.join(ROOT, 'www', 'js', 'exercises-extended.js');
 const yogaJs      = path.join(ROOT, 'www', 'js', 'yoga-data.js');
 
 patchFile(exercisesJs, strengthSlugs);
+// Slugs without an image were already counted as missing above.
+patchFile(exercisesExtendedJs, strengthSlugs.filter(s => onDisk.has(s + '.webp')));
 patchFile(yogaJs, yogaSlugs);
 
 console.log(`\nWired: ${wiredCount}  Missing images: ${missingCount}`);

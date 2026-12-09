@@ -21,7 +21,7 @@ function loadAppModules(rootDir) {
   sandbox.window.ProgramState = { isTrialConsumed: () => false };
 
   const files = [
-    'js/exercises.js', 'js/builder.js', 'js/capability.js',
+    'js/exercises.js', 'js/exercises-extended.js', 'js/builder.js', 'js/capability.js',
     'js/templates-training.js', 'js/templates-yoga.js', 'js/templates.js', 'js/yoga-data.js', 'js/yoga.js',
     'js/programs.js', 'js/program-state.js', 'js/program-resolver.js',
     // The app's real workout generator (pure; reads no app globals).

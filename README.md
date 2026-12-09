@@ -137,7 +137,8 @@ In Xcode, select the **HomeWorkoutWatch** scheme, pick a watch simulator, and pr
 homeworkout/
 ├── index.html                    # Web app — UI + generator + timer
 ├── js/
-│   ├── exercises.js              # Exercise database (113 exercises)
+│   ├── exercises.js              # Exercise database, part 1
+│   ├── exercises-extended.js     # Exercise database, part 2 (equipment, machines, ISOHIIT)
 │   ├── yoga-data.js              # Yoga pose DB and style configs (47 poses, 5 styles)
 │   ├── yoga.js                   # Yoga generator
 │   ├── builder.js                # Work/rest interval calculations
