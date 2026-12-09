@@ -141,7 +141,9 @@ homeworkout/
 │   ├── yoga-data.js              # Yoga pose DB and style configs (47 poses, 5 styles)
 │   ├── yoga.js                   # Yoga generator
 │   ├── builder.js                # Work/rest interval calculations
-│   ├── templates.js              # 32 expert workout templates
+│   ├── templates-training.js     # Expert workout templates (non-yoga)
+│   ├── templates-yoga.js         # Expert yoga templates
+│   ├── templates.js              # Template filtering and workout building
 │   ├── capability.js             # Safety filtering (age, BMI, mobility)
 │   ├── storage.js                # localStorage wrapper + JSON backup
 │   ├── history.js                # History view rendering
