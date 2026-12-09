@@ -25,7 +25,7 @@ We've shipped the **foundations** — prompt generation, equipment icon system, 
 
 | Path | Purpose |
 |---|---|
-| `docs/image-bakeoff.md` | 5-exercise × 4-model side-by-side prompt pack for choosing the workhorse model (Nano Banana / Flux 1.1 Pro Ultra / Midjourney v7 / Grok Imagine). Paste-ready prompts. |
+| `docs/archive/image-bakeoff.md` | 5-exercise × 4-model side-by-side prompt pack for choosing the workhorse model (Nano Banana / Flux 1.1 Pro Ultra / Midjourney v7 / Grok Imagine). Paste-ready prompts. |
 | `scripts/generate-image-prompts.js` | Node script (zero deps) that reads `js/exercises.js` (DB) + `js/yoga.js` (YOGA_DB) + `index.html` (`EQUIPMENT_CATALOG` + `EQUIPMENT_ICON`) and produces structured prompts + an equipment manifest with drift detection. |
 | `scripts/output/exercise-prompts.json` | 161 prompts keyed by slug. API-ready. |
 | `scripts/output/exercise-prompts.md` | Human-reviewable prompts grouped by category. |
@@ -118,7 +118,7 @@ All 76 existing tests pass. None of this work touched test-relevant code paths, 
 
 ### Step 1 — Run the bake-off (~30 min)
 
-`docs/image-bakeoff.md` has 20 prompts (5 exercises × 4 models) ready to paste.
+`docs/archive/image-bakeoff.md` has 20 prompts (5 exercises × 4 models) ready to paste.
 
 1. Pick a single subject reference image (or generate the Air Squat first and use it as the consistency anchor for the other four).
 2. Paste each prompt into the corresponding tool — Nano Banana, Flux 1.1 Pro Ultra (via Replicate or fal), Midjourney v7, Grok Imagine.

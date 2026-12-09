@@ -191,7 +191,7 @@ homeworkout/
 Verify all workout configurations (80 standard + 25 yoga + exercise/template/capability checks):
 
 ```bash
-npm test  # or run the inline Python/Node harness in HANDOFF.md §6
+npm test
 ```
 
 Expected: `76 passing, 0 failing`

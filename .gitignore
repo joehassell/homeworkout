@@ -36,3 +36,6 @@ vendor/bundle/
 tmp/
 test-results/
 tests/e2e/test-results/
+
+# Claude Code per-machine settings (may hold local secrets)
+.claude/settings.local.json
