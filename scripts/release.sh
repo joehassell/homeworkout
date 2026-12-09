@@ -25,8 +25,9 @@
 #   --minor              bump marketing minor version (1.0.0 -> 1.1.0)
 #   --major              bump marketing major version (1.0.0 -> 2.0.0)
 #   --allow-dirty        skip the clean-working-tree check
-#   --skip-build         skip web build, archive and export; upload the IPA
-#                        already in build/export/
+#   --skip-build         skip the version bump, web build, archive and export;
+#                        upload the IPA already in build/export/ under the
+#                        current version (e.g. to retry a failed upload)
 #   --skip-upload        archive and export only, do not upload
 #   --no-tag             do not create or push a git tag
 #   --whats-new "..."    (metadata only) override the "What's New" text
@@ -355,21 +356,30 @@ cmd_release() {
 
   step "Determine new versions"
   local new_marketing new_build
-  read -r new_marketing new_build < <(next_versions)
-  info "Current: $(read_marketing_version) (build $(read_build_number))"
-  ok "Releasing: $new_marketing (build $new_build)"
-  bump_and_commit "$new_marketing" "$new_build"
-
   if [[ $FLAG_SKIP_BUILD -eq 0 ]]; then
+    read -r new_marketing new_build < <(next_versions)
+    info "Current: $(read_marketing_version) (build $(read_build_number))"
+    ok "Releasing: $new_marketing (build $new_build)"
+    bump_and_commit "$new_marketing" "$new_build"
     build_web
     archive_and_export
   else
-    info "Skipping web build, archive and export (--skip-build); using the existing IPA"
+    # The existing IPA was built at the current version, so don't bump.
+    new_marketing=$(read_marketing_version)
+    new_build=$(read_build_number)
+    ok "Re-releasing the existing build: $new_marketing (build $new_build)"
+    info "Skipping version bump, web build, archive and export (--skip-build)"
   fi
 
   local ipa
   ipa=$(find_ipa)
   ok "IPA: $ipa"
+  if [[ $FLAG_SKIP_BUILD -eq 1 ]]; then
+    local ipa_build
+    ipa_build=$(unzip -p "$ipa" 'Payload/*.app/Info.plist' | plutil -extract CFBundleVersion raw -o - - 2>/dev/null || true)
+    [[ "$ipa_build" == "$new_build" ]] \
+      || die "The IPA is build ${ipa_build:-unknown}, but the project is at build $new_build. Run without --skip-build."
+  fi
 
   if [[ $FLAG_SKIP_UPLOAD -eq 0 ]]; then
     upload_to_testflight "$ipa"
