@@ -1,7 +1,6 @@
 # Node / Capacitor
 node_modules/
 www/
-package-lock.json
 
 # Xcode user state (per-developer, not source-of-truth)
 **/xcuserdata/
