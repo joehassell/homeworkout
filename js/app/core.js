@@ -84,7 +84,7 @@ function cacheTimerEls() {
   };
 }
 const YOGA_PHASE_LABELS = { centering:'CENTERING', 'sun-sal':'SUN SALUTATION', standing:'STANDING', balance:'BALANCE', floor:'FLOOR', seated:'SEATED', 'core-flow':'CORE FLOW', supported:'SUPPORTED', savasana:'SAVASANA' };
-const POST_WARMUP_LABEL = 'Rest  - get ready';
+const POST_WARMUP_LABEL = App.generator.POST_WARMUP_LABEL;
 let currentSetType = 'normal';          // set type for strength mode
 let strengthSetLog = [];                // per-set log for current workout [{name, type, reps, weight_kg, rpe}]
 let wasPausedBeforeInfo = false;

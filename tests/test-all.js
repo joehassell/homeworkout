@@ -1136,6 +1136,57 @@ describe('Yoga — profile safety filter', () => {
   });
 });
 
+// ═══════════════════════════════════════════════════
+// Generator module: App.generator.generate is pure
+// ═══════════════════════════════════════════════════
+
+describe('Generator module — pure entry point', () => {
+  function input(type) {
+    return {
+      config: { type, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa', yogaExperience: 'confident' },
+      equipment: new Set(['bodyweight', 'mat', 'dumbbell', 'bench']),
+      yogaEquipment: new Set(['mat', 'wall']),
+      profile: { ...window.capability.DEFAULT_PROFILE, fitness_level: 'intermediate', height_cm: 175 },
+      weightKg: 75,
+      settings: { ...window.capability.DEFAULT_EXERCISE_SETTINGS },
+      focus: { ...DEFAULT_FOCUS },
+      goals: [],
+      db: DB,
+      prevWorkout: [],
+    };
+  }
+
+  it('returns a workout without touching app state', () => {
+    config = { type: 'hiit', duration: 20, intensity: 'light', sets: 1, yogaStyle: 'vinyasa' };
+    workout = [{ marker: true }];
+    const before = workout;
+    for (const type of ['strength', 'functional', 'yoga']) {
+      seedRandom(42);
+      const res = App.generator.generate(input(type));
+      restoreRandom();
+      assertEqual(res.error, null, `${type}: ${res.error}`);
+      assert(res.workout.length > 0, `${type}: empty workout`);
+    }
+    assert(workout === before && workout.length === 1 && workout[0].marker, 'global workout was changed');
+    assertEqual(config.type, 'hiit');
+  });
+
+  it('matches generateWorkout() for the same inputs and seed', () => {
+    const inp = input('strength');
+    config = { ...inp.config };
+    selectedEquipment = new Set(inp.equipment);
+    userProfile = { ...inp.profile };
+    userWeightKg = inp.weightKg;
+    exerciseSettings = { ...inp.settings };
+    focusState = { ...inp.focus };
+    userGoals = [];
+    workout = [];
+    seedRandom(7); generateWorkout(); restoreRandom();
+    seedRandom(7); const res = App.generator.generate(inp); restoreRandom();
+    assertEqual(JSON.stringify(res.workout), JSON.stringify(workout));
+  });
+});
+
 // Golden master for the generator and other randomised builders.
 require('./characterisation/golden.test.js');
 

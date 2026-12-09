@@ -23,7 +23,7 @@ const YOGA_EXPERIENCE = ['new', 'some', 'confident', 'experienced'];
 const YOGA_EQUIP = { mat: ['mat', 'wall'], props: ['mat', 'wall', 'block', 'strap', 'bolster', 'blanket'] };
 const FOCUS_VARIANTS = {
   all: null,
-  upperBoost: { upper: 'boost' },
+  upperBoost: { upper: 'increase' },
   noLower: { lower: 'exclude' },
   coreOnly: { upper: 'exclude', upper_push: 'exclude', upper_pull: 'exclude', lower: 'exclude', full_body: 'exclude', posterior: 'exclude' },
 };
