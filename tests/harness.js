@@ -100,11 +100,12 @@ if (typeof DB !== 'undefined' && !window.DB) window.DB = DB;
 loadModule('js/program-resolver.js');
 loadModule('js/storage.js');
 
-// Load inline script from index.html
+// Load the app scripts (js/app/*.js) in the order index.html loads them.
+// They are classic scripts sharing one global scope, like in the browser.
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const m = html.match(/<script>([\s\S]*?)<\/script>\s*<\/body>/);
-if (!m) throw new Error('Could not find inline script in index.html');
-vm.runInThisContext(m[1], { filename: 'index.html:inline' });
+const appScripts = [...html.matchAll(/<script src="(js\/app\/[^"]+)"><\/script>/g)].map(m => m[1]);
+if (appScripts.length === 0) throw new Error('No js/app scripts found in index.html');
+appScripts.forEach(loadModule);
 
 // ── Test runner ───────────────────────────────────────
 let _passed = 0, _failed = 0, _currentSuite = '';

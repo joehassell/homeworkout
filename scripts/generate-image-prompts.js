@@ -77,7 +77,7 @@ const WARDROBE = {
 
 // Equipment → render spec for photoreal exercise images. Prevents the model
 // from producing shiny gym-store gear. Covers every entry in the app's
-// EQUIPMENT_CATALOG (index.html) so adding a commercial-gym exercise to the
+// EQUIPMENT_CATALOG (js/app/equipment.js) so adding a commercial-gym exercise to the
 // DB doesn't crash this script with "unknown equipment".
 const EQUIPMENT_SPECS = {
   // Basic
@@ -394,11 +394,11 @@ function loadYogaDB() {
 }
 
 /**
- * Loads EQUIPMENT_CATALOG from index.html. The literal is an object, not
+ * Loads EQUIPMENT_CATALOG from js/app/equipment.js. The literal is an object, not
  * an array, so we use a custom extractor that balances braces.
  */
 function loadEquipmentCatalog() {
-  const file = path.join(ROOT, 'index.html');
+  const file = path.join(ROOT, 'js', 'app', 'equipment.js');
   const src = fs.readFileSync(file, 'utf8');
   const marker = 'const EQUIPMENT_CATALOG = ';
   const markerIdx = src.indexOf(marker);
@@ -425,12 +425,12 @@ function loadEquipmentCatalog() {
 }
 
 /**
- * Loads EQUIPMENT_ICON map from index.html, the wiring that maps catalog
+ * Loads EQUIPMENT_ICON map from js/app/preview.js, the wiring that maps catalog
  * ids to SVG filenames. We re-extract it here so the manifest can verify
  * every catalog entry has an icon mapping.
  */
 function loadEquipmentIconMap() {
-  const file = path.join(ROOT, 'index.html');
+  const file = path.join(ROOT, 'js', 'app', 'preview.js');
   const src = fs.readFileSync(file, 'utf8');
   const marker = 'const EQUIPMENT_ICON = ';
   const markerIdx = src.indexOf(marker);

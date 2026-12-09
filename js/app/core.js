@@ -1,0 +1,93 @@
+// App state, units and timer element cache.
+// Classic script: shares one global scope with the other js/app files,
+// which index.html loads in order. Moved verbatim from index.html.
+// ═══════════════════════════════════════════════════
+// EXERCISE DATABASE WITH INSTRUCTIONS
+// ═══════════════════════════════════════════════════
+// Exercise database loaded from js/exercises.js
+
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let config = { type:'hiit', duration:30, intensity:'moderate', sets:3, yogaStyle:'vinyasa', yogaExperience:'confident' };
+let yogaEquipment = new Set(['mat', 'wall']);
+
+// ── Units (metric/imperial) ──────────────────────────
+// Internal storage is always metric (kg, cm). Display converts as needed.
+const IMPERIAL_LOCALES = ['en-US', 'en-LR', 'my-MM'];
+function detectLocaleUnits() {
+  try {
+    const lang = navigator.language || navigator.languages?.[0] || 'en';
+    return IMPERIAL_LOCALES.some(l => lang === l || lang.startsWith(l + '-')) ? 'imperial' : 'metric';
+  } catch (e) { return 'metric'; }
+}
+let userUnits = detectLocaleUnits();
+// Conversion helpers
+function kgToLb(kg) { return kg * 2.20462; }
+function lbToKg(lb) { return lb / 2.20462; }
+function cmToFtIn(cm) { const totalIn = cm / 2.54; const ft = Math.floor(totalIn / 12); const inches = Math.round(totalIn % 12); return ft + "'" + inches + '"'; }
+function ftInToCm(ft, inches) { return (ft * 12 + inches) * 2.54; }
+function displayWeightUnit() { return userUnits === 'imperial' ? 'lb' : 'kg'; }
+function displayHeightUnit() { return userUnits === 'imperial' ? '' : 'cm'; }
+function parseHeightInput(val) {
+  if (userUnits === 'imperial') {
+    // Parse ft'in" or just a number (treated as inches)
+    const match = String(val).match(/(\d+)'?\s*(\d*)/);
+    if (match) return ftInToCm(parseInt(match[1]) || 0, parseInt(match[2]) || 0);
+    return parseFloat(val) * 2.54; // fallback: treat as inches
+  }
+  return parseFloat(val);
+}
+let userGoals = [];
+let lastCustomDuration = 40;
+const ALL_EQUIPMENT = ['bodyweight','mat','resistance band','skipping rope','dumbbell','kettlebell','barbell','bench','chinup bar','medicine ball'];
+const DEFAULT_EQUIPMENT = ['bodyweight','mat'];
+let selectedEquipment = new Set(DEFAULT_EQUIPMENT);
+let workout = [];
+let pendingSessionId = null;
+let pendingRpe = null;
+let savedWorkouts = JSON.parse(localStorage.getItem('wk_saved_workouts') || '[]');
+let timerState = { running:false, paused:false, idx:0, phase:'work', remaining:0, intervalId:null, startedAt:null };
+let timerEls = {};
+function cacheTimerEls() {
+  timerEls = {
+    timer: document.getElementById('timer'),
+    phase: document.getElementById('t-phase'),
+    name: document.getElementById('t-name'),
+    detail: document.getElementById('t-detail'),
+    time: document.getElementById('t-time'),
+    total: document.getElementById('t-total'),
+    bar: document.getElementById('t-bar'),
+    exProgress: document.getElementById('t-ex-progress'),
+    setProgress: document.getElementById('t-set-progress'),
+    repTarget: document.getElementById('t-rep-target'),
+    addRest: document.getElementById('t-add-rest'),
+    restReason: document.getElementById('t-rest-reason'),
+    strengthDone: document.getElementById('t-strength-done'),
+    weightInput: document.getElementById('t-weight-input'),
+    pauseLabel: document.getElementById('t-pause-label'),
+    pauseIcon: document.getElementById('t-pause-icon'),
+    hr: document.getElementById('t-hr'),
+    hrVal: document.getElementById('t-hr-val'),
+    prBadge: document.getElementById('t-pr-badge'),
+    setTypeRow: document.getElementById('t-set-type-row'),
+    next: document.getElementById('t-next'),
+    nextInfo: document.getElementById('t-next-info'),
+    prev: document.getElementById('t-prev'),
+    weightVal: document.getElementById('t-weight-val'),
+    weightSaved: document.getElementById('t-weight-saved'),
+    sound: document.getElementById('t-sound'),
+    voice: document.getElementById('t-voice'),
+    hrZone: document.getElementById('t-hr-zone'),
+    exerciseImg: document.getElementById('t-exercise-img'),
+  };
+}
+const YOGA_PHASE_LABELS = { centering:'CENTERING', 'sun-sal':'SUN SALUTATION', standing:'STANDING', balance:'BALANCE', floor:'FLOOR', seated:'SEATED', 'core-flow':'CORE FLOW', supported:'SUPPORTED', savasana:'SAVASANA' };
+const POST_WARMUP_LABEL = 'Rest  - get ready';
+let currentSetType = 'normal';          // set type for strength mode
+let strengthSetLog = [];                // per-set log for current workout [{name, type, reps, weight_kg, rpe}]
+let wasPausedBeforeInfo = false;
+let soundEnabled = true;
+let voiceEnabled = true;
+
