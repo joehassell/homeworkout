@@ -3,7 +3,7 @@
 ## Where it lives
 
 - **Tokens**: `css/tokens.css` -- single source of truth for all design tokens
-- **Components**: `css/styles.css` -- imports tokens.css, all component styles
+- **Components**: `css/styles.css` (base, setup), `css/workout.css` (preview, timer, done) and `css/library-settings.css` (library, history, settings), loaded in that order after tokens.css
 - Tokens are CSS custom properties on `:root`; never hardcode values that tokens cover
 
 ## Theme switching
@@ -77,7 +77,7 @@ Each theme defines: `--bg`, `--surface`, `--surface2`, `--border`, `--text`, `--
 
 ## Adding a new component
 
-1. Define styles in `css/styles.css` (never in tokens.css)
+1. Define styles in the component CSS file for its screen (never in tokens.css)
 2. Use token variables for all spacing, radii, colors, motion, and type sizes
 3. Follow existing naming: `.component-name`, `.component-name-part`
 4. Use `touch-action: manipulation` on all interactive elements

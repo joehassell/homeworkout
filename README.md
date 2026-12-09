@@ -149,7 +149,9 @@ homeworkout/
 │   └── paywall.js                # Paywall modal + purchase flow
 ├── css/
 │   ├── tokens.css                # Design tokens (5 themes)
-│   ├── styles.css                # Main styles
+│   ├── styles.css                # Base, setup screen, music, plan card
+│   ├── workout.css               # Preview, timer, strength tools, done
+│   ├── library-settings.css      # Library, equipment, nav, history, settings
 │   └── paywall.css               # Paywall + Pro lock badges
 ├── ios/
 │   ├── App/
