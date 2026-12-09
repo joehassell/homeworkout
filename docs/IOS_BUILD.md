@@ -90,25 +90,28 @@ runs authenticate non-interactively with it — no Apple ID 2FA prompts.
 ### Cutting a release
 
 ```bash
-npm run release                  # bumps build number, ships to review
+npm run release                  # bumps build number, uploads to TestFlight
 npm run release -- --minor       # 1.0.0 → 1.1.0
 npm run release -- --version=2.0.0
-npm run release:dry              # full rehearsal, nothing uploaded
-npm run release:metadata         # description/screenshots only, no new build
+npm run release:dry              # rehearsal: changes no versions, commits or uploads
+npm run release:metadata         # listing text/screenshots/What's New only, no new build
 ```
 
-The script runs preflight (clean tree, on `main`, certs, API key, Xcode,
-gems, listing source), bumps the build number across all three targets
-(main app, watch, Live Activity), runs `npm run build:web && npx cap sync
-ios`, regenerates `fastlane/metadata/` from
+`release` runs preflight (clean tree, on `main`, certs, API key, Xcode),
+bumps the build number in every target (main app, watch, Live Activity)
+and commits it, runs `npm run build:web && npx cap sync ios`, archives and
+exports the IPA with `xcodebuild`, uploads it with `xcrun altool`, then
+tags the commit `v<version>+<build>` and pushes.
+
+The build lands in **TestFlight** only. Nothing is submitted for App Store
+review: when a TestFlight build is ready, submit it by hand in App Store
+Connect.
+
+`release:metadata` is the only command that uses Fastlane (`deliver`). It
+regenerates `fastlane/metadata/` from
 [`docs/APP_STORE_LISTING.md`](APP_STORE_LISTING.md) and
 [`screenshots/`](../screenshots), composes "What's New" from commits since
-the last `v*` tag, archives the IPA, uploads it, and submits for review.
-On success it tags the commit `v<version>+<build>` and pushes.
-
-After Apple approves, the build waits for you to press **Release This
-Version** in App Store Connect (default — pass `--auto-release` to skip
-that gate).
+the last `v*` tag (or `--whats-new "..."`), and pushes them.
 
 ### What still needs the App Store Connect web UI (one-time)
 
