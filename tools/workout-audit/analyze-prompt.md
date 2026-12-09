@@ -37,7 +37,7 @@ Your job is to audit a large set of machine-generated workouts and multi-week pr
 - `js/capability.js` — Profile-to-capabilities derivation, exercise filtering
 - `js/programs.js` — Program definitions (week/day/slot structure)
 - `js/program-resolver.js` — Slot resolution with swap chains
-- `index.html` — Main generation logic (lines 2988-3554): `generateWorkout()`, `buildWarmup()`, `buildCooldown()`, `buildMainEntry()`, `applyInterSetRest()`, `reconcileTotalTime()`
+- `js/app/generator/` — Main generation logic (`App.generator.generate`, called by `generateWorkout()` in `js/app/generator.js`): `generateWorkout()`, `buildWarmup()`, `buildCooldown()`, `buildMainEntry()`, `applyInterSetRest()`, `reconcileTotalTime()`
 
 ---
 
