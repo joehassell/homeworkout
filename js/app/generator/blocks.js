@@ -93,7 +93,10 @@
       e.muscles.forEach(m => { if (mainMuscles.has(m)) s += 3; });
       return s + Math.random() * 0.05; // tiny tiebreak only — muscle signal must dominate
     };
-    const ranked = [...pool].sort((a, b) => score(b) - score(a));
+    // Score each exercise once: a comparator that calls Math.random() gives an
+    // inconsistent order that depends on the JS engine's sort algorithm.
+    const scores = new Map(pool.map(e => [e, score(e)]));
+    const ranked = [...pool].sort((a, b) => scores.get(b) - scores.get(a));
     const out = [];
     let remaining = COOLDOWN_DUR_LOCAL;
     for (const ex of ranked) {
