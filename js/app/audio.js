@@ -38,7 +38,7 @@ document.addEventListener('touchstart', unlockAudio, { once: true });
 document.addEventListener('click', unlockAudio, { once: true });
 
 function beep(freq, duration, vol=0.3) {
-  if (!soundEnabled) return;
+  if (!App.state.soundEnabled) return;
   try {
     ensureAudio();
     const o = audioCtx.createOscillator();

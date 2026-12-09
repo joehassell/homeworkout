@@ -2,11 +2,11 @@
 // Classic script: shares one global scope with the other js/app files,
 // which index.html loads in order. Moved verbatim from index.html.
 // ── HealthKit bridge ──────────────────────────────────
-let healthKitReady = false;
+App.state.healthKitReady = false;
 let healthKitSessionId = null;
-let userWeightKg = 70;
-let userProfile = { ...window.capability.DEFAULT_PROFILE, height_cm: 170 };
-let exerciseSettings = { ...window.capability.DEFAULT_EXERCISE_SETTINGS };
+App.state.userWeightKg = 70;
+App.state.userProfile = { ...window.capability.DEFAULT_PROFILE, height_cm: 170 };
+App.state.exerciseSettings = { ...window.capability.DEFAULT_EXERCISE_SETTINGS };
 
 async function initHealthKit() {
   if (!isNative()) return;
@@ -29,14 +29,14 @@ async function initHealthKit() {
     const auth = await hk.checkAuthorizationStatus();
     if (auth.status === 'authorized') {
       // Already connected — proceed to read data
-      healthKitReady = true;
+      App.state.healthKitReady = true;
       if (statusEl) { statusEl.textContent = 'Connected — workouts auto-save'; statusEl.classList.add('connected'); statusEl.classList.remove('disconnected'); }
       if (actionEl) actionEl.style.display = 'none';
       await fetchHealthKitData(hk);
     } else if (auth.status === 'not_determined') {
       // First time — request authorization (shows iOS prompt)
       const { granted } = await hk.requestAuthorization();
-      healthKitReady = granted;
+      App.state.healthKitReady = granted;
       if (statusEl) {
         statusEl.textContent = granted ? 'Connected — workouts auto-save' : 'Not connected — tap Connect to enable';
         statusEl.classList.toggle('connected', granted);
@@ -46,7 +46,7 @@ async function initHealthKit() {
       if (granted) await fetchHealthKitData(hk);
     } else {
       // Denied or unknown — show "Not connected" with Connect button
-      healthKitReady = false;
+      App.state.healthKitReady = false;
       if (statusEl) { statusEl.textContent = 'Not connected — tap Connect to enable'; statusEl.classList.add('disconnected'); statusEl.classList.remove('connected'); }
       if (actionEl) { actionEl.style.display = ''; actionEl.textContent = 'Connect'; }
     }
@@ -60,20 +60,20 @@ async function fetchHealthKitData(hk) {
   try {
     const w = await hk.getBodyWeight();
     if (w.available) {
-      userWeightKg = Math.round(w.weightKg * 10) / 10;
+      App.state.userWeightKg = Math.round(w.weightKg * 10) / 10;
       const wEl = document.getElementById('set-weight');
-      if (wEl) wEl.value = userWeightKg;
+      if (wEl) wEl.value = App.state.userWeightKg;
       saveAppSettings();
     }
     // Auto-detect age from HealthKit
     const dob = await hk.getDateOfBirth();
     if (dob.available && dob.age > 0) {
       const age = dob.age;
-      if (age < 18) userProfile.age_band = 'under_18';
-      else if (age <= 39) userProfile.age_band = '18-39';
-      else if (age <= 54) userProfile.age_band = '40-54';
-      else if (age <= 69) userProfile.age_band = '55-69';
-      else userProfile.age_band = '70+';
+      if (age < 18) App.state.userProfile.age_band = 'under_18';
+      else if (age <= 39) App.state.userProfile.age_band = '18-39';
+      else if (age <= 54) App.state.userProfile.age_band = '40-54';
+      else if (age <= 69) App.state.userProfile.age_band = '55-69';
+      else App.state.userProfile.age_band = '70+';
       const ageBandGroup = document.getElementById('age-band-group');
       const ageHkDisplay = document.getElementById('age-hk-display');
       if (ageBandGroup) ageBandGroup.style.display = 'none';
@@ -93,7 +93,7 @@ async function reconnectHealthKit() {
     // it via the granted flag and open Settings as fallback.
     const { granted } = await hk.requestAuthorization();
     if (granted) {
-      healthKitReady = true;
+      App.state.healthKitReady = true;
       const statusEl = document.getElementById('health-status');
       const actionEl = document.getElementById('set-health-action');
       if (statusEl) { statusEl.textContent = 'Connected — workouts auto-save'; statusEl.classList.add('connected'); statusEl.classList.remove('disconnected'); }
@@ -111,11 +111,11 @@ async function reconnectHealthKit() {
 }
 
 async function hkStartWorkout(exerciseName, remaining, phase, exerciseIndex, exerciseCount) {
-  if (!healthKitReady) return;
+  if (!App.state.healthKitReady) return;
   try {
     const hk = window.Capacitor.Plugins.HealthKitPlugin;
     const res = await hk.startWorkout({
-      type: config.type,
+      type: App.state.config.type,
       exerciseName: exerciseName || '',
       remaining: remaining || 0,
       phase: phase || 'warmup',
@@ -133,12 +133,12 @@ async function hkStartWorkout(exerciseName, remaining, phase, exerciseIndex, exe
 }
 
 async function hkEndWorkout(exerciseCount) {
-  if (!healthKitReady || !healthKitSessionId) return;
+  if (!App.state.healthKitReady || !healthKitSessionId) return;
   try {
     const hk = window.Capacitor.Plugins.HealthKitPlugin;
     await hk.endWorkout({
       sessionId: healthKitSessionId,
-      weightKg: userWeightKg,
+      weightKg: App.state.userWeightKg,
       exerciseCount: exerciseCount || 0,
     });
   } finally {
@@ -147,7 +147,7 @@ async function hkEndWorkout(exerciseCount) {
 }
 
 async function hkDiscardWorkout() {
-  if (!healthKitReady || !healthKitSessionId) return;
+  if (!App.state.healthKitReady || !healthKitSessionId) return;
   try {
     await window.Capacitor.Plugins.HealthKitPlugin.discardWorkout({ sessionId: healthKitSessionId });
   } catch (e) {}
@@ -155,18 +155,18 @@ async function hkDiscardWorkout() {
 }
 
 function hkUpdateLiveActivity() {
-  if (!healthKitReady || !healthKitSessionId || !isNative()) return;
+  if (!App.state.healthKitReady || !healthKitSessionId || !isNative()) return;
   if (!Entitlement.isPro()) return; // Live Activity is Pro-only
-  const w = workout[timerState.idx];
+  const w = App.state.workout[App.state.timerState.idx];
   if (!w) return;
   try {
     window.Capacitor.Plugins.HealthKitPlugin.updateLiveActivity({
       exerciseName: w.exercise.name,
-      remaining: timerState.remaining,
-      phase: timerState.phase,
-      elapsed: timerState.elapsed || 0,
-      exerciseIndex: timerState.idx,
-      exerciseCount: workout.length,
+      remaining: App.state.timerState.remaining,
+      phase: App.state.timerState.phase,
+      elapsed: App.state.timerState.elapsed || 0,
+      exerciseIndex: App.state.timerState.idx,
+      exerciseCount: App.state.workout.length,
     });
   } catch (e) {}
 }
@@ -185,7 +185,7 @@ const WORKOUT_TARGET_ZONE = {
 };
 
 function getHRMax() {
-  const ageBand = userProfile.age_band;
+  const ageBand = App.state.userProfile.age_band;
   const ageMap = { 'under_18': 16, '18-39': 30, '40-54': 47, '55-69': 62, '70+': 75 };
   return Math.round(208 - 0.7 * (ageMap[ageBand] || 30));
 }
@@ -226,8 +226,8 @@ function updateHRZoneDisplay(bpm) {
 }
 
 function checkHRZoneCoaching(bpm) {
-  if (!timerState.running || timerState.paused || bpm <= 0) return;
-  if (timerState.phase !== 'work') return;
+  if (!App.state.timerState.running || App.state.timerState.paused || bpm <= 0) return;
+  if (App.state.timerState.phase !== 'work') return;
 
   const now = Date.now();
   const hrMax = getHRMax();
@@ -253,7 +253,7 @@ function checkHRZoneCoaching(bpm) {
   }
 
   // Zone coaching cue (throttled to 1 per 60s)
-  const targetZoneNum = WORKOUT_TARGET_ZONE[config.type] || 3;
+  const targetZoneNum = WORKOUT_TARGET_ZONE[App.state.config.type] || 3;
   const currentZone = getCurrentZone(bpm);
   const direction = currentZone.zone < targetZoneNum ? 'below'
                   : currentZone.zone > targetZoneNum ? 'above' : null;

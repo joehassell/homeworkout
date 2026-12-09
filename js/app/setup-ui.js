@@ -9,12 +9,12 @@ function showInfo(exerciseName) {
   if (!ex) return;
 
   // Pause timer if running
-  if (timerState.running && !timerState.paused) {
-    wasPausedBeforeInfo = false;
-    timerState.paused = true;
+  if (App.state.timerState.running && !App.state.timerState.paused) {
+    App.state.wasPausedBeforeInfo = false;
+    App.state.timerState.paused = true;
     updateTimerUI();
   } else {
-    wasPausedBeforeInfo = true;
+    App.state.wasPausedBeforeInfo = true;
   }
 
   document.getElementById('modal-title').textContent = ex.name;
@@ -44,8 +44,8 @@ function showInfo(exerciseName) {
 function closeInfo() {
   document.getElementById('info-modal').classList.remove('active');
   // Resume timer if we paused it
-  if (timerState.running && !wasPausedBeforeInfo) {
-    timerState.paused = false;
+  if (App.state.timerState.running && !App.state.wasPausedBeforeInfo) {
+    App.state.timerState.paused = false;
     updateTimerUI();
   }
 }
@@ -68,13 +68,13 @@ function showScreen(id) {
   });
   // Music bubble: only visible on preview and timer screens
   const bubble = document.getElementById('music-bubble');
-  if (bubble && musicEnabled && isNative()) {
+  if (bubble && App.state.musicEnabled && isNative()) {
     const showMusic = (id === 'preview' || id === 'timer');
     bubble.classList.toggle('visible', showMusic);
     if (!showMusic) {
       const expanded = document.getElementById('music-expanded');
       if (expanded) expanded.classList.remove('open');
-      musicBubbleOpen = false;
+      App.state.musicBubbleOpen = false;
     }
   }
 }
@@ -94,7 +94,7 @@ function navTo(screen) {
 }
 
 function resetFocus() {
-  focusState = { ...DEFAULT_FOCUS };
+  App.state.focusState = { ...DEFAULT_FOCUS };
   syncFocusUI();
 }
 
@@ -109,7 +109,7 @@ function switchLibTab(tab) {
 }
 
 function renderExerciseLibraryInline() {
-  exlibFilters = { body: null, equip: null, diff: null };
+  App.state.exlibFilters = { body: null, equip: null, diff: null };
   document.querySelectorAll('.exlib-filter-pill').forEach(p => p.classList.remove('selected'));
   const searchEl = document.getElementById('exlib-search');
   if (searchEl) searchEl.value = '';
@@ -120,15 +120,15 @@ function selectPill(el) {
   el.classList.add('selected');
   const group = el.parentElement.id;
   const val = el.dataset.value;
-  if (group === 'type-pills') { config.type = val; toggleYogaUI(val === 'yoga'); rebuildBuildEquipment(); }
+  if (group === 'type-pills') { App.state.config.type = val; toggleYogaUI(val === 'yoga'); rebuildBuildEquipment(); }
   if (group === 'duration-pills') {
-    config.duration = parseInt(val);
+    App.state.config.duration = parseInt(val);
     const wrap = document.getElementById('custom-dur-wrap');
     if (wrap) wrap.classList.remove('visible');
   }
-  if (group === 'intensity-pills') config.intensity = val;
-  if (group === 'sets-pills') config.sets = parseInt(val);
-  if (group === 'yoga-style-pills') config.yogaStyle = val;
+  if (group === 'intensity-pills') App.state.config.intensity = val;
+  if (group === 'sets-pills') App.state.config.sets = parseInt(val);
+  if (group === 'yoga-style-pills') App.state.config.yogaStyle = val;
 }
 
 function toggleYogaUI(isYoga) {
@@ -147,11 +147,11 @@ function toggleEquipmentPill(el) {
     Paywall.open('equipment');
     return;
   }
-  if (selectedEquipment.has(val)) {
-    selectedEquipment.delete(val);
+  if (App.state.selectedEquipment.has(val)) {
+    App.state.selectedEquipment.delete(val);
     el.classList.remove('selected');
   } else {
-    selectedEquipment.add(val);
+    App.state.selectedEquipment.add(val);
     el.classList.add('selected');
   }
   saveEquipmentSelection();
@@ -162,7 +162,7 @@ function loadEquipmentSelection() {
     const raw = localStorage.getItem('wk_equipment');
     if (!raw) return; // default = bodyweight + mat
     const arr = JSON.parse(raw);
-    if (Array.isArray(arr)) selectedEquipment = new Set(arr);
+    if (Array.isArray(arr)) App.state.selectedEquipment = new Set(arr);
   } catch (e) {}
   // Sync pill UI to the loaded set
   syncEquipmentPillUI();
@@ -170,7 +170,7 @@ function loadEquipmentSelection() {
 
 function saveEquipmentSelection() {
   try {
-    localStorage.setItem('wk_equipment', JSON.stringify([...selectedEquipment]));
+    localStorage.setItem('wk_equipment', JSON.stringify([...App.state.selectedEquipment]));
     cloudPush('wk_equipment');
   } catch (e) {}
 }
@@ -178,7 +178,7 @@ function saveEquipmentSelection() {
 function syncEquipmentPillUI() {
   document.querySelectorAll('#equipment-group .equip-tier .pill').forEach(p => {
     const val = p.dataset.value;
-    p.classList.toggle('selected', selectedEquipment.has(val));
+    p.classList.toggle('selected', App.state.selectedEquipment.has(val));
     // Show lock badge on equipment that requires Pro
     const locked = !Entitlement.canUseEquipment(val);
     p.classList.toggle('pro-lock', locked);
@@ -203,25 +203,25 @@ function applyEquipPreset(preset) {
     Paywall.open('equipment');
     return;
   }
-  selectedEquipment = new Set(items);
+  App.state.selectedEquipment = new Set(items);
   syncEquipmentPillUI();
   saveEquipmentSelection();
   // Expand tiers that have selected items, collapse commercial if no barbell
   const home = document.getElementById('equipment-home');
   const comm = document.getElementById('equipment-commercial');
   if (home) home.classList.remove('collapsed');
-  if (comm) comm.classList.toggle('collapsed', !selectedEquipment.has('barbell'));
+  if (comm) comm.classList.toggle('collapsed', !App.state.selectedEquipment.has('barbell'));
 }
 
 // ── Goal toggle (max 3) ──────────────────────────
 function toggleGoalPill(el) {
   const val = el.dataset.value;
-  const idx = userGoals.indexOf(val);
+  const idx = App.state.userGoals.indexOf(val);
   if (idx !== -1) {
-    userGoals.splice(idx, 1);
+    App.state.userGoals.splice(idx, 1);
     el.classList.remove('selected');
-  } else if (userGoals.length < 3) {
-    userGoals.push(val);
+  } else if (App.state.userGoals.length < 3) {
+    App.state.userGoals.push(val);
     el.classList.add('selected');
   } else {
     el.classList.add('goal-shake');
@@ -233,7 +233,7 @@ function toggleGoalPill(el) {
 
 function syncGoalUI() {
   document.querySelectorAll('#goal-pills .pill').forEach(p => {
-    p.classList.toggle('selected', userGoals.includes(p.dataset.value));
+    p.classList.toggle('selected', App.state.userGoals.includes(p.dataset.value));
   });
 }
 
@@ -241,25 +241,25 @@ function syncGoalUI() {
 function selectYogaExperience(el) {
   el.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('selected'));
   el.classList.add('selected');
-  config.yogaExperience = el.dataset.value;
+  App.state.config.yogaExperience = el.dataset.value;
   saveAppSettings();
 }
 function syncYogaExperienceUI() {
   const pills = document.getElementById('yoga-experience-pills');
   if (!pills || !pills.querySelectorAll) return;
   pills.querySelectorAll('.pill').forEach(p => {
-    p.classList.toggle('selected', p.dataset.value === config.yogaExperience);
+    p.classList.toggle('selected', p.dataset.value === App.state.config.yogaExperience);
   });
 }
 
 // ── Yoga equipment ──────────────────────────
 function toggleYogaEquipPill(el) {
   const val = el.dataset.value;
-  if (yogaEquipment.has(val)) {
-    yogaEquipment.delete(val);
+  if (App.state.yogaEquipment.has(val)) {
+    App.state.yogaEquipment.delete(val);
     el.classList.remove('selected');
   } else {
-    yogaEquipment.add(val);
+    App.state.yogaEquipment.add(val);
     el.classList.add('selected');
   }
   saveAppSettings();
@@ -267,7 +267,7 @@ function toggleYogaEquipPill(el) {
 function syncYogaEquipmentUI() {
   try {
     document.querySelectorAll('#yoga-equipment-pills .pill').forEach(p => {
-      p.classList.toggle('selected', yogaEquipment.has(p.dataset.value));
+      p.classList.toggle('selected', App.state.yogaEquipment.has(p.dataset.value));
     });
   } catch (e) {}
 }

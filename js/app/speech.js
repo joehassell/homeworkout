@@ -5,8 +5,8 @@
 // TEXT-TO-SPEECH
 // ═══════════════════════════════════════════════════
 // ── Voice settings ────────────────────────────────
-let yogaVoiceGender = 'female'; // 'female' or 'male'
-let voiceEngine = 'standard'; // 'standard' | 'siri' | 'custom'
+App.state.yogaVoiceGender = 'female'; // 'female' or 'male'
+App.state.voiceEngine = 'standard'; // 'standard' | 'siri' | 'custom'
 
 function poseSlug(name) {
   return name.toLowerCase().replace(/['']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -22,12 +22,12 @@ function getSpeechPlugin() {
 }
 
 function speak(text) {
-  if (!voiceEnabled) return;
+  if (!App.state.voiceEnabled) return;
   var sp = isNative() && getSpeechPlugin();
   if (sp) {
     // On native, always use SpeechPlugin — Web Speech API is unreliable in WKWebView
-    const quality = voiceEngine === 'siri' ? 'best' : 'default';
-    const rate = voiceEngine === 'siri' ? 0.50 : 0.52;
+    const quality = App.state.voiceEngine === 'siri' ? 'best' : 'default';
+    const rate = App.state.voiceEngine === 'siri' ? 0.50 : 0.52;
     sp.speak({ text, rate, pitch: 1.0, quality });
   } else {
     // Web fallback
@@ -51,9 +51,9 @@ let yogaNarrationNextAt = 0;
 let yogaAudioPlaying = null; // current Audio element
 
 function speakYoga(text, slug, cueIndex) {
-  if (!voiceEnabled) return;
+  if (!App.state.voiceEnabled) return;
   // Custom engine: try pre-recorded audio (Pro only)
-  if (voiceEngine === 'custom' && Entitlement.isPro() && slug) {
+  if (App.state.voiceEngine === 'custom' && Entitlement.isPro() && slug) {
     tryPrerecordedAudio(text, slug, cueIndex);
     return;
   }
@@ -62,32 +62,32 @@ function speakYoga(text, slug, cueIndex) {
 
 function tryPrerecordedAudio(text, slug, cueIndex) {
   const suffix = cueIndex !== undefined ? '_' + String(cueIndex + 1).padStart(2, '0') : '_transition';
-  const src = 'audio/yoga/' + yogaVoiceGender + '/' + slug + suffix + '.mp3';
+  const src = 'audio/yoga/' + App.state.yogaVoiceGender + '/' + slug + suffix + '.mp3';
   const audio = new Audio(src);
   audio.volume = 1.0;
   audio.play().then(() => {
     yogaAudioPlaying = audio;
   }).catch(() => {
     console.warn('[Voice] Custom audio not found: ' + src);
-    if (!customVoiceWarningShown) {
-      customVoiceWarningShown = true;
-      showToast('Custom voices unavailable — using ' + (voiceEngine === 'siri' ? 'Siri' : 'Standard'));
+    if (!App.state.customVoiceWarningShown) {
+      App.state.customVoiceWarningShown = true;
+      showToast('Custom voices unavailable — using ' + (App.state.voiceEngine === 'siri' ? 'Siri' : 'Standard'));
     }
     speakYogaTTS(text);
   });
 }
-let customVoiceWarningShown = false;
+App.state.customVoiceWarningShown = false;
 
 function speakYogaTTS(text) {
   var sp = isNative() && getSpeechPlugin();
   if (sp) {
-    const quality = voiceEngine === 'siri' ? 'best' : 'default';
-    const rate = voiceEngine === 'siri' ? 0.38 : 0.42;
+    const quality = App.state.voiceEngine === 'siri' ? 'best' : 'default';
+    const rate = App.state.voiceEngine === 'siri' ? 0.38 : 0.42;
     sp.speak({ text, rate, pitch: 0.9, quality });
     return;
   }
   // Web fallback: Web Speech API
-  const style = window.yoga && window.yoga.YOGA_STYLES[config.yogaStyle];
+  const style = window.yoga && window.yoga.YOGA_STYLES[App.state.config.yogaStyle];
   const rate = style ? style.speechRate : 0.75;
   webSpeechSpeak(text, rate, 0.95);
 }
@@ -113,55 +113,55 @@ function initYogaNarration(entry) {
 
 function scheduleYogaNarration() {
   if (yogaNarrationIdx >= yogaNarrationQueue.length) return;
-  if (timerState.remaining <= yogaNarrationNextAt) {
+  if (App.state.timerState.remaining <= yogaNarrationNextAt) {
     speakYoga(yogaNarrationQueue[yogaNarrationIdx], yogaNarrationPoseSlug, yogaNarrationIdx);
     yogaNarrationIdx++;
     const left = yogaNarrationQueue.length - yogaNarrationIdx;
     if (left > 0) {
-      const interval = Math.floor(timerState.remaining / (left + 1));
-      yogaNarrationNextAt = timerState.remaining - interval;
+      const interval = Math.floor(App.state.timerState.remaining / (left + 1));
+      yogaNarrationNextAt = App.state.timerState.remaining - interval;
     }
   }
 }
 
 function yogaChime() {
-  if (!soundEnabled) return;
+  if (!App.state.soundEnabled) return;
   beep(528, 0.6, 0.12);
   setTimeout(() => beep(792, 0.8, 0.08), 300);
 }
 
 function syncSoundUI() {
   const t = document.getElementById('t-sound');
-  if (t) t.classList.toggle('active', soundEnabled);
+  if (t) t.classList.toggle('active', App.state.soundEnabled);
   const s = document.getElementById('set-sound');
   if (s) {
-    s.classList.toggle('on', soundEnabled);
-    s.textContent = soundEnabled ? 'On' : 'Off';
+    s.classList.toggle('on', App.state.soundEnabled);
+    s.textContent = App.state.soundEnabled ? 'On' : 'Off';
   }
 }
 
 function syncVoiceUI() {
   const t = document.getElementById('t-voice');
-  if (t) t.classList.toggle('active', voiceEnabled);
+  if (t) t.classList.toggle('active', App.state.voiceEnabled);
   const s = document.getElementById('set-voice');
   if (s) {
-    s.classList.toggle('on', voiceEnabled);
-    s.textContent = voiceEnabled ? 'On' : 'Off';
+    s.classList.toggle('on', App.state.voiceEnabled);
+    s.textContent = App.state.voiceEnabled ? 'On' : 'Off';
   }
 }
 
 function toggleSound() {
-  soundEnabled = !soundEnabled;
+  App.state.soundEnabled = !App.state.soundEnabled;
   syncSoundUI();
   saveAppSettings();
-  if (soundEnabled) beep(880, 0.1, 0.2);
+  if (App.state.soundEnabled) beep(880, 0.1, 0.2);
 }
 
 function toggleVoice() {
-  voiceEnabled = !voiceEnabled;
+  App.state.voiceEnabled = !App.state.voiceEnabled;
   syncVoiceUI();
   saveAppSettings();
-  if (voiceEnabled) speak('Voice on');
+  if (App.state.voiceEnabled) speak('Voice on');
 }
 
 // Settings screen calls into the same toggles so timer + settings stay in sync.
@@ -169,7 +169,7 @@ function toggleSoundFromSettings() { toggleSound(); }
 function toggleVoiceFromSettings() { toggleVoice(); }
 
 function setYogaVoice(gender) {
-  yogaVoiceGender = gender;
+  App.state.yogaVoiceGender = gender;
   document.querySelectorAll('#yoga-voice-pills .pill').forEach(p => {
     p.classList.toggle('selected', p.dataset.value === gender);
   });

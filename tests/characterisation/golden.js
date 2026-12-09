@@ -47,20 +47,20 @@ function serialiseEntry(e) {
 }
 
 function resetState(c) {
-  config = {
+  App.state.config = {
     type: c.type, duration: c.duration, intensity: c.intensity || 'moderate',
     sets: c.sets || 1, yogaStyle: c.yogaStyle || 'vinyasa',
   };
-  if (c.yogaExperience) config.yogaExperience = c.yogaExperience;
-  selectedEquipment = new Set(c.equipment);
-  yogaEquipment = new Set(c.yogaEquip || ['mat', 'wall']);
-  userProfile = { ...window.capability.DEFAULT_PROFILE, ...c.profile };
-  userWeightKg = 70;
-  exerciseSettings = { ...window.capability.DEFAULT_EXERCISE_SETTINGS };
-  focusState = { ...DEFAULT_FOCUS, ...(c.focus || {}) };
-  userGoals = (c.goals || []).slice();
-  workout = [];
-  activeTemplateName = null;
+  if (c.yogaExperience) App.state.config.yogaExperience = c.yogaExperience;
+  App.state.selectedEquipment = new Set(c.equipment);
+  App.state.yogaEquipment = new Set(c.yogaEquip || ['mat', 'wall']);
+  App.state.userProfile = { ...window.capability.DEFAULT_PROFILE, ...c.profile };
+  App.state.userWeightKg = 70;
+  App.state.exerciseSettings = { ...window.capability.DEFAULT_EXERCISE_SETTINGS };
+  App.state.focusState = { ...DEFAULT_FOCUS, ...(c.focus || {}) };
+  App.state.userGoals = (c.goals || []).slice();
+  App.state.workout = [];
+  App.state.activeTemplateName = null;
 }
 
 function runGenerateCase(c) {
@@ -77,7 +77,7 @@ function runGenerateCase(c) {
     restoreRandom();
     showGenError = origShowGenError;
   }
-  return { error, workout: workout.map(serialiseEntry) };
+  return { error, workout: App.state.workout.map(serialiseEntry) };
 }
 
 function generatorCases() {

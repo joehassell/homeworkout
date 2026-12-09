@@ -3,7 +3,7 @@
 // which index.html loads in order. Moved verbatim from index.html.
 // ── Watch Connectivity bridge ─────────────────────────
 let watchConnected = false;
-let currentHeartRate = 0;
+App.state.currentHeartRate = 0;
 
 let _watchConnectivityInited = false;
 function initWatchConnectivity() {
@@ -18,15 +18,15 @@ function initWatchConnectivity() {
 
     // Listen for heart rate from watch
     wc.addListener('watchHeartRate', (data) => {
-      currentHeartRate = Math.round(data.bpm || 0);
+      App.state.currentHeartRate = Math.round(data.bpm || 0);
       const hrEl = document.getElementById('t-hr');
       const hrVal = document.getElementById('t-hr-val');
-      if (hrEl && hrVal && currentHeartRate > 0) {
+      if (hrEl && hrVal && App.state.currentHeartRate > 0) {
         hrEl.style.display = '';
         hrEl.classList.remove('waiting');
-        hrVal.textContent = currentHeartRate;
-        updateHRZoneDisplay(currentHeartRate);
-        checkHRZoneCoaching(currentHeartRate);
+        hrVal.textContent = App.state.currentHeartRate;
+        updateHRZoneDisplay(App.state.currentHeartRate);
+        checkHRZoneCoaching(App.state.currentHeartRate);
       }
     });
 
@@ -34,37 +34,37 @@ function initWatchConnectivity() {
     wc.addListener('watchControl', (data) => {
       switch (data.action) {
         case 'pause':
-          if (timerState.running && !timerState.paused) togglePause();
+          if (App.state.timerState.running && !App.state.timerState.paused) togglePause();
           break;
         case 'resume':
-          if (timerState.running && timerState.paused) togglePause();
+          if (App.state.timerState.running && App.state.timerState.paused) togglePause();
           break;
         case 'skip':
-          if (timerState.running) skipExercise();
+          if (App.state.timerState.running) skipExercise();
           break;
         case 'restart':
-          if (timerState.running) {
-            const w = workout[timerState.idx];
+          if (App.state.timerState.running) {
+            const w = App.state.workout[App.state.timerState.idx];
             if (w) {
-              timerState.phase = 'work';
-              timerState.remaining = w.workSec;
-              timerState.elapsed = 0;
-              timerState.strengthSide = 0;
+              App.state.timerState.phase = 'work';
+              App.state.timerState.remaining = w.workSec;
+              App.state.timerState.elapsed = 0;
+              App.state.timerState.strengthSide = 0;
               updateTimerUI();
               watchSendState();
             }
           }
           break;
         case 'end':
-          if (timerState.running) {
-            const reached = workout
+          if (App.state.timerState.running) {
+            const reached = App.state.workout
               .map((w, i) => ({ w, i }))
-              .filter(({ w, i }) => w.section === 'main' && i < timerState.idx)
+              .filter(({ w, i }) => w.section === 'main' && i < App.state.timerState.idx)
               .length;
             if (reached === 0) {
               stopWorkout();
             } else {
-              timerState.endedEarly = true;
+              App.state.timerState.endedEarly = true;
               finishWorkout();
             }
           }
@@ -142,21 +142,21 @@ function openWatchAppSettings() {
 }
 
 function watchSendState() {
-  if (!isNative() || !timerState.running) return;
+  if (!isNative() || !App.state.timerState.running) return;
   try {
-    const w = workout[timerState.idx];
-    const next = workout[timerState.idx + 1];
+    const w = App.state.workout[App.state.timerState.idx];
+    const next = App.state.workout[App.state.timerState.idx + 1];
     window.Capacitor.Plugins.WatchConnectivityPlugin.sendWorkoutState({
       exerciseName: w ? w.exercise.name : '',
-      phase: timerState.phase,
-      remaining: timerState.remaining,
+      phase: App.state.timerState.phase,
+      remaining: App.state.timerState.remaining,
       section: w ? w.section : 'main',
       nextExerciseName: next ? next.exercise.name : '',
-      exerciseIndex: timerState.idx,
-      exerciseCount: timerState.mainCount,
-      totalRemaining: timerState.totalRemaining,
-      isPaused: timerState.paused,
-      workoutType: config.type,
+      exerciseIndex: App.state.timerState.idx,
+      exerciseCount: App.state.timerState.mainCount,
+      totalRemaining: App.state.timerState.totalRemaining,
+      isPaused: App.state.timerState.paused,
+      workoutType: App.state.config.type,
       workSec: w ? w.workSec : 0,
       restSec: w ? w.restSec : 0,
     });
@@ -174,14 +174,14 @@ function watchSendCommand(type, data) {
 }
 
 function computeTotalRemaining() {
-  let total = timerState.remaining;
+  let total = App.state.timerState.remaining;
   // If in work phase, also include the current entry's rest
-  const w = workout[timerState.idx];
-  if (timerState.phase === 'work' && w) {
+  const w = App.state.workout[App.state.timerState.idx];
+  if (App.state.timerState.phase === 'work' && w) {
     total += w.restSec || 0;
   }
-  for (let i = timerState.idx + 1; i < workout.length; i++) {
-    total += workout[i].workSec + workout[i].restSec;
+  for (let i = App.state.timerState.idx + 1; i < App.state.workout.length; i++) {
+    total += App.state.workout[i].workSec + App.state.workout[i].restSec;
   }
   return total;
 }
@@ -252,18 +252,18 @@ let isRelaySource = false; // true on iPhone (has Watch), false on iPad
 
 function relayWatchState() {
   // Only relay if this device has Watch connectivity (iPhone)
-  if (!isRelaySource || !timerState.running) return;
+  if (!isRelaySource || !App.state.timerState.running) return;
   try {
     const relay = JSON.stringify({
-      hr: currentHeartRate,
+      hr: App.state.currentHeartRate,
       ts: Date.now(),
-      phase: timerState.phase,
-      exerciseName: workout[timerState.idx] ? workout[timerState.idx].exercise.name : '',
-      remaining: timerState.remaining,
-      idx: timerState.idx,
-      musicTitle: musicState.title || '',
-      musicArtist: musicState.artist || '',
-      musicIsPlaying: !!musicState.isPlaying,
+      phase: App.state.timerState.phase,
+      exerciseName: App.state.workout[App.state.timerState.idx] ? App.state.workout[App.state.timerState.idx].exercise.name : '',
+      remaining: App.state.timerState.remaining,
+      idx: App.state.timerState.idx,
+      musicTitle: App.state.musicState.title || '',
+      musicArtist: App.state.musicState.artist || '',
+      musicIsPlaying: !!App.state.musicState.isPlaying,
     });
     window.Capacitor.Plugins.iCloudSyncPlugin.syncToCloud({ key: RELAY_KEY, value: relay });
   } catch (e) {}
@@ -280,20 +280,20 @@ function applyRelayData(json) {
     const hrSource = document.getElementById('t-hr-source');
     // Stale data (>10s) — show waiting indicator
     if (age > 10000) {
-      if (hrEl && timerState.running) {
+      if (hrEl && App.state.timerState.running) {
         hrEl.classList.add('waiting');
         if (hrSource) hrSource.textContent = 'Waiting...';
       }
       return;
     }
     if (d.hr > 0) {
-      currentHeartRate = Math.round(d.hr);
-      if (hrEl && hrVal && timerState.running) {
+      App.state.currentHeartRate = Math.round(d.hr);
+      if (hrEl && hrVal && App.state.timerState.running) {
         hrEl.style.display = '';
         hrEl.classList.remove('waiting');
-        hrVal.textContent = currentHeartRate;
+        hrVal.textContent = App.state.currentHeartRate;
         if (hrSource) hrSource.textContent = 'HR via iPhone';
-        updateHRZoneDisplay(currentHeartRate);
+        updateHRZoneDisplay(App.state.currentHeartRate);
       }
     }
     // Music state from iPhone relay

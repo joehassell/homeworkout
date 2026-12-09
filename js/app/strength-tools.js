@@ -4,7 +4,7 @@
 // ═══════════════════════════════════════════════════
 // TIMER
 // ═══════════════════════════════════════════════════
-let wakeLock = null;
+App.state.wakeLock = null;
 
 // ═══════════════════════════════════════════════════
 // STRENGTH TRACKING — PRs, Set Types, Per-Set RPE, Plate Calc, 1RM
@@ -46,10 +46,10 @@ function checkAndUpdatePR(exerciseName, weightKg, reps) {
 function selectSetType(el) {
   document.querySelectorAll('#t-set-type-row .set-type-pill').forEach(p => p.classList.remove('selected'));
   el.classList.add('selected');
-  currentSetType = el.dataset.type;
+  App.state.currentSetType = el.dataset.type;
 }
 function resetSetType() {
-  currentSetType = 'normal';
+  App.state.currentSetType = 'normal';
   document.querySelectorAll('#t-set-type-row .set-type-pill').forEach(p => {
     p.classList.toggle('selected', p.dataset.type === 'normal');
   });
@@ -75,7 +75,7 @@ function calcPlates() {
   const bar = parseFloat(document.getElementById('plate-bar').value) || 0;
   const result = document.getElementById('plate-result');
   const wu = displayWeightUnit();
-  const plateSizes = userUnits === 'imperial' ? STANDARD_PLATES_LB : STANDARD_PLATES_KG;
+  const plateSizes = App.state.userUnits === 'imperial' ? STANDARD_PLATES_LB : STANDARD_PLATES_KG;
   if (target <= 0) { result.textContent = 'Enter a target weight above.'; return; }
   if (target <= bar) { result.innerHTML = '<span class="plate-label">Bar only</span> (' + bar + ' ' + wu + ')'; return; }
   let remaining = (target - bar) / 2;
@@ -110,9 +110,9 @@ function update1RMCalc() {
   if (raw <= 0 || r <= 0) { out.innerHTML = ''; return; }
   const wu = displayWeightUnit();
   // Convert input to kg for calculation, then back for display
-  const wKg = userUnits === 'imperial' ? lbToKg(raw) : raw;
+  const wKg = App.state.userUnits === 'imperial' ? lbToKg(raw) : raw;
   const estKg = epley1RM(wKg, r);
-  const est = userUnits === 'imperial' ? kgToLb(estKg) : estKg;
+  const est = App.state.userUnits === 'imperial' ? kgToLb(estKg) : estKg;
   const pcts = [90, 85, 80, 75, 70, 65, 60];
   let table = '<div class="orm-result">Estimated 1RM: <strong>' + est.toFixed(1) + ' ' + wu + '</strong></div>' +
     '<table class="orm-pct-table"><tr><th>%</th><th>Weight</th><th>~Reps</th></tr>';

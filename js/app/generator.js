@@ -15,7 +15,7 @@ const LOADED_EQUIP = App.generator.LOADED_EQUIP;
 const cooldownDuration = App.generator.cooldownDuration;
 const buildMainEntry = App.generator.buildMainEntry;
 
-let focusState = { ...DEFAULT_FOCUS };
+App.state.focusState = { ...DEFAULT_FOCUS };
 
 function showGenError(msg) {
   const el = document.getElementById('gen-error');
@@ -31,31 +31,31 @@ function clearGenError() {
 
 function generateWorkout() {
   clearGenError();
-  activeTemplateName = null;
+  App.state.activeTemplateName = null;
   const res = App.generator.generate({
-    config,
-    equipment: selectedEquipment,
-    yogaEquipment,
-    profile: userProfile,
-    weightKg: userWeightKg,
-    settings: exerciseSettings,
-    focus: focusState,
-    goals: userGoals,
+    config: App.state.config,
+    equipment: App.state.selectedEquipment,
+    yogaEquipment: App.state.yogaEquipment,
+    profile: App.state.userProfile,
+    weightKg: App.state.userWeightKg,
+    settings: App.state.exerciseSettings,
+    focus: App.state.focusState,
+    goals: App.state.userGoals,
     db: DB,
-    prevWorkout: workout,
+    prevWorkout: App.state.workout,
   });
 
-  if (config.type === 'yoga') {
+  if (App.state.config.type === 'yoga') {
     // Yoga has always refilled the same array in place.
-    workout.length = 0;
-    res.workout.forEach(w => workout.push(w));
+    App.state.workout.length = 0;
+    res.workout.forEach(w => App.state.workout.push(w));
     if (res.error) { showGenError(res.error); return; }
     showScreen('preview');
     renderPreview();
     return;
   }
 
-  if (res.workout !== undefined) workout = res.workout;
+  if (res.workout !== undefined) App.state.workout = res.workout;
   if (res.error) { showGenError(res.error); return; }
   renderPreview();
   showScreen('preview');

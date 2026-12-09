@@ -44,16 +44,16 @@ test.describe('Timer screen', () => {
 
   test('pause sets timerState.paused to true', async ({ page }) => {
     await app.timerPause();
-    const paused = await page.evaluate(() => timerState.paused);
+    const paused = await page.evaluate(() => App.state.timerState.paused);
     expect(paused).toBe(true);
   });
 
   test('resume after pause sets timerState.paused to false', async ({ page }) => {
     await app.timerPause();
-    let paused = await page.evaluate(() => timerState.paused);
+    let paused = await page.evaluate(() => App.state.timerState.paused);
     expect(paused).toBe(true);
     await app.timerPause(); // toggle back
-    paused = await page.evaluate(() => timerState.paused);
+    paused = await page.evaluate(() => App.state.timerState.paused);
     expect(paused).toBe(false);
   });
 
@@ -81,9 +81,9 @@ test.describe('Timer screen', () => {
   test('restart resets the timer for current exercise', async ({ page }) => {
     // Let a tiny bit of state build up, then restart
     await app.timerRestart();
-    const remaining = await page.evaluate(() => timerState.remaining);
+    const remaining = await page.evaluate(() => App.state.timerState.remaining);
     // After restart, remaining should be at the full work duration
-    const workSec = await page.evaluate(() => workout[timerState.idx]?.workSec);
+    const workSec = await page.evaluate(() => App.state.workout[App.state.timerState.idx]?.workSec);
     expect(remaining).toBe(workSec);
   });
 
@@ -98,16 +98,16 @@ test.describe('Timer screen', () => {
   // ── Sound and voice toggles ────────────────────────
 
   test('sound toggle changes soundEnabled', async ({ page }) => {
-    const before = await page.evaluate(() => soundEnabled);
+    const before = await page.evaluate(() => App.state.soundEnabled);
     await page.click('#t-sound');
-    const after = await page.evaluate(() => soundEnabled);
+    const after = await page.evaluate(() => App.state.soundEnabled);
     expect(after).toBe(!before);
   });
 
   test('voice toggle changes voiceEnabled', async ({ page }) => {
-    const before = await page.evaluate(() => voiceEnabled);
+    const before = await page.evaluate(() => App.state.voiceEnabled);
     await page.click('#t-voice');
-    const after = await page.evaluate(() => voiceEnabled);
+    const after = await page.evaluate(() => App.state.voiceEnabled);
     expect(after).toBe(!before);
   });
 
@@ -115,9 +115,9 @@ test.describe('Timer screen', () => {
 
   test('timer remaining decreases when clock advances', async ({ page }) => {
     await page.clock.install();
-    const before = await page.evaluate(() => timerState.remaining);
+    const before = await page.evaluate(() => App.state.timerState.remaining);
     await page.clock.fastForward(3000);
-    const after = await page.evaluate(() => timerState.remaining);
+    const after = await page.evaluate(() => App.state.timerState.remaining);
     expect(after).toBeLessThanOrEqual(before);
   });
 
@@ -133,11 +133,11 @@ test.describe('Timer screen', () => {
     await hiitApp.startWorkout();
 
     await page.clock.install();
-    const phase1 = await page.evaluate(() => timerState.phase);
+    const phase1 = await page.evaluate(() => App.state.timerState.phase);
 
     // Fast-forward enough to pass work phase (typically 20-40s)
     await page.clock.fastForward(45000);
-    const phase2 = await page.evaluate(() => timerState.phase);
+    const phase2 = await page.evaluate(() => App.state.timerState.phase);
 
     // At least one transition should have happened or we are still in a valid phase
     expect(['work', 'rest', 'cooldown', 'warmup']).toContain(phase2);
@@ -149,13 +149,13 @@ test.describe('Timer screen', () => {
     const total = await app.exerciseCount();
     // Skip through every exercise; use a generous upper bound
     for (let i = 0; i < total * 4 + 10; i++) {
-      const running = await page.evaluate(() => timerState.running);
+      const running = await page.evaluate(() => App.state.timerState.running);
       if (!running) break;
       await app.timerSkip();
     }
     // After all exercises skipped, showWorkoutFinished sets timerState.phase to 'done'
     // and replaces controls with a "Save Workout" button.
-    const phase = await page.evaluate(() => timerState.phase);
+    const phase = await page.evaluate(() => App.state.timerState.phase);
     expect(phase).toBe('done');
     // Click Save Workout to reach done screen
     await page.evaluate(() => finishWorkout());
@@ -167,24 +167,24 @@ test.describe('Timer screen', () => {
   // ── Timer index tracking ───────────────────────────
 
   test('skip increments timerState.idx', async ({ page }) => {
-    const before = await page.evaluate(() => timerState.idx);
+    const before = await page.evaluate(() => App.state.timerState.idx);
     await app.timerSkip();
-    const after = await page.evaluate(() => timerState.idx);
+    const after = await page.evaluate(() => App.state.timerState.idx);
     expect(after).toBeGreaterThanOrEqual(before);
   });
 
   test('previous decrements timerState.idx after skip', async ({ page }) => {
     await app.timerSkip();
-    const afterSkip = await page.evaluate(() => timerState.idx);
+    const afterSkip = await page.evaluate(() => App.state.timerState.idx);
     await app.timerPrevious();
-    const afterPrev = await page.evaluate(() => timerState.idx);
+    const afterPrev = await page.evaluate(() => App.state.timerState.idx);
     expect(afterPrev).toBeLessThan(afterSkip);
   });
 
   // ── Timer is running ───────────────────────────────
 
   test('timerState.running is true after start', async ({ page }) => {
-    const running = await page.evaluate(() => timerState.running);
+    const running = await page.evaluate(() => App.state.timerState.running);
     expect(running).toBe(true);
   });
 });

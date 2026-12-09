@@ -447,7 +447,7 @@
     // Refresh equipment pills
     if (typeof syncEquipmentPillUI === 'function') syncEquipmentPillUI();
     // Refresh theme swatches
-    if (typeof applyTheme === 'function') applyTheme(currentTheme);
+    if (typeof applyTheme === 'function') applyTheme(App.state.currentTheme);
     // Refresh history
     if (window.history_view) window.history_view.refresh();
     // Hide upgrade row in settings

@@ -100,11 +100,11 @@ class App {
   // ── Preview ─────────────────────────────────────────
 
   async exerciseCount() {
-    return this.page.evaluate(() => workout.length);
+    return this.page.evaluate(() => App.state.workout.length);
   }
 
   async exerciseNames() {
-    return this.page.evaluate(() => workout.map(w => w.exercise.name));
+    return this.page.evaluate(() => App.state.workout.map(w => w.exercise.name));
   }
 
   async startWorkout() {
@@ -190,7 +190,7 @@ class App {
   }
 
   async workout() {
-    return this.page.evaluate(() => workout);
+    return this.page.evaluate(() => App.state.workout);
   }
 }
 

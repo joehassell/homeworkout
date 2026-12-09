@@ -6,48 +6,48 @@
 // ═══════════════════════════════════════════════════
 
 function saveWorkoutToLibrary() {
-  if (!workout.length) return;
+  if (!App.state.workout.length) return;
   const entry = {
     id: crypto.randomUUID(),
-    name: config.type.charAt(0).toUpperCase() + config.type.slice(1) + ' ' + config.duration + 'min',
+    name: App.state.config.type.charAt(0).toUpperCase() + App.state.config.type.slice(1) + ' ' + App.state.config.duration + 'min',
     rating: 3,
     created: new Date().toISOString(),
-    config: { ...config },
-    workout: workout.map(w => ({ exercise: { name: w.exercise.name, cat: w.exercise.cat }, workSec: w.workSec, restSec: w.restSec, section: w.section })),
+    config: { ...App.state.config },
+    workout: App.state.workout.map(w => ({ exercise: { name: w.exercise.name, cat: w.exercise.cat }, workSec: w.workSec, restSec: w.restSec, section: w.section })),
   };
-  savedWorkouts.unshift(entry);
-  if (savedWorkouts.length > 50) savedWorkouts = savedWorkouts.slice(0, 50);
+  App.state.savedWorkouts.unshift(entry);
+  if (App.state.savedWorkouts.length > 50) App.state.savedWorkouts = App.state.savedWorkouts.slice(0, 50);
   persistSavedWorkouts();
 }
 
 function persistSavedWorkouts() {
-  try { localStorage.setItem('wk_saved_workouts', JSON.stringify(savedWorkouts)); cloudPush('wk_saved_workouts'); } catch(e) {}
+  try { localStorage.setItem('wk_saved_workouts', JSON.stringify(App.state.savedWorkouts)); cloudPush('wk_saved_workouts'); } catch(e) {}
 }
 
 function deleteSavedWorkout(id) {
-  savedWorkouts = savedWorkouts.filter(w => w.id !== id);
+  App.state.savedWorkouts = App.state.savedWorkouts.filter(w => w.id !== id);
   persistSavedWorkouts();
   renderLibrary();
 }
 
 function replaySavedWorkout(id) {
-  const saved = savedWorkouts.find(w => w.id === id);
+  const saved = App.state.savedWorkouts.find(w => w.id === id);
   if (!saved) return;
   // Restore config
-  Object.assign(config, saved.config);
+  Object.assign(App.state.config, saved.config);
   // Rebuild workout array with full exercise objects from DB where possible
-  workout.length = 0;
+  App.state.workout.length = 0;
   saved.workout.forEach(sw => {
     const dbEx = DB.find(e => e.name === sw.exercise.name);
     const ex = dbEx || { name: sw.exercise.name, cat: sw.exercise.cat, equip: [], muscles: [], types: [], diff: 1, info: '' };
-    workout.push({ exercise: ex, workSec: sw.workSec, restSec: sw.restSec, section: sw.section });
+    App.state.workout.push({ exercise: ex, workSec: sw.workSec, restSec: sw.restSec, section: sw.section });
   });
   showScreen('preview');
   renderPreview();
 }
 
 function exportSavedWorkout(id, format) {
-  const saved = savedWorkouts.find(w => w.id === id);
+  const saved = App.state.savedWorkouts.find(w => w.id === id);
   if (!saved) return;
   closeAllExportMenus();
   let blob, filename;
@@ -101,12 +101,12 @@ function renderLibrary() {
   let html = '';
 
   // Saved workouts section
-  if (savedWorkouts.length > 0) {
+  if (App.state.savedWorkouts.length > 0) {
     html += '<div class="exlib-section open">';
     html += '<button type="button" class="exlib-section-header" onclick="this.parentElement.classList.toggle(\'open\')">';
-    html += '<span class="exlib-section-arrow">&#x25B6;</span> My Saved Workouts <span class="exlib-section-count">' + savedWorkouts.length + '</span>';
+    html += '<span class="exlib-section-arrow">&#x25B6;</span> My Saved Workouts <span class="exlib-section-count">' + App.state.savedWorkouts.length + '</span>';
     html += '</button><div class="exlib-section-body">';
-    html += savedWorkouts.map(w => {
+    html += App.state.savedWorkouts.map(w => {
       const stars = '\u2605'.repeat(w.rating) + '\u2606'.repeat(5 - w.rating);
       const dateStr = new Date(w.created).toLocaleDateString();
       const safeId = w.id;
@@ -172,7 +172,7 @@ function renderLibrary() {
     html += '</div></div>';
   }
 
-  if (savedWorkouts.length === 0 && allTemplates.length === 0) {
+  if (App.state.savedWorkouts.length === 0 && allTemplates.length === 0) {
     html = '<div class="library-empty">No workouts yet.<br>Complete a workout and save it.</div>';
   }
 
@@ -185,7 +185,7 @@ function renderLibrary() {
 
 // ── Template Picker ─────────────────────────────────
 
-let activeTemplateName = null;
+App.state.activeTemplateName = null;
 
 function showTemplatePicker() {
   const allTpls = window.templates.TEMPLATES;
@@ -253,8 +253,8 @@ function applyTemplate(idx, fromLibrary) {
   closeTemplatePicker();
 
   // Set config to match template
-  config.type = tpl.type;
-  config.duration = tpl.duration_min;
+  App.state.config.type = tpl.type;
+  App.state.config.duration = tpl.duration_min;
   // Select matching type pill
   document.querySelectorAll('#type-pills .pill').forEach(p => {
     p.classList.toggle('selected', p.dataset.value === tpl.type);
@@ -264,16 +264,16 @@ function applyTemplate(idx, fromLibrary) {
   });
   toggleYogaUI(tpl.type === 'yoga');
   if (tpl.type === 'yoga' && tpl.yoga_style) {
-    config.yogaStyle = tpl.yoga_style;
+    App.state.config.yogaStyle = tpl.yoga_style;
     document.querySelectorAll('#yoga-style-pills .pill').forEach(p => {
       p.classList.toggle('selected', p.dataset.value === tpl.yoga_style);
     });
   }
 
   // Build workout from template
-  activeTemplateName = tpl.name;
-  workout = window.templates.buildWorkoutFromTemplate(tpl);
-  if (workout.length === 0) {
+  App.state.activeTemplateName = tpl.name;
+  App.state.workout = window.templates.buildWorkoutFromTemplate(tpl);
+  if (App.state.workout.length === 0) {
     showGenError('Could not build workout from template — exercise names may not match the database.');
     return;
   }
@@ -284,8 +284,8 @@ function applyTemplate(idx, fromLibrary) {
 // ═══════════════════════════════════════════════════
 
 function showAddExerciseModal() {
-  const pool = DB.filter(e => exerciseAvailable(e) && e.types.includes(config.type));
-  const usedNames = new Set(workout.map(w => w.exercise.name));
+  const pool = DB.filter(e => exerciseAvailable(e) && e.types.includes(App.state.config.type));
+  const usedNames = new Set(App.state.workout.map(w => w.exercise.name));
   const available = pool.filter(e => !usedNames.has(e.name));
   document.getElementById('swap-title').textContent = 'Add exercise';
   const list = document.getElementById('swap-list');
@@ -346,35 +346,35 @@ function addExercise(name) {
   closeSwap();
   // Build a main entry with appropriate timing for each set.
   // Insert at the end of each set's main block (before cooldown / next set).
-  const sets = config.sets || 1;
+  const sets = App.state.config.sets || 1;
   // Work backwards through sets so splice indices stay valid.
   for (let s = sets - 1; s >= 0; s--) {
-    const entry = buildMainEntry(ex, config.type, config.intensity, s);
+    const entry = buildMainEntry(ex, App.state.config.type, App.state.config.intensity, s);
     // Find the last main exercise of this set
-    let insertAt = workout.length; // default: end
+    let insertAt = App.state.workout.length; // default: end
     // Find the first cooldown or end
-    const cooldownStart = workout.findIndex(w => w.section === 'cooldown');
+    const cooldownStart = App.state.workout.findIndex(w => w.section === 'cooldown');
     if (cooldownStart >= 0) insertAt = cooldownStart;
     // For multi-set, find end of this specific set
     if (sets > 1) {
       let lastOfSet = -1;
-      for (let i = 0; i < workout.length; i++) {
-        if (workout[i].section === 'main' && (workout[i].setIdx ?? 0) === s) lastOfSet = i;
+      for (let i = 0; i < App.state.workout.length; i++) {
+        if (App.state.workout[i].section === 'main' && (App.state.workout[i].setIdx ?? 0) === s) lastOfSet = i;
       }
       if (lastOfSet >= 0) insertAt = lastOfSet + 1;
     }
-    workout.splice(insertAt, 0, entry);
+    App.state.workout.splice(insertAt, 0, entry);
   }
   applyInterSetRest();
   renderPreview();
 }
 
 function releaseWakeLock() {
-  try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch(e) {}
+  try { if (App.state.wakeLock) { App.state.wakeLock.release(); App.state.wakeLock = null; } } catch(e) {}
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && timerState.running) requestWakeLock();
+  if (document.visibilityState === 'visible' && App.state.timerState.running) requestWakeLock();
 });
 
 // Tag the document with is-native when running inside the Capacitor iOS shell so

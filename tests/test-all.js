@@ -14,15 +14,15 @@ require('./harness');
 
 describe('Generator — standard workout types (80 configs)', () => {
   let pass = 0, fail = 0, refused = 0;
-  selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','barbell','bench','chinup bar','medicine ball','skipping rope']);
+  App.state.selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','barbell','bench','chinup bar','medicine ball','skipping rope']);
 
   for (const t of ['strength','hiit','conditioning','functional']) {
     for (const d of [15,20,30,45,60]) {
       for (const s of [1,2,3,4]) {
-        config = { type: t, duration: d, intensity: 'moderate', sets: s, yogaStyle: 'vinyasa' };
+        App.state.config = { type: t, duration: d, intensity: 'moderate', sets: s, yogaStyle: 'vinyasa' };
         try {
           generateWorkout();
-          if (workout.length === 0) { refused++; continue; }
+          if (App.state.workout.length === 0) { refused++; continue; }
           const target = d * 60;
           const sched = workoutScheduledSec();
           // Allow wider tolerance for long single-set workouts (harder to fill exactly)
@@ -406,21 +406,21 @@ describe('Yoga DB — integrity', () => {
 // ═══════════════════════════════════════════════════
 
 describe('Generator — workout structure', () => {
-  selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','barbell','bench','chinup bar','medicine ball','skipping rope']);
+  App.state.selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','barbell','bench','chinup bar','medicine ball','skipping rope']);
 
   it('HIIT 30min has warmup + main + cooldown sections', () => {
-    config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
+    App.state.config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
     generateWorkout();
-    const sections = new Set(workout.map(w => w.section));
+    const sections = new Set(App.state.workout.map(w => w.section));
     assert(sections.has('warmup'), 'Missing warmup');
     assert(sections.has('main'), 'Missing main');
     assert(sections.has('cooldown'), 'Missing cooldown');
   });
 
   it('warmup exercises (except last) have no rest between them', () => {
-    config = { type: 'conditioning', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+    App.state.config = { type: 'conditioning', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     generateWorkout();
-    const warmups = workout.filter(w => w.section === 'warmup');
+    const warmups = App.state.workout.filter(w => w.section === 'warmup');
     // Last warmup entry may carry the post-warmup rest (60s) — that's by design
     for (let i = 0; i < warmups.length - 1; i++) {
       assertEqual(warmups[i].restSec, 0, `Warmup exercise ${warmups[i].exercise.name} has rest: ${warmups[i].restSec}`);
@@ -428,18 +428,18 @@ describe('Generator — workout structure', () => {
   });
 
   it('cooldown contains only mobility exercises', () => {
-    config = { type: 'strength', duration: 45, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
+    App.state.config = { type: 'strength', duration: 45, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
     generateWorkout();
-    const cooldowns = workout.filter(w => w.section === 'cooldown');
+    const cooldowns = App.state.workout.filter(w => w.section === 'cooldown');
     for (const w of cooldowns) {
       assertEqual(w.exercise.cat, 'mobility', `Cooldown exercise ${w.exercise.name} is ${w.exercise.cat}, not mobility`);
     }
   });
 
   it('single-sided exercises have doubled workSec', () => {
-    config = { type: 'functional', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+    App.state.config = { type: 'functional', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     generateWorkout();
-    const singleSided = workout.filter(w => w.single_sided && w.section === 'main');
+    const singleSided = App.state.workout.filter(w => w.single_sided && w.section === 'main');
     for (const w of singleSided) {
       const base = window.builder.pickIntervals(w.exercise.cat, w.exercise.diff, 'functional', 'moderate', 'main');
       assert(w.workSec >= base.workSec * 1.5, `${w.exercise.name} workSec ${w.workSec} should be ~2x base ${base.workSec}`);
@@ -481,34 +481,34 @@ describe('Cooldown — scaling', () => {
 describe('Settings — persistence', () => {
   it('saveAppSettings + loadAppSettings round-trips', () => {
     localStorage.clear();
-    soundEnabled = false;
-    voiceEnabled = false;
-    currentTheme = 'forest';
-    currentFontIdx = 3;
-    userWeightKg = 85;
-    userGoals = ['strength', 'mobility'];
+    App.state.soundEnabled = false;
+    App.state.voiceEnabled = false;
+    App.state.currentTheme = 'forest';
+    App.state.currentFontIdx = 3;
+    App.state.userWeightKg = 85;
+    App.state.userGoals = ['strength', 'mobility'];
 
     saveAppSettings();
     const saved = localStorage.getItem('wk_settings');
     assert(saved, 'Settings not saved');
 
     // Reset and reload
-    soundEnabled = true;
-    voiceEnabled = true;
-    currentTheme = 'dark';
-    currentFontIdx = 1;
-    userWeightKg = 70;
-    userGoals = [];
+    App.state.soundEnabled = true;
+    App.state.voiceEnabled = true;
+    App.state.currentTheme = 'dark';
+    App.state.currentFontIdx = 1;
+    App.state.userWeightKg = 70;
+    App.state.userGoals = [];
 
     loadAppSettings();
 
-    assertEqual(soundEnabled, false, 'soundEnabled not restored');
-    assertEqual(voiceEnabled, false, 'voiceEnabled not restored');
-    assertEqual(currentTheme, 'forest', 'theme not restored');
-    assertEqual(currentFontIdx, 3, 'fontIdx not restored');
-    assertEqual(userWeightKg, 85, 'weightKg not restored');
-    assert(userGoals.includes('strength'), 'goals not restored');
-    assert(userGoals.includes('mobility'), 'goals not restored');
+    assertEqual(App.state.soundEnabled, false, 'soundEnabled not restored');
+    assertEqual(App.state.voiceEnabled, false, 'voiceEnabled not restored');
+    assertEqual(App.state.currentTheme, 'forest', 'theme not restored');
+    assertEqual(App.state.currentFontIdx, 3, 'fontIdx not restored');
+    assertEqual(App.state.userWeightKg, 85, 'weightKg not restored');
+    assert(App.state.userGoals.includes('strength'), 'goals not restored');
+    assert(App.state.userGoals.includes('mobility'), 'goals not restored');
   });
 });
 
@@ -533,7 +533,7 @@ describe('Weekly plan — generation', () => {
   });
 
   it('has no more than 6 active days (at least 1 rest)', () => {
-    userGoals = ['general'];
+    App.state.userGoals = ['general'];
     const plan = generateWeeklyPlan();
     const activeDays = plan.filter(d => !d.rest);
     assert(activeDays.length <= 6, `Should have at most 6 active days, got ${activeDays.length}`);
@@ -566,15 +566,15 @@ describe('Strength — 1RM (Epley)', () => {
 
 describe('Workout quality — equipment compliance', () => {
   it('bodyweight-only workout uses no equipment beyond bodyweight+mat', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat']);
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat']);
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
-      config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+      App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
         generateWorkout();
-        if (workout.length === 0) continue;
-        for (const w of workout) {
+        if (App.state.workout.length === 0) continue;
+        for (const w of App.state.workout) {
           for (const eq of w.exercise.equip) {
-            assert(selectedEquipment.has(eq),
+            assert(App.state.selectedEquipment.has(eq),
               `${t}: "${w.exercise.name}" requires "${eq}" but only bodyweight+mat selected`);
           }
         }
@@ -583,25 +583,25 @@ describe('Workout quality — equipment compliance', () => {
   });
 
   it('dumbbell workout uses no barbell or machines', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell']);
-    config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell']);
+    App.state.config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
     generateWorkout();
-    if (workout.length === 0) return;
-    for (const w of workout) {
-      assert(window.capability.equipmentMatches(w.exercise, selectedEquipment),
+    if (App.state.workout.length === 0) return;
+    for (const w of App.state.workout) {
+      assert(window.capability.equipmentMatches(w.exercise, App.state.selectedEquipment),
         `"${w.exercise.name}" does not match selected equipment (bodyweight+mat+dumbbell)`);
     }
   });
 
   it('no exercise uses equipment not in selectedEquipment', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'bench']);
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'bench']);
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
-      config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+      App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
         generateWorkout();
-        for (const w of workout) {
+        for (const w of App.state.workout) {
           for (const eq of w.exercise.equip) {
-            assert(selectedEquipment.has(eq),
+            assert(App.state.selectedEquipment.has(eq),
               `${t}: "${w.exercise.name}" requires "${eq}" not in selectedEquipment`);
           }
         }
@@ -616,15 +616,15 @@ describe('Workout quality — equipment compliance', () => {
 
 describe('Workout quality — exercise type suitability', () => {
   it('HIIT workouts contain no machine isolation exercises', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope',
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope',
       'leg press', 'leg extension', 'chest press machine', 'shoulder press machine']);
-    config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+    App.state.config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     generateWorkout();
-    if (workout.length === 0) return;
+    if (App.state.workout.length === 0) return;
     const machineEquip = ['leg press', 'leg extension', 'seated leg curl', 'lying leg curl',
       'chest press machine', 'shoulder press machine', 'pec deck', 'hip abductor', 'hip adductor',
       'calf raise machine', 'smith machine', 'hack squat'];
-    const main = workout.filter(w => w.section === 'main');
+    const main = App.state.workout.filter(w => w.section === 'main');
     for (const w of main) {
       const usesMachine = w.exercise.equip.some(eq => machineEquip.includes(eq));
       assert(!usesMachine,
@@ -633,13 +633,13 @@ describe('Workout quality — exercise type suitability', () => {
   });
 
   it('main exercises all have the selected workout type in their types array', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'barbell', 'bench',
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'barbell', 'bench',
       'chinup bar', 'medicine ball', 'skipping rope']);
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
-      config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+      App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
         generateWorkout();
-        const main = workout.filter(w => w.section === 'main');
+        const main = App.state.workout.filter(w => w.section === 'main');
         for (const w of main) {
           assert(w.exercise.types.includes(t),
             `${t}: "${w.exercise.name}" in main block but types=[${w.exercise.types.join(',')}] doesn't include "${t}"`);
@@ -649,12 +649,12 @@ describe('Workout quality — exercise type suitability', () => {
   });
 
   it('warmup exercises are low difficulty (diff <= 2)', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
-      config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+      App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
         generateWorkout();
-        const warmup = workout.filter(w => w.section === 'warmup');
+        const warmup = App.state.workout.filter(w => w.section === 'warmup');
         for (const w of warmup) {
           assert(w.exercise.diff <= 2,
             `${t}: warmup has diff ${w.exercise.diff} exercise "${w.exercise.name}" (should be ≤ 2)`);
@@ -664,12 +664,12 @@ describe('Workout quality — exercise type suitability', () => {
   });
 
   it('cooldown exercises are all mobility category', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
-      config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+      App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
         generateWorkout();
-        const cooldown = workout.filter(w => w.section === 'cooldown');
+        const cooldown = App.state.workout.filter(w => w.section === 'cooldown');
         for (const w of cooldown) {
           assertEqual(w.exercise.cat, 'mobility',
             `${t}: cooldown has "${w.exercise.name}" with cat="${w.exercise.cat}" (should be mobility)`);
@@ -685,13 +685,13 @@ describe('Workout quality — exercise type suitability', () => {
 
 describe('Workout quality — structure and sizing', () => {
   it('warmup has 2-6 exercises (not 10+)', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
     for (const d of [15, 20, 30, 45, 60]) {
-      config = { type: 'hiit', duration: d, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+      App.state.config = { type: 'hiit', duration: d, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
         generateWorkout();
-        if (workout.length === 0) continue;
-        const warmup = workout.filter(w => w.section === 'warmup');
+        if (App.state.workout.length === 0) continue;
+        const warmup = App.state.workout.filter(w => w.section === 'warmup');
         assertInRange(warmup.length, 1, 6,
           `${d}min: warmup has ${warmup.length} exercises (expected 1-6)`);
       } catch (e) {}
@@ -699,35 +699,35 @@ describe('Workout quality — structure and sizing', () => {
   });
 
   it('cooldown has 3-10 exercises', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
-    config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
+    App.state.config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
     generateWorkout();
-    if (workout.length === 0) return;
-    const cooldown = workout.filter(w => w.section === 'cooldown');
+    if (App.state.workout.length === 0) return;
+    const cooldown = App.state.workout.filter(w => w.section === 'cooldown');
     assertInRange(cooldown.length, 2, 10,
       `cooldown has ${cooldown.length} exercises (expected 2-10)`);
   });
 
   it('main block has 3-10 unique exercises per set', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'barbell', 'bench',
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'barbell', 'bench',
       'chinup bar', 'medicine ball', 'skipping rope']);
-    config = { type: 'conditioning', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
+    App.state.config = { type: 'conditioning', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
     generateWorkout();
-    if (workout.length === 0) return;
-    const main = workout.filter(w => w.section === 'main');
+    if (App.state.workout.length === 0) return;
+    const main = App.state.workout.filter(w => w.section === 'main');
     const uniqueNames = new Set(main.map(w => w.exercise.name));
     assertInRange(uniqueNames.size, 3, 10,
       `main block has ${uniqueNames.size} unique exercises (expected 3-10)`);
   });
 
   it('workout has warmup → main → cooldown in order', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
-    config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
+    App.state.config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     generateWorkout();
-    if (workout.length === 0) return;
+    if (App.state.workout.length === 0) return;
     let lastSection = 'warmup';
     const order = { warmup: 0, main: 1, cooldown: 2 };
-    for (const w of workout) {
+    for (const w of App.state.workout) {
       assert(order[w.section] >= order[lastSection],
         `Section "${w.section}" appeared after "${lastSection}" — wrong order`);
       lastSection = w.section;
@@ -735,13 +735,13 @@ describe('Workout quality — structure and sizing', () => {
   });
 
   it('no exercise appears in both warmup and main', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
-      config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+      App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
         generateWorkout();
-        const warmupNames = new Set(workout.filter(w => w.section === 'warmup').map(w => w.exercise.name));
-        const mainNames = workout.filter(w => w.section === 'main').map(w => w.exercise.name);
+        const warmupNames = new Set(App.state.workout.filter(w => w.section === 'warmup').map(w => w.exercise.name));
+        const mainNames = App.state.workout.filter(w => w.section === 'main').map(w => w.exercise.name);
         for (const name of mainNames) {
           assert(!warmupNames.has(name),
             `${t}: "${name}" appears in both warmup and main block`);
@@ -757,37 +757,37 @@ describe('Workout quality — structure and sizing', () => {
 
 describe('Workout quality — focus region filtering', () => {
   it('excluding lower body removes all squat/hinge exercises from main', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
-    focusState = { upper: 'include', upper_push: 'include', upper_pull: 'include',
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
+    App.state.focusState = { upper: 'include', upper_push: 'include', upper_pull: 'include',
       lower: 'exclude', core: 'include', full_body: 'include', posterior: 'include' };
-    config = { type: 'functional', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+    App.state.config = { type: 'functional', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     try {
       generateWorkout();
-      const main = workout.filter(w => w.section === 'main');
+      const main = App.state.workout.filter(w => w.section === 'main');
       for (const w of main) {
         assert(!['lower-squat', 'lower-hinge'].includes(w.exercise.cat),
           `Lower excluded but main has "${w.exercise.name}" (cat: ${w.exercise.cat})`);
       }
     } catch (e) {}
     // Reset focus
-    focusState = { upper: 'include', upper_push: 'include', upper_pull: 'include',
+    App.state.focusState = { upper: 'include', upper_push: 'include', upper_pull: 'include',
       lower: 'include', core: 'include', full_body: 'include', posterior: 'include' };
   });
 
   it('excluding push removes all push exercises from main', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'bench', 'chinup bar']);
-    focusState = { upper: 'include', upper_push: 'exclude', upper_pull: 'include',
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'bench', 'chinup bar']);
+    App.state.focusState = { upper: 'include', upper_push: 'exclude', upper_pull: 'include',
       lower: 'include', core: 'include', full_body: 'include', posterior: 'include' };
-    config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+    App.state.config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     try {
       generateWorkout();
-      const main = workout.filter(w => w.section === 'main');
+      const main = App.state.workout.filter(w => w.section === 'main');
       for (const w of main) {
         assert(!['push-h', 'push-v'].includes(w.exercise.cat),
           `Push excluded but main has "${w.exercise.name}" (cat: ${w.exercise.cat})`);
       }
     } catch (e) {}
-    focusState = { upper: 'include', upper_push: 'include', upper_pull: 'include',
+    App.state.focusState = { upper: 'include', upper_push: 'include', upper_pull: 'include',
       lower: 'include', core: 'include', full_body: 'include', posterior: 'include' };
   });
 });
@@ -798,23 +798,23 @@ describe('Workout quality — focus region filtering', () => {
 
 describe('Workout quality — timing sanity', () => {
   it('warmup total duration is 2-6 minutes', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
-    config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
+    App.state.config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     generateWorkout();
-    if (workout.length === 0) return;
-    const warmupSec = workout.filter(w => w.section === 'warmup')
+    if (App.state.workout.length === 0) return;
+    const warmupSec = App.state.workout.filter(w => w.section === 'warmup')
       .reduce((sum, w) => sum + w.workSec + w.restSec, 0);
     assertInRange(warmupSec, 120, 360,
       `warmup duration ${warmupSec}s (expected 120-360s / 2-6 minutes)`);
   });
 
   it('no single exercise has work > 90s (except strength count-up)', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
     for (const t of ['hiit', 'conditioning', 'functional']) {
-      config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+      App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
         generateWorkout();
-        for (const w of workout) {
+        for (const w of App.state.workout) {
           if (w.workSec > 0) { // strength has workSec=0 (count-up)
             assert(w.workSec <= 90,
               `${t}: "${w.exercise.name}" has ${w.workSec}s work (max 90s)`);
@@ -825,10 +825,10 @@ describe('Workout quality — timing sanity', () => {
   });
 
   it('rest periods are reasonable (5-180s)', () => {
-    selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
-    config = { type: 'conditioning', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
+    App.state.config = { type: 'conditioning', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
     generateWorkout();
-    for (const w of workout) {
+    for (const w of App.state.workout) {
       if (w.restSec > 0) {
         assertInRange(w.restSec, 5, 180,
           `"${w.exercise.name}" has ${w.restSec}s rest (expected 5-180s)`);
@@ -843,12 +843,12 @@ describe('Workout quality — timing sanity', () => {
 
 describe('Audit — strength duration accuracy', () => {
   it('strength 45min sessions within ±120s of target', () => {
-    selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','barbell','bench','chinup bar']);
+    App.state.selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','barbell','bench','chinup bar']);
     let totalDelta = 0, count = 0;
     for (let i = 0; i < 10; i++) {
-      config = { type: 'strength', duration: 45, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+      App.state.config = { type: 'strength', duration: 45, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       generateWorkout();
-      if (workout.length === 0) continue;
+      if (App.state.workout.length === 0) continue;
       const sched = workoutScheduledSec();
       totalDelta += Math.abs(sched - 2700);
       count++;
@@ -860,10 +860,10 @@ describe('Audit — strength duration accuracy', () => {
   });
 
   it('strength entries have non-zero workSec', () => {
-    selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','barbell','bench','chinup bar']);
-    config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+    App.state.selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','barbell','bench','chinup bar']);
+    App.state.config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     generateWorkout();
-    const main = workout.filter(w => w.section === 'main');
+    const main = App.state.workout.filter(w => w.section === 'main');
     for (const w of main) {
       assert(w.workSec > 0, `Strength entry "${w.exercise.name}" has workSec=0`);
     }
@@ -892,15 +892,15 @@ describe('Audit — HIIT bodyweight pull', () => {
 
 describe('Audit — last main entry rest', () => {
   it('last main exercise has restSec=0', () => {
-    selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','skipping rope']);
+    App.state.selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','skipping rope']);
     for (const t of ['hiit', 'conditioning', 'functional']) {
-      config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+      App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       generateWorkout();
-      if (workout.length === 0) continue;
+      if (App.state.workout.length === 0) continue;
       // Find last main entry
       let lastMain = null;
-      for (let i = workout.length - 1; i >= 0; i--) {
-        if (workout[i].section === 'main') { lastMain = workout[i]; break; }
+      for (let i = App.state.workout.length - 1; i >= 0; i--) {
+        if (App.state.workout[i].section === 'main') { lastMain = App.state.workout[i]; break; }
       }
       if (lastMain) {
         assertEqual(lastMain.restSec, 0,
@@ -922,21 +922,21 @@ describe('Audit — pulse raiser coverage', () => {
       { age_band: '70+', fitness_level: 'untrained', floor_work_ok: false, mobility_limits: [],  },
       { age_band: '55-69', fitness_level: 'beginner', floor_work_ok: true, mobility_limits: [],  },
     ];
-    selectedEquipment = new Set(['bodyweight', 'mat']);
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat']);
     for (const profile of profiles) {
-      userProfile = profile;
+      App.state.userProfile = profile;
       for (const t of ['strength', 'conditioning', 'functional']) {
-        config = { type: t, duration: 30, intensity: 'moderate', sets: 1, yogaStyle: 'vinyasa' };
+        App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 1, yogaStyle: 'vinyasa' };
         try {
           generateWorkout();
-          if (workout.length === 0) continue;
+          if (App.state.workout.length === 0) continue;
           total++;
-          const first = workout[0];
+          const first = App.state.workout[0];
           if (first && first.exercise && first.exercise.cat === 'cardio') withCardio++;
         } catch (e) {}
       }
     }
-    userProfile = { age_band: '18-39', fitness_level: 'intermediate', floor_work_ok: true, mobility_limits: [],  };
+    App.state.userProfile = { age_band: '18-39', fitness_level: 'intermediate', floor_work_ok: true, mobility_limits: [],  };
     const pct = total > 0 ? withCardio / total : 0;
     assert(pct >= 0.9, `Pulse raiser coverage ${Math.round(pct * 100)}% (should be >= 90%)`);
   });
@@ -982,10 +982,10 @@ describe('Audit — programs respect equipment', () => {
 
 describe('Audit — mobility excluded from main block', () => {
   it('functional main block contains no mobility exercises', () => {
-    selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell']);
-    config = { type: 'functional', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
+    App.state.selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell']);
+    App.state.config = { type: 'functional', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     generateWorkout();
-    const mainMobility = workout.filter(w => w.section === 'main' && w.exercise.cat === 'mobility');
+    const mainMobility = App.state.workout.filter(w => w.section === 'main' && w.exercise.cat === 'mobility');
     assertEqual(mainMobility.length, 0,
       `${mainMobility.length} mobility exercises in functional main block (should be 0)`);
   });
@@ -1101,12 +1101,12 @@ describe('Audit — DB metadata corrections', () => {
 describe('Yoga — profile safety filter', () => {
   const restricted = { ...window.capability.DEFAULT_PROFILE, age_band: '70+', floor_work_ok: false, mobility_limits: ['knees', 'lower_back'], height_cm: 168 };
   function genYoga(style, dur) {
-    config = { type: 'yoga', duration: dur, intensity: 'moderate', sets: 1, yogaStyle: style, yogaExperience: 'confident' };
-    userProfile = { ...restricted };
-    userWeightKg = 70;
-    focusState = { ...DEFAULT_FOCUS };
-    yogaEquipment = new Set(['mat', 'wall']);
-    workout = [];
+    App.state.config = { type: 'yoga', duration: dur, intensity: 'moderate', sets: 1, yogaStyle: style, yogaExperience: 'confident' };
+    App.state.userProfile = { ...restricted };
+    App.state.userWeightKg = 70;
+    App.state.focusState = { ...DEFAULT_FOCUS };
+    App.state.yogaEquipment = new Set(['mat', 'wall']);
+    App.state.workout = [];
     let err = null;
     const orig = showGenError;
     showGenError = (m) => { err = m; };
@@ -1120,8 +1120,8 @@ describe('Yoga — profile safety filter', () => {
     for (const style of ['vinyasa', 'hatha', 'power']) {
       for (let i = 0; i < 10; i++) {
         genYoga(style, 30);
-        assert(workout.length > 0, `${style}: expected a session`);
-        for (const w of workout) {
+        assert(App.state.workout.length > 0, `${style}: expected a session`);
+        for (const w of App.state.workout) {
           assert(window.capability.isAllowed(w.exercise, caps, prof, {}),
             `${style}: "${w.exercise.name}" is not allowed for this profile`);
         }
@@ -1132,7 +1132,7 @@ describe('Yoga — profile safety filter', () => {
   it('refuses a near-empty session instead of showing one', () => {
     const err = genYoga('yin', 30);
     assert(err && /rules out most poses/.test(err), `expected a refusal, got ${err}`);
-    assertEqual(workout.length, 0);
+    assertEqual(App.state.workout.length, 0);
   });
 });
 
@@ -1157,9 +1157,9 @@ describe('Generator module — pure entry point', () => {
   }
 
   it('returns a workout without touching app state', () => {
-    config = { type: 'hiit', duration: 20, intensity: 'light', sets: 1, yogaStyle: 'vinyasa' };
-    workout = [{ marker: true }];
-    const before = workout;
+    App.state.config = { type: 'hiit', duration: 20, intensity: 'light', sets: 1, yogaStyle: 'vinyasa' };
+    App.state.workout = [{ marker: true }];
+    const before = App.state.workout;
     for (const type of ['strength', 'functional', 'yoga']) {
       seedRandom(42);
       const res = App.generator.generate(input(type));
@@ -1167,23 +1167,23 @@ describe('Generator module — pure entry point', () => {
       assertEqual(res.error, null, `${type}: ${res.error}`);
       assert(res.workout.length > 0, `${type}: empty workout`);
     }
-    assert(workout === before && workout.length === 1 && workout[0].marker, 'global workout was changed');
-    assertEqual(config.type, 'hiit');
+    assert(App.state.workout === before && App.state.workout.length === 1 && App.state.workout[0].marker, 'global workout was changed');
+    assertEqual(App.state.config.type, 'hiit');
   });
 
   it('matches generateWorkout() for the same inputs and seed', () => {
     const inp = input('strength');
-    config = { ...inp.config };
-    selectedEquipment = new Set(inp.equipment);
-    userProfile = { ...inp.profile };
-    userWeightKg = inp.weightKg;
-    exerciseSettings = { ...inp.settings };
-    focusState = { ...inp.focus };
-    userGoals = [];
-    workout = [];
+    App.state.config = { ...inp.config };
+    App.state.selectedEquipment = new Set(inp.equipment);
+    App.state.userProfile = { ...inp.profile };
+    App.state.userWeightKg = inp.weightKg;
+    App.state.exerciseSettings = { ...inp.settings };
+    App.state.focusState = { ...inp.focus };
+    App.state.userGoals = [];
+    App.state.workout = [];
     seedRandom(7); generateWorkout(); restoreRandom();
     seedRandom(7); const res = App.generator.generate(inp); restoreRandom();
-    assertEqual(JSON.stringify(res.workout), JSON.stringify(workout));
+    assertEqual(JSON.stringify(res.workout), JSON.stringify(App.state.workout));
   });
 });
 

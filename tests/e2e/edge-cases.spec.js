@@ -16,7 +16,7 @@ test.describe('Error states and boundary conditions', () => {
     const regions = ['upper', 'upper_push', 'upper_pull', 'lower', 'core', 'full_body', 'posterior'];
     await page.evaluate((regionList) => {
       regionList.forEach(region => {
-        focusState[region] = 'exclude';
+        App.state.focusState[region] = 'exclude';
       });
       // Update pill UI
       if (typeof saveFocus === 'function') saveFocus();

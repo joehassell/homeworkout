@@ -4,7 +4,7 @@
 // ═══════════════════════════════════════════════════
 // EXERCISE LIBRARY BROWSER
 // ═══════════════════════════════════════════════════
-let exlibFilters = { body: null, equip: null, diff: null };
+App.state.exlibFilters = { body: null, equip: null, diff: null };
 
 
 
@@ -13,12 +13,12 @@ function toggleExlibFilter(el) {
   const val = el.dataset.value;
   if (el.classList.contains('selected')) {
     el.classList.remove('selected');
-    exlibFilters[filterType] = null;
+    App.state.exlibFilters[filterType] = null;
   } else {
     // Deselect siblings of same filter type
     document.querySelectorAll('.exlib-filter-pill[data-filter="' + filterType + '"]').forEach(p => p.classList.remove('selected'));
     el.classList.add('selected');
-    exlibFilters[filterType] = val;
+    App.state.exlibFilters[filterType] = val;
   }
   renderExerciseLibrary();
 }
@@ -42,8 +42,8 @@ function getAllExercises() {
 
 function renderExerciseLibrary() {
   const searchVal = (document.getElementById('exlib-search')?.value || '').toLowerCase();
-  const blacklist = exerciseSettings.exercise_blacklist || [];
-  const whitelist = exerciseSettings.exercise_whitelist || [];
+  const blacklist = App.state.exerciseSettings.exercise_blacklist || [];
+  const whitelist = App.state.exerciseSettings.exercise_whitelist || [];
   const allExercises = getAllExercises();
 
   let filtered = allExercises.filter(ex => {
@@ -54,17 +54,17 @@ function renderExerciseLibrary() {
       if (!nameMatch && !muscleMatch) return false;
     }
     // Body part filter
-    if (exlibFilters.body) {
-      if (exlibFilters.body === 'yoga') {
+    if (App.state.exlibFilters.body) {
+      if (App.state.exlibFilters.body === 'yoga') {
         if (!ex.cat.startsWith('yoga-')) return false;
       } else {
-        const cats = REGIONS[exlibFilters.body] || [];
+        const cats = REGIONS[App.state.exlibFilters.body] || [];
         if (!cats.includes(ex.cat)) return false;
       }
     }
     // Equipment filter (simplified categories)
-    if (exlibFilters.equip) {
-      const ef = exlibFilters.equip;
+    if (App.state.exlibFilters.equip) {
+      const ef = App.state.exlibFilters.equip;
       if (ef === 'cable') {
         if (!ex.equip.some(e => e.includes('cable') || e === 'lat pulldown' || e === 'seated cable row')) return false;
       } else if (ef === 'machine') {
@@ -74,8 +74,8 @@ function renderExerciseLibrary() {
       }
     }
     // Difficulty filter
-    if (exlibFilters.diff) {
-      if (ex.diff !== parseInt(exlibFilters.diff)) return false;
+    if (App.state.exlibFilters.diff) {
+      if (ex.diff !== parseInt(App.state.exlibFilters.diff)) return false;
     }
     return true;
   });
@@ -142,7 +142,7 @@ function renderExerciseLibrary() {
   });
 
   // If searching or filtering, start sections expanded; otherwise collapsed
-  const isFiltering = !!(searchVal || exlibFilters.body || exlibFilters.equip || exlibFilters.diff);
+  const isFiltering = !!(searchVal || App.state.exlibFilters.body || App.state.exlibFilters.equip || App.state.exlibFilters.diff);
 
   for (const g of EXLIB_GROUPS) {
     const items = grouped.get(g.key);
@@ -169,30 +169,30 @@ function renderExerciseLibrary() {
 }
 
 function toggleExlibExclude(name) {
-  if (!Array.isArray(exerciseSettings.exercise_blacklist)) exerciseSettings.exercise_blacklist = [];
-  const idx = exerciseSettings.exercise_blacklist.indexOf(name);
+  if (!Array.isArray(App.state.exerciseSettings.exercise_blacklist)) App.state.exerciseSettings.exercise_blacklist = [];
+  const idx = App.state.exerciseSettings.exercise_blacklist.indexOf(name);
   if (idx !== -1) {
-    exerciseSettings.exercise_blacklist.splice(idx, 1);
+    App.state.exerciseSettings.exercise_blacklist.splice(idx, 1);
   } else {
-    exerciseSettings.exercise_blacklist.push(name);
+    App.state.exerciseSettings.exercise_blacklist.push(name);
     // Remove from whitelist if present
-    const wIdx = (exerciseSettings.exercise_whitelist || []).indexOf(name);
-    if (wIdx !== -1) exerciseSettings.exercise_whitelist.splice(wIdx, 1);
+    const wIdx = (App.state.exerciseSettings.exercise_whitelist || []).indexOf(name);
+    if (wIdx !== -1) App.state.exerciseSettings.exercise_whitelist.splice(wIdx, 1);
   }
   saveAppSettings();
   renderExerciseLibrary();
 }
 
 function toggleExlibFav(name) {
-  if (!Array.isArray(exerciseSettings.exercise_whitelist)) exerciseSettings.exercise_whitelist = [];
-  const idx = exerciseSettings.exercise_whitelist.indexOf(name);
+  if (!Array.isArray(App.state.exerciseSettings.exercise_whitelist)) App.state.exerciseSettings.exercise_whitelist = [];
+  const idx = App.state.exerciseSettings.exercise_whitelist.indexOf(name);
   if (idx !== -1) {
-    exerciseSettings.exercise_whitelist.splice(idx, 1);
+    App.state.exerciseSettings.exercise_whitelist.splice(idx, 1);
   } else {
-    exerciseSettings.exercise_whitelist.push(name);
+    App.state.exerciseSettings.exercise_whitelist.push(name);
     // Remove from blacklist if present
-    const bIdx = (exerciseSettings.exercise_blacklist || []).indexOf(name);
-    if (bIdx !== -1) exerciseSettings.exercise_blacklist.splice(bIdx, 1);
+    const bIdx = (App.state.exerciseSettings.exercise_blacklist || []).indexOf(name);
+    if (bIdx !== -1) App.state.exerciseSettings.exercise_blacklist.splice(bIdx, 1);
   }
   saveAppSettings();
   renderExerciseLibrary();

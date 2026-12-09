@@ -3,10 +3,10 @@
 // which index.html loads in order. Moved verbatim from index.html.
 // ── Apple Music / Apple Podcasts bridge ─────────────────
 let musicAvailable = false;
-let musicEnabled = true;
-let musicSource = 'music';      // auto-detected: 'music' or 'podcasts'
+App.state.musicEnabled = true;
+App.state.musicSource = 'music';      // auto-detected: 'music' or 'podcasts'
 let musicExternalAudio = false; // true when source is Podcasts via another app
-let musicState = {}; // cached now-playing state
+App.state.musicState = {}; // cached now-playing state
 let cachedArtwork = null; // persisted album art base64
 let cachedArtworkTrack = ''; // track title the cached art belongs to
 
@@ -20,11 +20,11 @@ async function initMusic() {
     // Re-fetch state after authorization (plugin sends musicStateChanged after auth)
     mp.addListener('musicStateChanged', (data) => {
       musicAvailable = true; // if we get state updates, auth succeeded
-      musicState = data;
+      App.state.musicState = data;
       // Re-detect source — a new Music item likely means the user started Music,
       // so flip back from Podcasts mode if needed.
       detectMusicSource().then(() => {
-        if (musicSource === 'music') {
+        if (App.state.musicSource === 'music') {
           updateMusicBar(data);
           updateMusicPlayer(data);
           watchSendMusicState(data);
@@ -45,30 +45,30 @@ async function initMusic() {
     });
 
     const state = await mp.getNowPlaying();
-    musicState = state;
+    App.state.musicState = state;
     await detectMusicSource();
     updateMusicBar(state);
   } catch (e) {}
 }
 
 async function detectMusicSource() {
-  if (!isNative()) return musicSource;
+  if (!isNative()) return App.state.musicSource;
   try {
     const mp = window.Capacitor.Plugins.MusicPlugin;
-    if (!mp || typeof mp.getActiveSource !== 'function') return musicSource;
+    if (!mp || typeof mp.getActiveSource !== 'function') return App.state.musicSource;
     const r = await mp.getActiveSource();
     const next = r && r.source === 'podcasts' ? 'podcasts' : 'music';
     const external = !!(r && r.external);
-    if (next !== musicSource) {
-      musicSource = next;
+    if (next !== App.state.musicSource) {
+      App.state.musicSource = next;
       musicExternalAudio = external;
       applyMusicSourceUI();
-      updateMusicBar(musicState || {});
+      updateMusicBar(App.state.musicState || {});
     } else {
       musicExternalAudio = external;
     }
   } catch (e) {}
-  return musicSource;
+  return App.state.musicSource;
 }
 
 function watchSendMusicState(data) {
@@ -92,7 +92,7 @@ function updateMusicBar(data) {
   const durationEl = document.getElementById('music-player-duration');
   if (!bubble) return;
 
-  if (!musicEnabled) {
+  if (!App.state.musicEnabled) {
     bubble.classList.remove('visible');
     return;
   }
@@ -106,7 +106,7 @@ function updateMusicBar(data) {
   // expose the title/artist so we show a generic Podcasts label. When the
   // Music app itself is playing a podcast media item we get real metadata —
   // fall through to the normal rendering for that case.
-  if (musicSource === 'podcasts' && (musicExternalAudio || !data.title)) {
+  if (App.state.musicSource === 'podcasts' && (musicExternalAudio || !data.title)) {
     if (title) title.textContent = 'Apple Podcasts';
     if (artist) artist.textContent = 'Tap controls below';
     if (bubbleArt) bubbleArt.classList.remove('has-art');
@@ -163,14 +163,14 @@ function formatMusicTime(sec) {
   return m + ':' + String(s).padStart(2, '0');
 }
 
-let musicBubbleOpen = false;
+App.state.musicBubbleOpen = false;
 function toggleMusicBubble() {
-  musicBubbleOpen = !musicBubbleOpen;
+  App.state.musicBubbleOpen = !App.state.musicBubbleOpen;
   const expanded = document.getElementById('music-expanded');
   if (expanded) {
-    if (musicBubbleOpen) {
+    if (App.state.musicBubbleOpen) {
       // Re-detect on open — user may have started Podcasts or switched apps.
-      detectMusicSource().then(() => updateMusicBar(musicState || {}));
+      detectMusicSource().then(() => updateMusicBar(App.state.musicState || {}));
       expanded.classList.add('open');
     } else {
       expanded.classList.remove('open');
@@ -189,7 +189,7 @@ function musicToggle() {
   if (!isNative()) return;
   const mp = window.Capacitor.Plugins.MusicPlugin;
   // External Podcasts app: we can't pause it from outside iOS — open the app.
-  if (musicSource === 'podcasts' && musicExternalAudio) { musicOpenApp(); return; }
+  if (App.state.musicSource === 'podcasts' && musicExternalAudio) { musicOpenApp(); return; }
   if (!musicAvailable) {
     initMusic();
     return;
@@ -201,7 +201,7 @@ function musicToggle() {
 function musicLeft() {
   if (!isNative()) return;
   const mp = window.Capacitor.Plugins.MusicPlugin;
-  if (musicSource === 'podcasts') {
+  if (App.state.musicSource === 'podcasts') {
     if (musicExternalAudio) { musicOpenApp(); return; }
     if (mp.skip) mp.skip({ seconds: -10 });
     return;
@@ -214,7 +214,7 @@ function musicLeft() {
 function musicRight() {
   if (!isNative()) return;
   const mp = window.Capacitor.Plugins.MusicPlugin;
-  if (musicSource === 'podcasts') {
+  if (App.state.musicSource === 'podcasts') {
     if (musicExternalAudio) { musicOpenApp(); return; }
     if (mp.skip) mp.skip({ seconds: 10 });
     return;
@@ -231,7 +231,7 @@ function musicStartRadio() {
 function musicOpenApp() {
   if (!isNative()) return;
   const mp = window.Capacitor.Plugins.MusicPlugin;
-  if (musicSource === 'podcasts' && typeof mp.openPodcasts === 'function') {
+  if (App.state.musicSource === 'podcasts' && typeof mp.openPodcasts === 'function') {
     mp.openPodcasts();
   } else {
     mp.openAppleMusic();
@@ -250,7 +250,7 @@ function applyMusicSourceUI() {
   const radioBtn = document.querySelector('.music-action-btn[aria-label="Radio"]');
   const leftBtn = document.getElementById('music-prev-btn');
   const rightBtn = document.getElementById('music-next-btn');
-  if (musicSource === 'podcasts') {
+  if (App.state.musicSource === 'podcasts') {
     if (openBtn) {
       openBtn.setAttribute('aria-label', 'Open Apple Podcasts');
       if (openBtn.lastChild) openBtn.lastChild.textContent = ' Podcasts';
@@ -306,11 +306,11 @@ function setVoiceEngine(engine) {
     showToast('Premium voice is only available on iOS');
     return;
   }
-  voiceEngine = engine;
+  App.state.voiceEngine = engine;
   document.querySelectorAll('#voice-engine-pills .pill').forEach(p => {
     p.classList.toggle('selected', p.dataset.value === engine);
   });
-  customVoiceWarningShown = false;
+  App.state.customVoiceWarningShown = false;
   saveAppSettings();
   // Speak a preview so user hears the difference
   var preview = engine === 'siri' ? 'Premium voice activated' : engine === 'custom' ? 'Custom voice activated' : 'Standard voice activated';
@@ -319,26 +319,26 @@ function setVoiceEngine(engine) {
 
 function syncVoiceEngineUI() {
   document.querySelectorAll('#voice-engine-pills .pill').forEach(p => {
-    p.classList.toggle('selected', p.dataset.value === voiceEngine);
+    p.classList.toggle('selected', p.dataset.value === App.state.voiceEngine);
   });
   const lock = document.getElementById('voice-engine-lock');
   if (lock) lock.style.display = (typeof Entitlement !== 'undefined' && Entitlement.isPro()) ? 'none' : '';
 }
 
 function toggleMusicSetting() {
-  musicEnabled = !musicEnabled;
+  App.state.musicEnabled = !App.state.musicEnabled;
   const btn = document.getElementById('set-music');
   if (btn) {
-    btn.textContent = musicEnabled ? 'On' : 'Off';
-    btn.classList.toggle('on', musicEnabled);
+    btn.textContent = App.state.musicEnabled ? 'On' : 'Off';
+    btn.classList.toggle('on', App.state.musicEnabled);
   }
   const bar = document.getElementById('music-bar');
-  if (bar && !musicEnabled) { bar.classList.remove('visible'); document.documentElement.classList.remove('music-bar-visible'); }
+  if (bar && !App.state.musicEnabled) { bar.classList.remove('visible'); document.documentElement.classList.remove('music-bar-visible'); }
   const bubble = document.getElementById('music-bubble');
-  if (bubble && !musicEnabled) { bubble.classList.remove('visible'); }
+  if (bubble && !App.state.musicEnabled) { bubble.classList.remove('visible'); }
   const expanded = document.getElementById('music-expanded');
-  if (expanded && !musicEnabled) { expanded.classList.remove('open'); musicBubbleOpen = false; }
-  if (musicEnabled && musicAvailable) {
+  if (expanded && !App.state.musicEnabled) { expanded.classList.remove('open'); App.state.musicBubbleOpen = false; }
+  if (App.state.musicEnabled && musicAvailable) {
     const mp = window.Capacitor.Plugins.MusicPlugin;
     mp.getNowPlaying().then(s => updateMusicBar(s));
   }

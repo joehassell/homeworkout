@@ -365,7 +365,7 @@
 
     var state = today.state;
     // Pass user's equipment so the resolver can check equipment availability
-    var userEquip = (typeof selectedEquipment !== 'undefined') ? selectedEquipment : new Set(['bodyweight', 'mat']);
+    var userEquip = (typeof App.state.selectedEquipment !== 'undefined') ? App.state.selectedEquipment : new Set(['bodyweight', 'mat']);
     var resolved = window.ProgramResolver.resolveSlot(
       today.dayDef.slot,
       state.profile_snapshot,
