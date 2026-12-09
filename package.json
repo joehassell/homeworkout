@@ -9,6 +9,7 @@
     "sync:ios": "npm run build && npx cap sync ios",
     "open:ios": "npx cap open ios",
     "test": "node tests/test-all.js",
+    "test:golden:update": "node tests/characterisation/update-golden.js",
     "test:e2e": "npx playwright test --config=tests/e2e/playwright.config.js",
     "test:e2e:headed": "npx playwright test --config=tests/e2e/playwright.config.js --headed",
     "test:e2e:debug": "npx playwright test --config=tests/e2e/playwright.config.js --debug",

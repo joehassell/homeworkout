@@ -1094,4 +1094,7 @@ describe('Audit — DB metadata corrections', () => {
 // DONE
 // ═══════════════════════════════════════════════════
 
+// Golden master for the generator and other randomised builders.
+require('./characterisation/golden.test.js');
+
 summary();
