@@ -137,10 +137,14 @@ In Xcode, select the **HomeWorkoutWatch** scheme, pick a watch simulator, and pr
 homeworkout/
 ├── index.html                    # Web app — UI + generator + timer
 ├── js/
-│   ├── exercises.js              # Exercise database (113 exercises)
-│   ├── yoga.js                   # Yoga pose DB + generator (47 poses, 5 styles)
+│   ├── exercises.js              # Exercise database, part 1
+│   ├── exercises-extended.js     # Exercise database, part 2 (equipment, machines, ISOHIIT)
+│   ├── yoga-data.js              # Yoga pose DB and style configs (47 poses, 5 styles)
+│   ├── yoga.js                   # Yoga generator
 │   ├── builder.js                # Work/rest interval calculations
-│   ├── templates.js              # 32 expert workout templates
+│   ├── templates-training.js     # Expert workout templates (non-yoga)
+│   ├── templates-yoga.js         # Expert yoga templates
+│   ├── templates.js              # Template filtering and workout building
 │   ├── capability.js             # Safety filtering (age, BMI, mobility)
 │   ├── storage.js                # localStorage wrapper + JSON backup
 │   ├── history.js                # History view rendering
@@ -149,7 +153,9 @@ homeworkout/
 │   └── paywall.js                # Paywall modal + purchase flow
 ├── css/
 │   ├── tokens.css                # Design tokens (5 themes)
-│   ├── styles.css                # Main styles
+│   ├── styles.css                # Base, setup screen, music, plan card
+│   ├── workout.css               # Preview, timer, strength tools, done
+│   ├── library-settings.css      # Library, equipment, nav, history, settings
 │   └── paywall.css               # Paywall + Pro lock badges
 ├── ios/
 │   ├── App/

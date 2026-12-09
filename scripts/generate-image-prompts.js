@@ -2,7 +2,7 @@
 /**
  * generate-image-prompts.js
  *
- * Reads the DB (index.html) and YOGA_DB (js/yoga.js) and produces structured
+ * Reads the DB (index.html) and YOGA_DB (js/yoga-data.js) and produces structured
  * image-generation prompts for every exercise.
  *
  * Outputs:
@@ -372,10 +372,11 @@ function evalArrayLiteral(literal, context) {
 function loadDB() {
   // Note: the DB was extracted from index.html into js/exercises.js in
   // commit c650dda (Apr 2026). This script tracks the current location.
-  const file = path.join(ROOT, 'js', 'exercises.js');
-  const src = fs.readFileSync(file, 'utf8');
-  const literal = extractArrayLiteral(src, 'const DB = ');
-  const arr = evalArrayLiteral(literal, 'DB');
+  // js/exercises-extended.js appends the rest with DB.push(...[ ... ]).
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'exercises.js'), 'utf8');
+  const more = fs.readFileSync(path.join(ROOT, 'js', 'exercises-extended.js'), 'utf8');
+  const arr = evalArrayLiteral(extractArrayLiteral(src, 'const DB = '), 'DB')
+    .concat(evalArrayLiteral(extractArrayLiteral(more, 'DB.push('), 'DB (extended)'));
   if (!Array.isArray(arr) || arr.length === 0) {
     throw new Error(`loadDB: extracted DB is not a non-empty array`);
   }
@@ -383,7 +384,7 @@ function loadDB() {
 }
 
 function loadYogaDB() {
-  const file = path.join(ROOT, 'js', 'yoga.js');
+  const file = path.join(ROOT, 'js', 'yoga-data.js');
   const src = fs.readFileSync(file, 'utf8');
   const literal = extractArrayLiteral(src, 'const YOGA_DB = ');
   const arr = evalArrayLiteral(literal, 'YOGA_DB');

@@ -104,9 +104,13 @@ function loadModule(file) {
 
 // Load in dependency order
 loadModule('js/exercises.js');
+loadModule('js/exercises-extended.js');
 loadModule('js/builder.js');
+loadModule('js/yoga-data.js');
 loadModule('js/yoga.js');
 loadModule('js/capability.js');
+loadModule('js/templates-training.js');
+loadModule('js/templates-yoga.js');
 loadModule('js/templates.js');
 loadModule('js/programs.js');
 // Expose DB as window.DB for program-resolver.js (const DB isn't auto-attached to global)

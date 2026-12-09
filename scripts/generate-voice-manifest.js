@@ -2,7 +2,7 @@
 /**
  * generate-voice-manifest.js
  *
- * Reads yoga.js and outputs a manifest of every narration cue + transition
+ * Reads js/yoga-data.js and js/yoga.js and outputs a manifest of every narration cue + transition
  * for batch audio generation via Grok / Artlist / ElevenLabs.
  *
  * Output:
@@ -15,11 +15,13 @@
 const fs = require('fs');
 const path = require('path');
 
-// ── Load yoga.js ─────────────────────────────────────
+// ── Load yoga-data.js and yoga.js ────────────────────
+const yogaDataSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'yoga-data.js'), 'utf8');
 const yogaSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'yoga.js'), 'utf8');
 
-// yoga.js is an IIFE that sets window.yoga — provide a global window object
+// Both are IIFEs that set window.yogaData / window.yoga — provide a global window object
 global.window = global.window || {};
+eval(yogaDataSrc);
 eval(yogaSrc);
 
 const YOGA_DB = global.window.yoga.YOGA_DB;

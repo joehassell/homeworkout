@@ -1,0 +1,435 @@
+// SimpleWorkoutGen — Exercise Database, part 2: resistance band, gym equipment
+// and machines, cardio machines, additional lower/upper/core, ISOHIIT, pulse
+// raisers, bodyweight pulls and program additions. Appended to DB
+// (js/exercises.js) in order.
+
+DB.push(...[
+  // ── Resistance Band ─────────────────────────────────────
+  {name:"Banded Pull-Aparts",image:"strength-banded-pull-aparts.webp",cat:"pull-h",equip:["resistance band"],muscles:["rear delts","upper back"],types:["strength","hiit","functional","isohiit","conditioning"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Hold a resistance band at shoulder height with both hands, arms extended. Pull the band apart by squeezing your shoulder blades together until the band touches your chest. Control the return. Keep your arms straight throughout. Great for posture and rear delt strength."},
+  {name:"Banded Squats",image:"strength-banded-squats.webp",cat:"lower-squat",equip:["resistance band"],muscles:["quads","glutes"],types:["strength","functional"],diff:1,
+   impact:'low',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'early_only',
+   info:"Stand on the band with feet shoulder-width apart, holding the other end at your shoulders. Squat down keeping your chest up and knees tracking over toes. The band adds resistance at the top where bodyweight squats are easiest. Stand up powerfully against the band tension."},
+  {name:"Banded Rows",image:"strength-banded-rows.webp",cat:"pull-h",equip:["resistance band"],muscles:["back","biceps"],types:["strength","hiit","functional","isohiit","conditioning"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Anchor the band at waist height or loop it around your feet while seated. Pull the band toward your torso, squeezing your shoulder blades together. Keep your elbows close to your body. Control the return. Focus on feeling your back muscles work, not your arms."},
+
+  // ── Foam Roller ─────────────────────────────────────────
+  {name:"Foam Roller Thoracic Extension",image:"strength-foam-roller-thoracic-extension.webp",cat:"mobility",equip:["foam roller","mat"],muscles:["upper back","spine"],types:["functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'early_only',
+   info:"Place the foam roller horizontally under your upper back. Support your head with your hands. Slowly extend backward over the roller, opening your chest toward the ceiling. Hold for a breath, then curl back up. Move the roller up or down your spine and repeat. Excellent for desk workers."},
+  {name:"Foam Roller IT Band",image:"strength-foam-roller-it-band.webp",cat:"mobility",equip:["foam roller","mat"],muscles:["quads","hips"],types:["functional"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'early_only',
+   info:"Lie on your side with the foam roller under your outer thigh. Support yourself with your hands. Roll slowly from your hip to just above your knee. Pause on tender spots for 20-30 seconds. This is often uncomfortable but highly effective for releasing tightness in the IT band and outer quad."},
+
+  // ── Ab Wheel ────────────────────────────────────────────
+  {name:"Ab Wheel Rollout",image:"strength-ab-wheel-rollout.webp",cat:"core",equip:["ab wheel","mat"],muscles:["core","shoulders"],types:["strength"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:true,requires_floor:true,min_fitness:'beginner',contraindicated_for:['lower_back','shoulders'],pregnancy_safe:'no',
+   info:"Kneel on a mat and grip the ab wheel handles. Roll forward slowly, extending your body as far as you can while keeping your core braced and back flat. Pull yourself back to the start using your abs. Start with partial range and build up. Do not let your lower back sag at any point."},
+
+  // ── TRX / Suspension Trainer ────────────────────────────
+  {name:"TRX Rows",image:"strength-trx-rows.webp",cat:"pull-h",equip:["trx"],muscles:["back","biceps"],types:["strength","functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:true,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Hold the TRX handles with arms extended, lean back with your body straight. Pull your chest toward the handles by squeezing your shoulder blades together. The more horizontal your body, the harder it is. Keep your core tight and body in a straight line throughout."},
+  {name:"TRX Chest Press",image:"strength-trx-chest-press.webp",cat:"push-h",equip:["trx"],muscles:["chest","triceps","shoulders"],types:["strength","functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:true,requires_floor:false,min_fitness:'untrained',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Face away from the anchor point, holding the TRX handles with arms extended. Lean forward and lower your chest between your hands by bending your elbows. Push back to the start. The steeper the angle, the harder it is. Keep your core engaged and body straight."},
+  {name:"TRX Pike",image:"strength-trx-pike.webp",cat:"core",equip:["trx","mat"],muscles:["core","shoulders"],types:["strength","functional"],diff:3,
+   impact:'none',complexity:3,joint_load:'medium',cv_demand:'medium',requires_balance:true,requires_floor:true,min_fitness:'intermediate',contraindicated_for:['shoulders','lower_back'],pregnancy_safe:'no',
+   info:"Place your feet in the TRX foot cradles, start in a push-up position. Pike your hips up toward the ceiling, keeping your legs straight, until your body forms an inverted V. Lower back to plank with control. Requires significant core and shoulder strength."},
+
+  // ── Parallettes ─────────────────────────────────────────
+  {name:"Parallette L-Sit",image:"strength-parallette-l-sit.webp",cat:"isometric",equip:["parallettes"],muscles:["core","triceps","hip flexors"],types:["strength","functional"],diff:3,
+   impact:'none',complexity:3,joint_load:'medium',cv_demand:'low',requires_balance:true,requires_floor:false,min_fitness:'intermediate',contraindicated_for:['wrists','shoulders'],pregnancy_safe:'no',
+   info:"Grip the parallettes, press down to lift your body off the ground. Extend your legs straight in front of you, parallel to the floor. Hold this position. Keep your shoulders down and core fully engaged. Start with tucked knees if straight legs are too difficult."},
+  {name:"Parallette Push-Ups",image:"strength-parallette-push-ups.webp",cat:"push-h",equip:["parallettes"],muscles:["chest","triceps","shoulders"],types:["strength"],diff:2,
+   impact:'none',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:['wrists'],pregnancy_safe:'no',
+   info:"Place parallettes shoulder-width apart. Grip them and perform push-ups with a deeper range of motion than floor push-ups allow. Lower your chest below the level of your hands. The neutral grip is easier on the wrists than flat-hand push-ups."},
+
+  // ── EZ Curl Bar ─────────────────────────────────────────
+  {name:"EZ Bar Curls",image:"strength-ez-bar-curls.webp",cat:"pull-h",equip:["ez curl bar"],muscles:["biceps"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Stand holding the EZ curl bar at the angled grips. Curl the bar up toward your shoulders, keeping your elbows pinned to your sides. Lower with control. The angled grip reduces wrist strain compared to a straight bar. Don't swing your body — use strict form."},
+  {name:"EZ Bar Skull Crushers",image:"strength-ez-bar-skull-crushers.webp",cat:"push-h",equip:["ez curl bar","bench"],muscles:["triceps"],types:["strength"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Lie on a bench holding the EZ bar above your chest with arms extended. Lower the bar toward your forehead by bending only at the elbows. Extend back to the top. Keep your upper arms vertical throughout. The angled grip is much more comfortable on the wrists than a straight bar."},
+
+  // ── Power Rack ──────────────────────────────────────────
+  {name:"Rack Pulls",image:"strength-rack-pulls.webp",cat:"lower-hinge",equip:["barbell","power rack"],muscles:["back","glutes","hamstrings"],types:["strength"],diff:2,
+   impact:'low',complexity:2,joint_load:'high',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['lower_back'],pregnancy_safe:'no',
+   info:"Set the safety pins in a power rack at knee height. Deadlift the bar from the pins to lockout, squeezing your glutes at the top. Lower back to the pins with control. This shortened range of motion lets you load heavier than a full deadlift and builds lockout strength."},
+
+  // ── Smith Machine ───────────────────────────────────────
+  {name:"Smith Machine Squats",image:"strength-smith-machine-squats.webp",cat:"lower-squat",equip:["smith machine"],muscles:["quads","glutes"],types:["strength"],diff:1,
+   impact:'low',complexity:1,joint_load:'medium',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'no',
+   info:"Position yourself under the Smith machine bar with it across your upper traps. Unrack and squat down until your thighs are parallel. Drive back up. The fixed bar path provides stability, making this safer for solo training. Keep your feet slightly forward of the bar."},
+
+  // ── Flat / Incline / Decline Bench ──────────────────────
+  {name:"Dumbbell Incline Press",image:"strength-dumbbell-incline-press.webp",cat:"push-h",equip:["dumbbell","incline bench"],muscles:["chest","shoulders","triceps"],types:["strength"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Set the bench to 30-45 degrees. Press dumbbells from shoulder height to full extension above your upper chest. Lower with control. The incline shifts emphasis to the upper chest and front delts compared to flat pressing."},
+  {name:"Decline Dumbbell Press",image:"strength-decline-dumbbell-press.webp",cat:"push-h",equip:["dumbbell","decline bench"],muscles:["chest","triceps"],types:["strength"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Lie face-up on a decline bench, feet secured. Press dumbbells from chest level to full lockout. Lower with control. The decline angle emphasises the lower chest. Keep your core braced and don't let the dumbbells drift toward your face."},
+  {name:"Flat Dumbbell Fly",image:"strength-flat-dumbbell-fly.webp",cat:"push-h",equip:["dumbbell","flat bench"],muscles:["chest"],types:["strength"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Lie on a flat bench holding dumbbells above your chest, palms facing each other. Lower the weights in a wide arc until you feel a stretch in your chest, keeping a slight bend in your elbows. Squeeze your chest to bring the weights back together. Don't go too deep."},
+
+  // ── Preacher Curl Bench ─────────────────────────────────
+  {name:"Preacher Curls",image:"strength-preacher-curls.webp",cat:"pull-h",equip:["dumbbell","preacher curl bench"],muscles:["biceps"],types:["strength"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Sit at the preacher curl bench with your upper arm flat on the pad. Curl one dumbbell up toward your shoulder, then lower with control. The pad prevents you from cheating with momentum, isolating the bicep completely. Don't let your arm fully straighten at the bottom — keep slight tension."},
+
+  // ── Olympic Platform ────────────────────────────────────
+  {name:"Power Cleans",image:"strength-power-cleans.webp",cat:"full-body",equip:["barbell","olympic platform"],muscles:["full body"],types:["strength"],diff:3,
+   impact:'medium',complexity:4,joint_load:'high',cv_demand:'high',requires_balance:true,requires_floor:false,min_fitness:'intermediate',contraindicated_for:['lower_back','shoulders','wrists'],pregnancy_safe:'no',
+   info:"Start with the barbell on the floor. Explosively pull the bar from the ground, shrug your shoulders, and catch it on your front delts in a partial squat. Stand up. Lower the bar back to the floor. This Olympic lift builds total-body power. Learn the technique with light weight first."},
+
+  // ── Cable Column ────────────────────────────────────────
+  {name:"Cable Face Pulls",image:"strength-cable-face-pulls.webp",cat:"pull-h",equip:["cable column"],muscles:["rear delts","upper back"],types:["strength","functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Set the cable to head height with a rope attachment. Pull the rope toward your face, splitting the ends past your ears. Squeeze your shoulder blades together at the peak. Return with control. This is one of the best exercises for shoulder health and posture."},
+  {name:"Cable Woodchops",image:"strength-cable-woodchops.webp",cat:"core",equip:["cable column"],muscles:["core","shoulders"],types:["strength","functional"],diff:2,single_sided:true,
+   impact:'none',complexity:2,joint_load:'low',cv_demand:'medium',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Set the cable high. Stand sideways to the machine and pull the handle diagonally across your body from high to low, rotating your torso. Control the return. Keep your arms mostly straight — the power comes from your core rotation, not your arms."},
+
+  // ── Cable Crossover ─────────────────────────────────────
+  {name:"Cable Crossover Fly",image:"strength-cable-crossover-fly.webp",cat:"push-h",equip:["cable crossover"],muscles:["chest"],types:["strength"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Stand between the cable stations with handles set high. Step forward slightly. Pull both handles together in front of your chest in a hugging motion, squeezing your chest at the bottom. Return with control. The cables provide constant tension throughout the range of motion."},
+
+  // ── Lat Pulldown ────────────────────────────────────────
+  {name:"Lat Pulldown",image:"strength-lat-pulldown.webp",cat:"pull-v",equip:["lat pulldown"],muscles:["back","biceps"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Sit at the lat pulldown machine with your thighs secured under the pads. Grip the bar wide. Pull it down to your upper chest, squeezing your shoulder blades together. Control the return, feeling the stretch in your lats at the top. Don't lean back excessively."},
+
+  // ── Seated Cable Row ────────────────────────────────────
+  {name:"Seated Cable Row",image:"strength-seated-cable-row.webp",cat:"pull-h",equip:["seated cable row"],muscles:["back","biceps"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Sit at the cable row station with feet on the footplate, knees slightly bent. Pull the handle toward your torso, squeezing your shoulder blades together. Extend your arms back with control. Keep your torso upright — don't rock back and forth to cheat the weight."},
+
+  // ── Chest Press Machine ─────────────────────────────────
+  {name:"Machine Chest Press",image:"strength-machine-chest-press.webp",cat:"push-h",equip:["chest press machine"],muscles:["chest","triceps","shoulders"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Sit in the machine with your back flat against the pad. Grip the handles at chest height. Press forward until your arms are extended. Return with control. The machine guides the path, making this safer than free weights. Great for beginners or heavy burnout sets."},
+
+  // ── Shoulder Press Machine ──────────────────────────────
+  {name:"Machine Shoulder Press",image:"strength-machine-shoulder-press.webp",cat:"push-v",equip:["shoulder press machine"],muscles:["shoulders","triceps"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Sit in the machine with your back supported. Grip the handles at shoulder height. Press overhead to full extension. Lower with control. The fixed path removes the stabilisation demands of free weights, letting you focus purely on pushing strength."},
+
+  // ── Pec Deck ────────────────────────────────────────────
+  {name:"Pec Deck Fly",image:"strength-pec-deck-fly.webp",cat:"push-h",equip:["pec deck"],muscles:["chest"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Sit in the pec deck machine with your forearms against the pads. Bring the pads together in front of your chest by squeezing your pecs. Control the return, feeling a stretch. Don't go so wide that your shoulders strain. Focus on the squeeze at the front."},
+
+  // ── Rear Delt Fly Machine ───────────────────────────────
+  {name:"Reverse Pec Deck",image:"strength-reverse-pec-deck.webp",cat:"pull-h",equip:["rear delt fly"],muscles:["rear delts","upper back"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Sit facing the pec deck machine (reversed). Grip the handles with arms extended in front. Pull your arms back in a wide arc, squeezing your shoulder blades together. Return with control. Excellent for rear delts and upper back — muscles most people neglect."},
+
+  // ── Leg Press ───────────────────────────────────────────
+  {name:"Leg Press",image:"strength-leg-press.webp",cat:"lower-squat",equip:["leg press"],muscles:["quads","glutes"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'medium',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'no',
+   info:"Sit in the leg press machine with your feet shoulder-width on the platform. Lower the platform by bending your knees to 90 degrees. Press back up without locking your knees. Keep your lower back pressed into the seat throughout. Feet higher on the platform shifts emphasis to glutes."},
+
+  // ── Leg Extension ───────────────────────────────────────
+  {name:"Leg Extension",image:"strength-leg-extension.webp",cat:"lower-squat",equip:["leg extension"],muscles:["quads"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'yes',
+   info:"Sit in the machine with the pad on your shins just above your ankles. Extend your legs to straight, squeezing your quads hard at the top. Lower with control — don't let the weight drop. This isolates the quads completely. Use moderate weight and focus on the contraction."},
+
+  // ── Seated Leg Curl ─────────────────────────────────────
+  {name:"Seated Leg Curl",image:"strength-seated-leg-curl.webp",cat:"lower-hinge",equip:["seated leg curl"],muscles:["hamstrings"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Sit in the machine with the pad behind your ankles and your knees at the edge of the seat. Curl your legs downward, squeezing your hamstrings. Return with control. Lean slightly forward at the hips for a deeper contraction."},
+
+  // ── Lying Leg Curl ──────────────────────────────────────
+  {name:"Lying Leg Curl",image:"strength-lying-leg-curl.webp",cat:"lower-hinge",equip:["lying leg curl"],muscles:["hamstrings"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Lie face down on the machine with the pad behind your ankles. Curl your heels toward your glutes, squeezing your hamstrings at the top. Lower with control. Keep your hips pressed into the bench — don't let them lift. Point your toes slightly inward to target the inner hamstrings."},
+
+  // ── Hip Abductor / Adductor ─────────────────────────────
+  {name:"Machine Hip Abduction",image:"strength-machine-hip-abduction.webp",cat:"lower-squat",equip:["hip abductor"],muscles:["glutes","hips"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['hips'],pregnancy_safe:'early_only',
+   info:"Sit in the machine with the pads against your outer thighs. Push your legs apart against the resistance, squeezing your glutes at the widest point. Return with control. This targets the gluteus medius and outer hip — important for knee stability and hip health."},
+  {name:"Machine Hip Adduction",image:"strength-machine-hip-adduction.webp",cat:"lower-squat",equip:["hip adductor"],muscles:["inner thighs","hips"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['hips'],pregnancy_safe:'early_only',
+   info:"Sit in the machine with the pads against your inner thighs. Squeeze your legs together against the resistance. Return with control. This targets the inner thigh muscles (adductors) which are important for hip stability and often underdeveloped."},
+
+  // ── Calf Raise Machine ──────────────────────────────────
+  {name:"Machine Calf Raises",image:"strength-machine-calf-raises.webp",cat:"lower-squat",equip:["calf raise machine"],muscles:["calves"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Stand on the platform with your toes on the edge and heels hanging off. Rise up on your toes as high as possible, squeezing your calves at the top. Lower slowly until you feel a deep stretch. Full range of motion is key — go all the way up and all the way down."},
+
+  // ── Assisted Pull-up / Dip ──────────────────────────────
+  {name:"Assisted Pull-Ups",image:"strength-assisted-pull-ups.webp",cat:"pull-v",equip:["assisted pull-up/dip"],muscles:["back","biceps"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Kneel on the pad of the assisted pull-up machine. Grip the bar overhead with a shoulder-width grip. Pull yourself up until your chin is over the bar. Lower with control. The counterweight reduces the load — set it so you can do 8-12 reps with good form. Great for building toward unassisted pull-ups."},
+  {name:"Assisted Dips",image:"strength-assisted-dips.webp",cat:"push-v",equip:["assisted pull-up/dip"],muscles:["chest","triceps","shoulders"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Kneel on the pad. Grip the dip handles and lower your body by bending your elbows until your upper arms are parallel to the floor. Press back up. Lean forward slightly to target chest, stay upright for more tricep emphasis. The counterweight makes dips accessible to all fitness levels."},
+
+  // ── Hack Squat ──────────────────────────────────────────
+  {name:"Hack Squat",image:"strength-hack-squat.webp",cat:"lower-squat",equip:["hack squat"],muscles:["quads","glutes"],types:["strength"],diff:1,
+   impact:'low',complexity:1,joint_load:'medium',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'no',
+   info:"Stand in the hack squat machine with your back against the pad and feet on the platform. Lower by bending your knees until your thighs are parallel. Push back up through your heels. The fixed path reduces balance demands. Foot placement changes emphasis — lower targets quads, higher targets glutes."},
+
+  // ── Belt Squat ──────────────────────────────────────────
+  {name:"Belt Squat",image:"strength-belt-squat.webp",cat:"lower-squat",equip:["belt squat"],muscles:["quads","glutes"],types:["strength"],diff:1,
+   impact:'low',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['hips'],pregnancy_safe:'no',
+   info:"Attach the belt around your waist and stand on the platform. Squat down until your thighs are parallel. Stand back up. The load hangs from your hips instead of compressing your spine, making this the best squat variation for people with back issues. Full depth is comfortable."},
+
+  // ── T-Bar Row ───────────────────────────────────────────
+  {name:"T-Bar Row",image:"strength-t-bar-row.webp",cat:"pull-h",equip:["t-bar row"],muscles:["back","biceps"],types:["strength"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['lower_back'],pregnancy_safe:'no',
+   info:"Stand over the T-bar with feet shoulder-width apart. Hinge at the hips and grip the handles. Row the bar up into your chest, squeezing your shoulder blades together. Lower with control. Keep your back flat and core braced. This allows heavier rowing than dumbbells with a natural hand position."},
+
+  // ── Iso-Lateral Machines ────────────────────────────────
+  {name:"Iso-Lateral Chest Press",image:"strength-iso-lateral-chest-press.webp",cat:"push-h",equip:["iso-lateral chest press"],muscles:["chest","triceps"],types:["strength"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Sit in the machine and press one arm at a time, or both together. Each arm moves independently, which prevents your stronger side from compensating. Press forward to full extension, then control the return. Great for identifying and fixing strength imbalances."},
+  {name:"Iso-Lateral Row",image:"strength-iso-lateral-row.webp",cat:"pull-h",equip:["iso-lateral row"],muscles:["back","biceps"],types:["strength"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Sit in the machine with your chest against the pad. Pull each handle independently toward your torso, squeezing your shoulder blades together. Control the return. Independent arms ensure each side works equally. Focus on pulling with your back, not your biceps."},
+  {name:"Iso-Lateral Shoulder Press",image:"strength-iso-lateral-shoulder-press.webp",cat:"push-v",equip:["iso-lateral shoulder press"],muscles:["shoulders","triceps"],types:["strength"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Sit in the machine with your back supported. Press each handle overhead independently. This reveals any side-to-side strength differences. Control both the pressing and lowering phases. The fixed path makes this safer than free-weight overhead pressing for beginners."},
+  {name:"Iso-Lateral Pulldown",image:"strength-iso-lateral-pulldown.webp",cat:"pull-v",equip:["iso-lateral pulldown"],muscles:["back","biceps"],types:["strength"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Sit in the machine and pull each handle independently down toward your shoulders. Each arm works through its own arc, which feels more natural than a straight bar. Squeeze at the bottom and control the return. Excellent for building lat width with balanced development."},
+
+  // ── Back Extension / GHD / Reverse Hyper ────────────────
+  {name:"Back Extension",image:"strength-back-extension.webp",cat:"lower-hinge",equip:["back extension bench"],muscles:["lower back","glutes","hamstrings"],types:["strength","functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['lower_back'],pregnancy_safe:'no',
+   info:"Position yourself face down in the back extension bench with your hips on the pad. Cross your arms over your chest. Lower your torso toward the floor, then raise back up until your body is straight. Don't hyperextend — stop when your body is in line. Squeeze your glutes at the top."},
+  {name:"Glute-Ham Raise",image:"strength-glute-ham-raise.webp",cat:"lower-hinge",equip:["glute-ham developer"],muscles:["hamstrings","glutes"],types:["strength"],diff:3,
+   impact:'none',complexity:3,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'intermediate',contraindicated_for:['knees'],pregnancy_safe:'no',
+   info:"Position yourself in the GHD with your knees on the pad. Start with your body horizontal. Lower your torso forward under control, then curl back up using your hamstrings. This is extremely challenging — most people need a band for assistance. One of the best hamstring builders in existence."},
+  {name:"Reverse Hyper",image:"strength-reverse-hyper.webp",cat:"lower-hinge",equip:["reverse hyper"],muscles:["glutes","hamstrings","lower back"],types:["strength","functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Lie face down on the reverse hyper with your hips at the edge and legs hanging. Swing your legs up behind you until they're level with your torso, squeezing your glutes. Lower with control. This decompresses the spine while strengthening the posterior chain. Very back-friendly."},
+
+  // ── Cardio Machines ─────────────────────────────────────
+  {name:"Treadmill Intervals",image:"strength-treadmill-intervals.webp",cat:"cardio",equip:["treadmill"],muscles:["quads","cardio"],types:["hiit","conditioning"],diff:1,
+   impact:'medium',complexity:1,joint_load:'medium',cv_demand:'high',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['knees','ankles'],pregnancy_safe:'early_only',
+   info:"Alternate between fast running and recovery walking on the treadmill. Sprint at high speed for the work period, then reduce to a brisk walk for rest. Use the incline for added challenge without more impact. Hold the rails only if needed for safety."},
+  {name:"Upright Bike Intervals",image:"strength-upright-bike-intervals.webp",cat:"cardio",equip:["stationary bike upright"],muscles:["quads","cardio"],types:["hiit","conditioning"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'high',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Pedal at maximum effort during work intervals and easy spinning during rest. Increase resistance for more challenge rather than just speed. Keep your core engaged and avoid rocking side to side. Zero impact makes this ideal for joint issues or heavy athletes."},
+  {name:"Recumbent Bike Intervals",image:"strength-recumbent-bike-intervals.webp",cat:"cardio",equip:["stationary bike recumbent"],muscles:["quads","cardio"],types:["hiit","conditioning"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Pedal at a steady effort, increasing resistance for harder intervals. The reclined position supports your back, making this the most comfortable bike option. Great for active recovery, warm-ups, and people with lower back issues."},
+  {name:"Elliptical Intervals",image:"strength-elliptical-intervals.webp",cat:"cardio",equip:["elliptical"],muscles:["full body","cardio"],types:["hiit","conditioning"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'high',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'early_only',
+   info:"Push and pull the handles while driving your legs in an elliptical motion. Increase resistance and speed for work intervals. The smooth motion eliminates impact while engaging both upper and lower body. Push with your legs for power, pull with your arms for total-body effort."},
+  {name:"Rowing Machine Intervals",image:"strength-rowing-machine-intervals.webp",cat:"cardio",equip:["rowing machine"],muscles:["full body","cardio"],types:["hiit","conditioning"],diff:1,
+   impact:'none',complexity:2,joint_load:'low',cv_demand:'high',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'early_only',
+   info:"Drive with your legs first, then lean back and pull the handle to your lower ribs. Reverse the sequence to return: arms, lean, legs. Keep your stroke rate around 26-30 for power intervals. The rower works 86% of your muscles with zero impact — the ultimate conditioning machine."},
+  {name:"Stair Climber Intervals",image:"strength-stair-climber-intervals.webp",cat:"cardio",equip:["stair climber"],muscles:["quads","glutes","cardio"],types:["hiit","conditioning"],diff:1,
+   impact:'low',complexity:1,joint_load:'medium',cv_demand:'high',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'early_only',
+   info:"Step at a challenging pace, driving through your heels. Don't lean on the rails — stand upright and use the rails only for balance. Increase speed for harder intervals. The stair climber burns more calories per minute than almost any other cardio machine. Great for glute and quad development."},
+  {name:"Air Bike Intervals",image:"strength-air-bike-intervals.webp",cat:"cardio",equip:["air bike"],muscles:["full body","cardio"],types:["hiit","conditioning"],diff:2,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'high',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Push and pull the handles while pedalling as hard as possible during work intervals. The fan resistance increases with effort — the harder you go, the harder it gets. All-out efforts are devastating. Recovery intervals should be very easy spinning. The ultimate HIIT machine."},
+  {name:"Ski Erg Intervals",image:"strength-ski-erg-intervals.webp",cat:"cardio",equip:["ski erg"],muscles:["back","core","cardio"],types:["hiit","conditioning"],diff:2,
+   impact:'none',complexity:2,joint_load:'low',cv_demand:'high',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Stand and pull both handles down simultaneously in a powerful double-pole motion. Hinge at the hips and drive with your lats and core. The fan provides air resistance — harder effort means more resistance. Return to standing between strokes. Excellent for back and core conditioning."},
+  {name:"Sled Push",image:"strength-sled-push.webp",cat:"full-body",equip:["sled"],muscles:["quads","glutes","cardio"],types:["hiit","conditioning","functional"],diff:2,
+   impact:'low',complexity:1,joint_load:'medium',cv_demand:'high',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Load the sled and push it by driving with your legs. Keep your body at a 45-degree angle, arms extended on the handles. Take short, powerful steps. Push for the work duration, then rest. The sled has no eccentric component, meaning less soreness. Load heavy for strength or light for conditioning."},
+
+  // ── Additional lower body ───────────────────────────────
+  {name:"Reverse Lunges",image:"strength-reverse-lunges.webp",cat:"lower-squat",equip:["bodyweight","resistance band"],muscles:["quads","glutes","hamstrings"],types:["strength","functional","isohiit"],diff:1,single_sided:true,
+   impact:'low',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:true,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'early_only',
+   info:"Stand tall. Step one foot back and lower your back knee toward the floor until both knees are at 90 degrees. Push through your front heel to return to standing. Keep your torso upright and core braced. Stepping backward is easier on the knees than forward lunges. Slow and controlled."},
+  {name:"Walking Lunges",image:"strength-walking-lunges.webp",cat:"lower-squat",equip:["bodyweight","resistance band"],muscles:["quads","glutes","hamstrings"],types:["strength","conditioning","functional","isohiit"],diff:1,single_sided:true,
+   impact:'low',complexity:1,joint_load:'medium',cv_demand:'medium',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:['knees'],pregnancy_safe:'early_only',
+   info:"Step forward into a lunge, lowering your back knee toward the floor. Drive through your front heel and bring your back foot forward to step into the next lunge. Keep walking forward alternating legs. Stay upright with your chest open. Add dumbbells for more challenge."},
+  {name:"Side Lunges",image:"strength-side-lunges.webp",cat:"lower-squat",equip:["bodyweight"],muscles:["quads","glutes","inner thighs"],types:["strength","functional"],diff:1,single_sided:true,
+   impact:'low',complexity:1,joint_load:'medium',cv_demand:'low',requires_balance:true,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees','hips'],pregnancy_safe:'early_only',
+   info:"Stand with feet together. Step wide to one side, sitting your hips back and bending that knee while keeping the other leg straight. Reach your hands toward the floor alongside the bent leg. Push back to standing. Keep your chest up and weight in your heel. Great for inner thigh and hip mobility."},
+  {name:"Side Step-Down Squat",image:"strength-side-step-down-squat.webp",cat:"lower-squat",equip:["aerobic step"],muscles:["quads","glutes"],types:["strength","functional"],diff:2,single_sided:true,
+   impact:'low',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:['knees'],pregnancy_safe:'no',
+   info:"Stand on an aerobic step. Step one foot down off the side into a squat, keeping your weight in the foot still on the step. Drive through that foot to return to standing on the step. Hold a weight at your chest for added challenge. This builds single-leg strength and knee stability."},
+  {name:"Knee Drives",image:"strength-knee-drives.webp",cat:"cardio",equip:["bodyweight"],muscles:["core","hip flexors","cardio"],types:["hiit","conditioning"],diff:1,
+   impact:'low',complexity:1,joint_load:'low',cv_demand:'high',requires_balance:true,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'early_only',
+   info:"Stand on one leg. Drive the opposite knee up toward your chest explosively, then lower it back. Repeat rapidly on the same side, pumping your arms. Keep your standing leg slightly bent and core braced. This is a great low-impact cardio drill that also strengthens hip flexors and improves balance."},
+  {name:"BOSU Ball Squat",image:"strength-bosu-ball-squat.webp",cat:"lower-squat",equip:["bosu ball"],muscles:["quads","glutes","core"],types:["strength","functional"],diff:2,
+   impact:'low',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:['ankles','knees'],pregnancy_safe:'no',
+   info:"Stand on the dome side of a BOSU ball with feet shoulder-width apart. Squat down keeping your back straight and core engaged. The unstable surface forces your stabiliser muscles to work harder. Start with bodyweight and master balance before adding any load. Keep your movements controlled."},
+  {name:"BOSU Reverse Lunge",image:"strength-bosu-reverse-lunge.webp",cat:"lower-squat",equip:["bosu ball"],muscles:["quads","glutes","core"],types:["strength","functional"],diff:2,single_sided:true,
+   impact:'low',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:['ankles','knees'],pregnancy_safe:'no',
+   info:"Stand with the arch of one foot over the centre of the BOSU dome. Step the other foot back into a reverse lunge, lowering your back knee toward the floor. Push through the foot on the BOSU to return to standing. The unstable surface challenges ankle stability and proprioception. No weights needed."},
+  {name:"Single-Leg Glute Bridge",image:"strength-single-leg-glute-bridge.webp",cat:"lower-hinge",equip:["bodyweight","mat"],muscles:["glutes","hamstrings","core"],types:["strength","functional","isohiit"],diff:2,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:[],pregnancy_safe:'early_only',
+   info:"Lie on your back with one foot flat on the floor and the other leg extended or held at the knee. Push through the heel of the grounded foot to lift your hips until your body forms a straight line from shoulders to knee. Squeeze your glute hard at the top. Lower with control. Keep your hips level — don't let them rotate."},
+
+  // ── Additional upper body & cable ───────────────────────
+  {name:"Dumbbell Curls",image:"strength-dumbbell-curls.webp",cat:"pull-h",equip:["dumbbell"],muscles:["biceps"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Stand holding dumbbells at your sides, palms facing forward. Curl both weights up toward your shoulders, keeping your elbows pinned to your sides. Lower with control. Don't swing your body — if you need momentum, the weight is too heavy. Squeeze your biceps hard at the top."},
+  {name:"Tricep Pushdown",image:"strength-tricep-pushdown.webp",cat:"push-h",equip:["cable column"],muscles:["triceps"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Attach a rope or straight bar to a high cable. Stand facing the machine, elbows locked at your sides. Push the handle down until your arms are fully extended. Squeeze your triceps at the bottom. Return with control. Keep your torso upright and don't lean forward to cheat."},
+  {name:"Cable Standing Press",image:"strength-cable-standing-press.webp",cat:"push-h",equip:["cable column"],muscles:["chest","triceps","core"],types:["strength","functional"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Set the cable at chest height. Stand in a split stance with one foot forward, back heel raised. Press both handles forward together, extending your arms. Return with control. Keep your core braced and back straight throughout. The standing position engages your core far more than a seated press."},
+  {name:"Stiff Arm Pulldown",image:"strength-stiff-arm-pulldown.webp",cat:"pull-v",equip:["cable column"],muscles:["back","core"],types:["strength"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Set the cable high. Stand facing the machine with arms extended overhead, gripping the bar or rope. Pull the weight down in an arc with straight arms until your hands reach your thighs. Keep your chest high, knees soft, and core strong. Control the return. This isolates the lats without bicep involvement."},
+  {name:"Cable Ski Pull",image:"strength-cable-ski-pull.webp",cat:"pull-v",equip:["cable column"],muscles:["back","core","shoulders"],types:["strength","functional"],diff:2,
+   impact:'none',complexity:2,joint_load:'low',cv_demand:'medium',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Set the cable high. Stand facing the machine with arms extended. Pull both handles down and back in a skiing motion, sitting into your glutes as you pull. Keep your back straight, chest high, and core strong. Stand tall as you return to the start. Pairs well with stiff arm pulldowns."},
+  {name:"Reverse Cable Woodchop",image:"strength-reverse-cable-woodchop.webp",cat:"core",equip:["cable column"],muscles:["core","shoulders"],types:["strength","functional"],diff:2,single_sided:true,
+   impact:'none',complexity:2,joint_load:'low',cv_demand:'medium',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Set the cable low. Stand sideways to the machine. Pull the handle diagonally from low to high across your body, rotating your torso and lifting your chin. Keep your arms long and back straight with a slight weight transfer. The power comes from your core rotation. Reverse of the standard woodchop."},
+  {name:"Dumbbell Pullover",image:"strength-dumbbell-pullover.webp",cat:"pull-v",equip:["dumbbell","bench"],muscles:["chest","back","core"],types:["strength"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Lie on a bench holding one dumbbell with both hands above your chest, arms extended. Lower the weight in an arc behind your head, feeling a deep stretch in your chest and lats. Breathe in as you open. Pull the weight back over your chest. Keep a slight bend in your elbows throughout."},
+  {name:"Cable Squat and Pull",image:"strength-cable-squat-and-pull.webp",cat:"full-body",equip:["cable column"],muscles:["quads","glutes","back"],types:["strength","functional"],diff:2,
+   impact:'low',complexity:2,joint_load:'medium',cv_demand:'medium',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:['knees','lower_back'],pregnancy_safe:'no',
+   info:"Set the cable high. Face the machine with arms long. Sit into a squat with your back straight and knees behind your toes. As you stand, pull the cable toward your chest. Extend your arms and repeat. Combines lower body strength with an upper body pull in one fluid movement."},
+  {name:"Lunge and Cable Pull",image:"strength-lunge-and-cable-pull.webp",cat:"full-body",equip:["cable column"],muscles:["quads","glutes","back","core"],types:["strength","functional"],diff:2,single_sided:true,
+   impact:'low',complexity:2,joint_load:'medium',cv_demand:'medium',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:['knees'],pregnancy_safe:'no',
+   info:"Set the cable high. Face the machine with one arm extended. Lunge down in place while keeping your arm long. As you stand back up, pull the cable toward your chest. Keep your head up and back straight. This combines a lower body push with an upper body pull for functional full-body work."},
+
+  // ── Additional core ─────────────────────────────────────
+  {name:"Heel Taps",image:"strength-heel-taps.webp",cat:"core",equip:["mat"],muscles:["core","obliques"],types:["strength","conditioning"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'early_only',
+   info:"Lie on your back with knees bent and feet flat on the floor. Lift your shoulders slightly off the ground. Reach one hand down to tap the same-side heel, crunching through your oblique. Alternate sides. Keep your lower back pressed into the floor. Small controlled movements — don't swing."},
+  {name:"Roll Backs",image:"strength-roll-backs.webp",cat:"core",equip:["mat"],muscles:["core"],types:["strength","functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:['lower_back'],pregnancy_safe:'early_only',
+   info:"Sit tall with knees bent and feet flat. Slowly roll your spine backward toward the floor, going only halfway down. Engage your deep core to pause, then zip up through your centre line and return to sitting tall. Like a Pilates roll-down. Move with control — don't flop back. Focus on articulating each vertebra."},
+  {name:"Med Ball Diagonal Chop",image:"strength-med-ball-diagonal-chop.webp",cat:"core",equip:["medicine ball"],muscles:["core","shoulders"],types:["strength","functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:true,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Stand with feet hip-width apart holding a medicine ball. Take the ball from above one shoulder diagonally down toward the opposite knee, rotating your torso. Return to the start. Keep your arms relatively straight and drive the movement from your core. Transfer your weight slightly with each rep."},
+  {name:"Bird Dog",image:"strength-bird-dog.webp",cat:"core",equip:["mat","bodyweight"],muscles:["core","back","glutes"],types:["strength","functional","isohiit"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:true,requires_floor:true,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Start on all fours, hands under shoulders, knees under hips. Extend one arm forward and the opposite leg backward simultaneously, forming a straight line from fingertips to toes. Hold briefly, return to start, then switch sides. Keep your hips level and core braced — don't let your lower back sag or rotate."},
+  {name:"Pilates Roll-Up",image:"strength-pilates-roll-up.webp",cat:"core",equip:["mat"],muscles:["core"],types:["strength","functional"],diff:2,
+   impact:'none',complexity:2,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:['lower_back'],pregnancy_safe:'no',
+   info:"Lie flat on your back with arms extended overhead, legs straight. Slowly curl up one vertebra at a time, reaching toward your toes. Roll back down with the same control, pressing each vertebra into the mat sequentially. Keep legs on the floor throughout. Move slowly and use your core, not momentum."},
+
+  // ── ISOHIIT exercises ──────────────────────────────────
+  {name:"Jumping Jacks",cat:"cardio",equip:["bodyweight"],muscles:["full body","cardio"],types:["hiit","conditioning","isohiit"],diff:1,
+   alt_names:["Star Jumps"],
+   impact:'medium',complexity:1,joint_load:'low',cv_demand:'high',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'early_only',
+   info:"Stand with feet together and arms at your sides. Jump feet wide while raising arms overhead. Jump back to start. Maintain a steady rhythm. Land softly on the balls of your feet. Also known as star jumps."},
+  {name:"Jumping Jack Seals",cat:"cardio",equip:["bodyweight"],muscles:["full body","chest","shoulders","cardio"],types:["hiit","conditioning","isohiit"],diff:1,
+   impact:'medium',complexity:1,joint_load:'low',cv_demand:'high',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'early_only',
+   info:"Like a jumping jack but arms move horizontally instead of overhead. Jump feet wide while swinging arms out to the sides at shoulder height. Jump back to start, clapping hands together in front of your chest like a seal. Targets chest and shoulders more than standard jumping jacks."},
+  {name:"Cross-Body Mountain Climbers",cat:"cardio",equip:["bodyweight","mat"],muscles:["core","hip flexors","shoulders","obliques"],types:["hiit","conditioning","functional","isohiit"],diff:2,
+   impact:'low',complexity:2,joint_load:'low',cv_demand:'high',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:[],pregnancy_safe:'no',
+   info:"Start in a high plank position. Drive one knee across your body toward the opposite elbow, rotating your hips slightly. Return and switch sides. The cross-body motion adds an oblique and rotational core challenge compared to standard mountain climbers. Keep hips low and maintain a steady rhythm."},
+  {name:"Lunge Jumps",cat:"plyo",equip:["bodyweight"],muscles:["quads","glutes"],types:["hiit","conditioning","isohiit"],diff:2,single_sided:true,
+   impact:'high',complexity:2,joint_load:'high',cv_demand:'high',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:['knees'],pregnancy_safe:'no',
+   info:"Start in a lunge position. Explode upward and switch legs mid-air, landing in the opposite lunge stance. Land softly with control. Keep torso upright throughout. Also known as split jumps."},
+  {name:"Pulse Squats",cat:"lower-squat",equip:["bodyweight","resistance band"],muscles:["quads","glutes"],types:["strength","isohiit"],diff:1,
+   impact:'low',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'yes',
+   info:"Lower into a squat and hold the bottom position. Pulse up and down with small controlled movements, staying in the low range. Keep chest up and core braced. Burns more than it looks."},
+  {name:"Sumo Squats",cat:"lower-squat",equip:["bodyweight","resistance band"],muscles:["quads","glutes","adductors"],types:["strength","isohiit"],diff:1,
+   impact:'low',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'yes',
+   info:"Stand with feet wide apart, toes turned out at 45 degrees. Lower into a squat keeping knees tracking over toes. Push through heels to stand. Targets inner thighs more than a standard squat."},
+  {name:"Curtsy Lunges",cat:"lower-squat",equip:["bodyweight","resistance band"],muscles:["quads","glutes","adductors"],types:["strength","functional","isohiit"],diff:2,single_sided:true,
+   impact:'low',complexity:2,joint_load:'medium',cv_demand:'medium',requires_balance:true,requires_floor:false,min_fitness:'beginner',contraindicated_for:['knees'],pregnancy_safe:'early_only',
+   info:"Stand with feet hip-width apart. Step one leg behind and across the other, as if curtseying. Lower until both knees are bent to about 90 degrees. Push through the front heel to return. Targets the outer glutes more than a standard lunge."},
+  {name:"Donkey Kicks",cat:"lower-hinge",equip:["bodyweight","resistance band"],muscles:["glutes"],types:["strength","isohiit"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Start on all fours, hands under shoulders, knees under hips. Keeping the knee bent at 90 degrees, lift one leg until the thigh is parallel to the floor, sole of foot facing the ceiling. Lower with control. Keep hips square — don't rotate."},
+  {name:"Fire Hydrants",cat:"lower-hinge",equip:["bodyweight","resistance band"],muscles:["glutes","hip abductors"],types:["strength","functional","isohiit"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Start on all fours. Keeping the knee bent at 90 degrees, lift one knee out to the side like a dog at a fire hydrant. Raise it to hip height, then lower with control. Keep hips level and core engaged — don't lean away from the working side."},
+  {name:"Calf Raises",cat:"lower-squat",equip:["bodyweight"],muscles:["calves"],types:["strength","isohiit"],diff:1,
+   impact:'low',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:true,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Stand with feet hip-width apart. Rise up onto the balls of your feet as high as possible. Pause at the top, then lower slowly. For extra range, stand on the edge of a step and let heels drop below the step before rising."},
+  {name:"Lateral Band Walks",cat:"lower-squat",equip:["resistance band"],muscles:["glutes","hip abductors"],types:["strength","functional","isohiit"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Place a resistance band above your knees or around your ankles. Get into a quarter squat position. Step sideways maintaining tension on the band. Keep feet parallel and don't let knees cave in. Take controlled steps, staying low throughout."},
+  {name:"Banded Clamshells",cat:"lower-hinge",equip:["resistance band","mat"],muscles:["glutes","hip abductors"],types:["strength","isohiit"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Lie on your side with a band above your knees, knees bent at 90 degrees, feet together. Open your top knee against the band like a clamshell, keeping feet stacked. Lower with control. Keep hips stacked — don't roll backward."},
+  {name:"Wide-Grip Push-Ups",cat:"push-h",equip:["bodyweight","mat"],muscles:["chest","triceps","shoulders"],types:["strength","isohiit"],diff:2,
+   impact:'none',complexity:1,joint_load:'medium',cv_demand:'medium',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Set up in a push-up position with hands placed wider than shoulder width. Lower your chest to the floor, keeping elbows at roughly 45 degrees. Push back up. The wider grip shifts emphasis to the outer chest and requires more shoulder stability."},
+  {name:"Diamond Push-Ups",cat:"push-h",equip:["bodyweight","mat"],muscles:["triceps","chest"],types:["strength","isohiit"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'medium',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:['wrists'],pregnancy_safe:'no',
+   info:"Place hands close together under your chest with index fingers and thumbs touching to form a diamond shape. Perform a push-up keeping elbows close to your body. This variation heavily targets the triceps. Harder than standard push-ups."},
+  {name:"Knee Push-Ups",cat:"push-h",equip:["bodyweight","mat"],muscles:["chest","triceps"],types:["strength","isohiit"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Start in a push-up position but with knees on the floor. Keep a straight line from head to knees. Lower your chest to the floor then push back up. A great regression for building push-up strength. Keep core engaged — don't let hips sag."},
+  {name:"Wall Push-Ups",cat:"push-h",equip:["bodyweight"],muscles:["chest","triceps"],types:["strength","functional","conditioning","isohiit"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Stand an arm's length from a wall. Place hands on the wall at shoulder height and width. Bend elbows to lower chest toward the wall. Push back to start. The most accessible push-up regression — suitable for any fitness level."},
+  {name:"Tricep Dips",cat:"push-h",equip:["bodyweight"],muscles:["triceps","chest","shoulders"],types:["strength","isohiit"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['shoulders'],pregnancy_safe:'no',
+   info:"Place hands behind you on a sturdy chair or bench, fingers forward. Extend legs out or keep knees bent for easier version. Lower your body by bending elbows to about 90 degrees. Push back up. Keep back close to the bench throughout."},
+  {name:"Plank to Push-Up",cat:"core",equip:["bodyweight","mat"],muscles:["core","triceps","shoulders"],types:["strength","conditioning","isohiit"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'medium',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:['wrists','shoulders'],pregnancy_safe:'no',
+   info:"Start in a forearm plank. Push up to a straight-arm plank one hand at a time. Lower back to forearms one arm at a time. Alternate which arm leads. Keep hips as still as possible — resist rotation. Also called commandos."},
+  {name:"Banded Shoulder Press",cat:"push-v",equip:["resistance band"],muscles:["shoulders","triceps"],types:["strength","isohiit"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['shoulders'],pregnancy_safe:'yes',
+   info:"Stand on the middle of the band with feet hip-width apart. Hold the ends at shoulder height, palms forward. Press the band overhead until arms are fully extended. Lower with control. Keep core engaged and avoid arching your back."},
+  {name:"Banded Bicep Curls",cat:"pull-h",equip:["resistance band"],muscles:["biceps"],types:["strength","isohiit"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Stand on the middle of the band with feet hip-width apart. Hold the ends with palms facing forward, arms extended. Curl the band toward your shoulders, keeping elbows pinned to your sides. Lower with control. Squeeze at the top."},
+  {name:"V-Ups",cat:"core",equip:["mat","bodyweight"],muscles:["core"],types:["strength","conditioning","isohiit"],diff:2,
+   impact:'none',complexity:2,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:['lower_back'],pregnancy_safe:'no',
+   info:"Lie flat on your back with arms extended overhead. Simultaneously lift your legs and torso, reaching your hands toward your toes to form a V shape. Lower back down with control. Keep legs as straight as possible. A challenging core exercise."},
+  {name:"Leg Raises",cat:"core",equip:["mat","bodyweight"],muscles:["core","hip flexors"],types:["strength","isohiit"],diff:2,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:['lower_back'],pregnancy_safe:'no',
+   info:"Lie flat on your back, legs straight, hands under your glutes for support. Raise both legs to 90 degrees keeping them straight. Lower slowly without letting feet touch the floor. Press your lower back into the mat throughout. Bend knees slightly to make it easier."},
+  {name:"Flutter Kicks",cat:"core",equip:["mat","bodyweight"],muscles:["core","hip flexors"],types:["conditioning","isohiit"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:['lower_back'],pregnancy_safe:'no',
+   info:"Lie flat on your back, hands under your glutes. Lift both legs a few inches off the ground. Alternate kicking legs up and down in small, quick movements. Keep lower back pressed into the floor. Look up at the ceiling to avoid neck strain."},
+  {name:"Scissor Kicks",cat:"core",equip:["mat","bodyweight"],muscles:["core","hip flexors"],types:["conditioning","isohiit"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:['lower_back'],pregnancy_safe:'no',
+   info:"Lie flat on your back, hands under your glutes. Lift both legs a few inches off the ground. Cross one leg over the other in a scissoring motion, alternating which leg is on top. Keep lower back pressed into the floor throughout."},
+  {name:"Toe Touches",cat:"core",equip:["mat","bodyweight"],muscles:["core"],types:["strength","isohiit"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:['lower_back'],pregnancy_safe:'early_only',
+   info:"Lie flat on your back with legs raised straight toward the ceiling. Reach your hands up to touch your toes, lifting your shoulders off the ground. Lower back down with control. Keep legs as vertical as possible throughout."},
+  {name:"Squat Hold",cat:"isometric",equip:["bodyweight"],muscles:["quads","glutes"],types:["strength","isohiit"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'yes',
+   info:"Lower into a squat position with thighs parallel to the floor. Hold this position. Keep chest up, weight in heels, and core engaged. Unlike a wall sit, you support yourself without a wall. Builds isometric quad and glute endurance."},
+  {name:"Lunge Hold",cat:"isometric",equip:["bodyweight"],muscles:["quads","glutes"],types:["strength","isohiit"],diff:1,single_sided:true,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:true,requires_floor:false,min_fitness:'untrained',contraindicated_for:['knees'],pregnancy_safe:'yes',
+   info:"Step into a lunge with both knees bent to about 90 degrees. Hold this position. Keep front knee over ankle, back knee hovering just above the floor. Torso upright, core engaged. Switch sides after the hold. Builds isometric leg endurance and balance."},
+  {name:"Reverse Plank",cat:"isometric",equip:["mat","bodyweight"],muscles:["core","glutes","triceps"],types:["strength","isohiit"],diff:2,
+   impact:'none',complexity:2,joint_load:'medium',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:['wrists','shoulders'],pregnancy_safe:'no',
+   info:"Sit on the floor with legs extended. Place hands behind you, fingers pointing toward your feet. Lift your hips until your body forms a straight line from head to heels. Hold. Squeeze your glutes and keep hips lifted. Opens the chest and strengthens the posterior chain."},
+  {name:"Superman Hold",cat:"isometric",equip:["mat","bodyweight"],muscles:["back","glutes","shoulders"],types:["strength","isohiit"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:['lower_back'],pregnancy_safe:'no',
+   info:"Lie face down with arms extended overhead. Simultaneously lift arms, chest, and legs off the floor. Hold this position, squeezing your glutes and back muscles. Keep neck neutral — look at the floor. Strengthens the entire posterior chain."},
+
+  // ── Bodyweight Pulse Raisers (low CV demand — universally accessible warmup) ──
+  {name:"Marching in Place",cat:"cardio",equip:["bodyweight"],muscles:["cardio","quads"],types:["hiit","conditioning","functional","strength"],diff:1,
+   impact:'low',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"March in place lifting knees comfortably. Pump arms in opposition. A gentle pulse raiser appropriate for every fitness level."},
+  {name:"Easy Step Touch",cat:"cardio",equip:["bodyweight"],muscles:["cardio","quads"],types:["hiit","conditioning","functional"],diff:1,
+   impact:'low',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Step to one side and tap the other foot in. Step the other direction. Add arm sweeps. Suits anyone."},
+
+  // ── Bodyweight Pulls (closes HIIT bodyweight pull gap) ──
+  {name:"Doorframe Row",cat:"pull-h",equip:["bodyweight"],muscles:["back","biceps"],types:["strength","hiit","conditioning","functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Stand facing a doorframe. Grip the frame with both hands at chest height. Lean back, arms extended. Pull your chest to the frame, squeezing your shoulder blades. Lower with control. Walk feet further forward to make harder."},
+  {name:"Towel Row",cat:"pull-h",equip:["bodyweight"],muscles:["back","biceps","grip"],types:["strength","hiit","functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Loop a towel around a sturdy post. Hold both ends, lean back arms extended. Pull to your chest, squeezing your shoulder blades. Control the return."},
+
+  // ── Additional HIIT / Pregnancy-safe movements ──
+  {name:"Bodyweight Pull-Up Iso Hang",cat:"pull-v",equip:["chinup bar"],muscles:["back","biceps","grip"],types:["strength","hiit","functional"],diff:2,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'medium',requires_balance:false,requires_floor:false,min_fitness:'beginner',contraindicated_for:['shoulders'],pregnancy_safe:'early_only',
+   info:"Hang from the bar with chin above the bar. Hold the top position as long as possible. Lower with control. Builds the strength to do full pull-ups."},
+  {name:"Modified Burpee",cat:"full-body",equip:["bodyweight"],muscles:["full body"],types:["hiit","conditioning","functional"],diff:1,
+   impact:'low',complexity:2,joint_load:'low',cv_demand:'high',requires_balance:false,requires_floor:true,min_fitness:'beginner',contraindicated_for:['wrists'],pregnancy_safe:'yes',
+   info:"From standing, step (don't jump) one foot back to plank, then the other. Step (don't jump) feet forward and stand. Step instead of jump throughout for a low-impact, pregnancy-friendly conditioning move."},
+  {name:"Standing Mountain Climbers",cat:"cardio",equip:["bodyweight"],muscles:["core","cardio","hip flexors"],types:["hiit","conditioning"],diff:1,
+   impact:'low',complexity:1,joint_load:'low',cv_demand:'high',requires_balance:true,requires_floor:false,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Standing tall, drive each knee toward the opposite elbow alternately at speed. Pumps the heart rate without supine or push-up positions."},
+
+  // Programs: additional exercises
+  {name:"Side-Lying T-Spine Rotation",cat:"mobility",equip:["mat","bodyweight"],muscles:["spine","shoulders"],types:["functional"],diff:1,
+   impact:'none',complexity:1,joint_load:'low',cv_demand:'low',requires_balance:false,requires_floor:true,min_fitness:'untrained',contraindicated_for:[],pregnancy_safe:'yes',
+   info:"Lie on your side with knees bent at 90 degrees, arms extended in front of you. Rotate your top arm up and over, following it with your gaze, opening your chest toward the ceiling. Return with control. Improves thoracic rotation and reduces upper-back stiffness."},
+]);
