@@ -1,6 +1,7 @@
 // Equipment catalog/preferences, custom duration, focus.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.equipment at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // EQUIPMENT CATALOG & PREFERENCES
 // ═══════════════════════════════════════════════════
@@ -93,7 +94,7 @@ function loadEquipPrefs() {
 function saveEquipPrefs() {
   try {
     localStorage.setItem('wk_equip_prefs', JSON.stringify(equipPrefs));
-    cloudPush('wk_equip_prefs');
+    App.watch.cloudPush('wk_equip_prefs');
   } catch (e) {}
   // Re-sync build screen equipment from preferences
   syncEquipFromPrefs();
@@ -155,7 +156,7 @@ function syncEquipFromPrefs() {
   }
   // Rebuild build-screen equipment pills based on type
   rebuildBuildEquipment();
-  saveEquipmentSelection();
+  App.setupUi.saveEquipmentSelection();
 }
 
 // Equipment relevant to each workout type
@@ -186,7 +187,7 @@ function rebuildBuildEquipment() {
         pill.onclick = function() {};
         pill.title = 'Marked as "always" in Equipment library';
       } else {
-        pill.onclick = function() { toggleEquipmentPill(this); };
+        pill.onclick = function() { App.setupUi.toggleEquipmentPill(this); };
       }
       container.appendChild(pill);
     });
@@ -242,7 +243,7 @@ function cycleFocus(el) {
   if (!region) return;
   const cur = App.state.focusState[region] || 'include';
   // All users can cycle through all focus states (include → increase → exclude)
-  const states = FOCUS_STATES;
+  const states = App.generatorUi.FOCUS_STATES;
   const next = states[(states.indexOf(cur) + 1) % states.length];
   App.state.focusState[region] = next;
   el.className = 'pill focus-pill fs-' + next;
@@ -256,7 +257,7 @@ function loadFocus() {
       const f = JSON.parse(raw);
       if (f && typeof f === 'object') {
         Object.keys(App.state.focusState).forEach(k => {
-          if (FOCUS_STATES.includes(f[k])) App.state.focusState[k] = f[k];
+          if (App.generatorUi.FOCUS_STATES.includes(f[k])) App.state.focusState[k] = f[k];
         });
       }
     }
@@ -273,6 +274,22 @@ function syncFocusUI() {
 }
 
 function saveFocus() {
-  try { localStorage.setItem('wk_focus', JSON.stringify(App.state.focusState)); cloudPush('wk_focus'); } catch (e) {}
+  try { localStorage.setItem('wk_focus', JSON.stringify(App.state.focusState)); App.watch.cloudPush('wk_focus'); } catch (e) {}
 }
 
+
+App.equipment = {
+  cycleEquipPref,
+  cycleFocus,
+  exerciseAvailable,
+  loadEquipPrefs,
+  loadFocus,
+  rebuildBuildEquipment,
+  renderEquipmentCatalog,
+  saveFocus,
+  selectCustomDuration,
+  syncEquipFromPrefs,
+  syncFocusUI,
+  updateCustomDuration
+};
+})();

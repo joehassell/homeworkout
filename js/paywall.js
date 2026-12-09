@@ -445,9 +445,9 @@
       el.style.display = 'none';
     });
     // Refresh equipment pills
-    if (typeof syncEquipmentPillUI === 'function') syncEquipmentPillUI();
+    if (typeof window.App?.setupUi?.syncEquipmentPillUI === 'function') App.setupUi.syncEquipmentPillUI();
     // Refresh theme swatches
-    if (typeof applyTheme === 'function') applyTheme(App.state.currentTheme);
+    if (typeof window.App?.settings?.applyTheme === 'function') App.settings.applyTheme(App.state.currentTheme);
     // Refresh history
     if (window.history_view) window.history_view.refresh();
     // Hide upgrade row in settings

@@ -21,10 +21,10 @@ describe('Generator — standard workout types (80 configs)', () => {
       for (const s of [1,2,3,4]) {
         App.state.config = { type: t, duration: d, intensity: 'moderate', sets: s, yogaStyle: 'vinyasa' };
         try {
-          generateWorkout();
+          App.generatorUi.generateWorkout();
           if (App.state.workout.length === 0) { refused++; continue; }
           const target = d * 60;
-          const sched = workoutScheduledSec();
+          const sched = App.preview.workoutScheduledSec();
           // Allow wider tolerance for long single-set workouts (harder to fill exactly)
           // Strength uses count-up timer (no sched comparison). Single-set 60min is hard to fill.
           const isExempt = (t === 'strength') || (s === 1 && d === 60);
@@ -410,7 +410,7 @@ describe('Generator — workout structure', () => {
 
   it('HIIT 30min has warmup + main + cooldown sections', () => {
     App.state.config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     const sections = new Set(App.state.workout.map(w => w.section));
     assert(sections.has('warmup'), 'Missing warmup');
     assert(sections.has('main'), 'Missing main');
@@ -419,7 +419,7 @@ describe('Generator — workout structure', () => {
 
   it('warmup exercises (except last) have no rest between them', () => {
     App.state.config = { type: 'conditioning', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     const warmups = App.state.workout.filter(w => w.section === 'warmup');
     // Last warmup entry may carry the post-warmup rest (60s) — that's by design
     for (let i = 0; i < warmups.length - 1; i++) {
@@ -429,7 +429,7 @@ describe('Generator — workout structure', () => {
 
   it('cooldown contains only mobility exercises', () => {
     App.state.config = { type: 'strength', duration: 45, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     const cooldowns = App.state.workout.filter(w => w.section === 'cooldown');
     for (const w of cooldowns) {
       assertEqual(w.exercise.cat, 'mobility', `Cooldown exercise ${w.exercise.name} is ${w.exercise.cat}, not mobility`);
@@ -438,7 +438,7 @@ describe('Generator — workout structure', () => {
 
   it('single-sided exercises have doubled workSec', () => {
     App.state.config = { type: 'functional', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     const singleSided = App.state.workout.filter(w => w.single_sided && w.section === 'main');
     for (const w of singleSided) {
       const base = window.builder.pickIntervals(w.exercise.cat, w.exercise.diff, 'functional', 'moderate', 'main');
@@ -453,23 +453,23 @@ describe('Generator — workout structure', () => {
 
 describe('Cooldown — scaling', () => {
   it('15min session gets 5min cooldown', () => {
-    const dur = cooldownDuration(15, []);
+    const dur = App.generatorUi.cooldownDuration(15, []);
     assertEqual(dur, 300);
   });
 
   it('45min session gets 6min cooldown', () => {
-    const dur = cooldownDuration(45, []);
+    const dur = App.generatorUi.cooldownDuration(45, []);
     assertEqual(dur, 360);
   });
 
   it('60min session gets 8min cooldown', () => {
-    const dur = cooldownDuration(60, []);
+    const dur = App.generatorUi.cooldownDuration(60, []);
     assertEqual(dur, 480);
   });
 
   it('mobility goal multiplies cooldown by 1.5', () => {
-    const base = cooldownDuration(30, []);
-    const withGoal = cooldownDuration(30, ['mobility']);
+    const base = App.generatorUi.cooldownDuration(30, []);
+    const withGoal = App.generatorUi.cooldownDuration(30, ['mobility']);
     assertEqual(withGoal, Math.round(base * 1.5));
   });
 });
@@ -488,7 +488,7 @@ describe('Settings — persistence', () => {
     App.state.userWeightKg = 85;
     App.state.userGoals = ['strength', 'mobility'];
 
-    saveAppSettings();
+    App.settings.saveAppSettings();
     const saved = localStorage.getItem('wk_settings');
     assert(saved, 'Settings not saved');
 
@@ -500,7 +500,7 @@ describe('Settings — persistence', () => {
     App.state.userWeightKg = 70;
     App.state.userGoals = [];
 
-    loadAppSettings();
+    App.settings.loadAppSettings();
 
     assertEqual(App.state.soundEnabled, false, 'soundEnabled not restored');
     assertEqual(App.state.voiceEnabled, false, 'voiceEnabled not restored');
@@ -518,12 +518,12 @@ describe('Settings — persistence', () => {
 
 describe('Weekly plan — generation', () => {
   it('generates a 7-day plan', () => {
-    const plan = generateWeeklyPlan();
+    const plan = App.plan.generateWeeklyPlan();
     assertEqual(plan.length, 7, `Expected 7 days, got ${plan.length}`);
   });
 
   it('every day has required fields', () => {
-    const plan = generateWeeklyPlan();
+    const plan = App.plan.generateWeeklyPlan();
     for (const day of plan) {
       assert(day.date, 'Missing date');
       assert(day.dayName, 'Missing dayName');
@@ -534,7 +534,7 @@ describe('Weekly plan — generation', () => {
 
   it('has no more than 6 active days (at least 1 rest)', () => {
     App.state.userGoals = ['general'];
-    const plan = generateWeeklyPlan();
+    const plan = App.plan.generateWeeklyPlan();
     const activeDays = plan.filter(d => !d.rest);
     assert(activeDays.length <= 6, `Should have at most 6 active days, got ${activeDays.length}`);
   });
@@ -546,17 +546,17 @@ describe('Weekly plan — generation', () => {
 
 describe('Strength — 1RM (Epley)', () => {
   it('100kg x 1 rep = 100kg 1RM', () => {
-    const rm = epley1RM(100, 1);
+    const rm = App.strengthTools.epley1RM(100, 1);
     assertInRange(rm, 99, 104);
   });
 
   it('80kg x 10 reps = ~107kg 1RM', () => {
-    const rm = epley1RM(80, 10);
+    const rm = App.strengthTools.epley1RM(80, 10);
     assertInRange(rm, 105, 110);
   });
 
   it('0 weight returns 0', () => {
-    assertEqual(epley1RM(0, 5), 0);
+    assertEqual(App.strengthTools.epley1RM(0, 5), 0);
   });
 });
 
@@ -570,7 +570,7 @@ describe('Workout quality — equipment compliance', () => {
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
       App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
-        generateWorkout();
+        App.generatorUi.generateWorkout();
         if (App.state.workout.length === 0) continue;
         for (const w of App.state.workout) {
           for (const eq of w.exercise.equip) {
@@ -585,7 +585,7 @@ describe('Workout quality — equipment compliance', () => {
   it('dumbbell workout uses no barbell or machines', () => {
     App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell']);
     App.state.config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     if (App.state.workout.length === 0) return;
     for (const w of App.state.workout) {
       assert(window.capability.equipmentMatches(w.exercise, App.state.selectedEquipment),
@@ -598,7 +598,7 @@ describe('Workout quality — equipment compliance', () => {
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
       App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
-        generateWorkout();
+        App.generatorUi.generateWorkout();
         for (const w of App.state.workout) {
           for (const eq of w.exercise.equip) {
             assert(App.state.selectedEquipment.has(eq),
@@ -619,7 +619,7 @@ describe('Workout quality — exercise type suitability', () => {
     App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope',
       'leg press', 'leg extension', 'chest press machine', 'shoulder press machine']);
     App.state.config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     if (App.state.workout.length === 0) return;
     const machineEquip = ['leg press', 'leg extension', 'seated leg curl', 'lying leg curl',
       'chest press machine', 'shoulder press machine', 'pec deck', 'hip abductor', 'hip adductor',
@@ -638,7 +638,7 @@ describe('Workout quality — exercise type suitability', () => {
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
       App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
-        generateWorkout();
+        App.generatorUi.generateWorkout();
         const main = App.state.workout.filter(w => w.section === 'main');
         for (const w of main) {
           assert(w.exercise.types.includes(t),
@@ -653,7 +653,7 @@ describe('Workout quality — exercise type suitability', () => {
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
       App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
-        generateWorkout();
+        App.generatorUi.generateWorkout();
         const warmup = App.state.workout.filter(w => w.section === 'warmup');
         for (const w of warmup) {
           assert(w.exercise.diff <= 2,
@@ -668,7 +668,7 @@ describe('Workout quality — exercise type suitability', () => {
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
       App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
-        generateWorkout();
+        App.generatorUi.generateWorkout();
         const cooldown = App.state.workout.filter(w => w.section === 'cooldown');
         for (const w of cooldown) {
           assertEqual(w.exercise.cat, 'mobility',
@@ -689,7 +689,7 @@ describe('Workout quality — structure and sizing', () => {
     for (const d of [15, 20, 30, 45, 60]) {
       App.state.config = { type: 'hiit', duration: d, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
-        generateWorkout();
+        App.generatorUi.generateWorkout();
         if (App.state.workout.length === 0) continue;
         const warmup = App.state.workout.filter(w => w.section === 'warmup');
         assertInRange(warmup.length, 1, 6,
@@ -701,7 +701,7 @@ describe('Workout quality — structure and sizing', () => {
   it('cooldown has 3-10 exercises', () => {
     App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
     App.state.config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     if (App.state.workout.length === 0) return;
     const cooldown = App.state.workout.filter(w => w.section === 'cooldown');
     assertInRange(cooldown.length, 2, 10,
@@ -712,7 +712,7 @@ describe('Workout quality — structure and sizing', () => {
     App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'barbell', 'bench',
       'chinup bar', 'medicine ball', 'skipping rope']);
     App.state.config = { type: 'conditioning', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     if (App.state.workout.length === 0) return;
     const main = App.state.workout.filter(w => w.section === 'main');
     const uniqueNames = new Set(main.map(w => w.exercise.name));
@@ -723,7 +723,7 @@ describe('Workout quality — structure and sizing', () => {
   it('workout has warmup → main → cooldown in order', () => {
     App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
     App.state.config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     if (App.state.workout.length === 0) return;
     let lastSection = 'warmup';
     const order = { warmup: 0, main: 1, cooldown: 2 };
@@ -739,7 +739,7 @@ describe('Workout quality — structure and sizing', () => {
     for (const t of ['strength', 'hiit', 'conditioning', 'functional']) {
       App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
-        generateWorkout();
+        App.generatorUi.generateWorkout();
         const warmupNames = new Set(App.state.workout.filter(w => w.section === 'warmup').map(w => w.exercise.name));
         const mainNames = App.state.workout.filter(w => w.section === 'main').map(w => w.exercise.name);
         for (const name of mainNames) {
@@ -762,7 +762,7 @@ describe('Workout quality — focus region filtering', () => {
       lower: 'exclude', core: 'include', full_body: 'include', posterior: 'include' };
     App.state.config = { type: 'functional', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     try {
-      generateWorkout();
+      App.generatorUi.generateWorkout();
       const main = App.state.workout.filter(w => w.section === 'main');
       for (const w of main) {
         assert(!['lower-squat', 'lower-hinge'].includes(w.exercise.cat),
@@ -780,7 +780,7 @@ describe('Workout quality — focus region filtering', () => {
       lower: 'include', core: 'include', full_body: 'include', posterior: 'include' };
     App.state.config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
     try {
-      generateWorkout();
+      App.generatorUi.generateWorkout();
       const main = App.state.workout.filter(w => w.section === 'main');
       for (const w of main) {
         assert(!['push-h', 'push-v'].includes(w.exercise.cat),
@@ -800,7 +800,7 @@ describe('Workout quality — timing sanity', () => {
   it('warmup total duration is 2-6 minutes', () => {
     App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
     App.state.config = { type: 'hiit', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     if (App.state.workout.length === 0) return;
     const warmupSec = App.state.workout.filter(w => w.section === 'warmup')
       .reduce((sum, w) => sum + w.workSec + w.restSec, 0);
@@ -813,7 +813,7 @@ describe('Workout quality — timing sanity', () => {
     for (const t of ['hiit', 'conditioning', 'functional']) {
       App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
       try {
-        generateWorkout();
+        App.generatorUi.generateWorkout();
         for (const w of App.state.workout) {
           if (w.workSec > 0) { // strength has workSec=0 (count-up)
             assert(w.workSec <= 90,
@@ -827,7 +827,7 @@ describe('Workout quality — timing sanity', () => {
   it('rest periods are reasonable (5-180s)', () => {
     App.state.selectedEquipment = new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'skipping rope']);
     App.state.config = { type: 'conditioning', duration: 30, intensity: 'moderate', sets: 3, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     for (const w of App.state.workout) {
       if (w.restSec > 0) {
         assertInRange(w.restSec, 5, 180,
@@ -847,9 +847,9 @@ describe('Audit — strength duration accuracy', () => {
     let totalDelta = 0, count = 0;
     for (let i = 0; i < 10; i++) {
       App.state.config = { type: 'strength', duration: 45, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
-      generateWorkout();
+      App.generatorUi.generateWorkout();
       if (App.state.workout.length === 0) continue;
-      const sched = workoutScheduledSec();
+      const sched = App.preview.workoutScheduledSec();
       totalDelta += Math.abs(sched - 2700);
       count++;
     }
@@ -862,7 +862,7 @@ describe('Audit — strength duration accuracy', () => {
   it('strength entries have non-zero workSec', () => {
     App.state.selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','barbell','bench','chinup bar']);
     App.state.config = { type: 'strength', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     const main = App.state.workout.filter(w => w.section === 'main');
     for (const w of main) {
       assert(w.workSec > 0, `Strength entry "${w.exercise.name}" has workSec=0`);
@@ -895,7 +895,7 @@ describe('Audit — last main entry rest', () => {
     App.state.selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell','skipping rope']);
     for (const t of ['hiit', 'conditioning', 'functional']) {
       App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
-      generateWorkout();
+      App.generatorUi.generateWorkout();
       if (App.state.workout.length === 0) continue;
       // Find last main entry
       let lastMain = null;
@@ -928,7 +928,7 @@ describe('Audit — pulse raiser coverage', () => {
       for (const t of ['strength', 'conditioning', 'functional']) {
         App.state.config = { type: t, duration: 30, intensity: 'moderate', sets: 1, yogaStyle: 'vinyasa' };
         try {
-          generateWorkout();
+          App.generatorUi.generateWorkout();
           if (App.state.workout.length === 0) continue;
           total++;
           const first = App.state.workout[0];
@@ -984,7 +984,7 @@ describe('Audit — mobility excluded from main block', () => {
   it('functional main block contains no mobility exercises', () => {
     App.state.selectedEquipment = new Set(['bodyweight','mat','dumbbell','kettlebell']);
     App.state.config = { type: 'functional', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' };
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     const mainMobility = App.state.workout.filter(w => w.section === 'main' && w.exercise.cat === 'mobility');
     assertEqual(mainMobility.length, 0,
       `${mainMobility.length} mobility exercises in functional main block (should be 0)`);
@@ -1104,14 +1104,10 @@ describe('Yoga — profile safety filter', () => {
     App.state.config = { type: 'yoga', duration: dur, intensity: 'moderate', sets: 1, yogaStyle: style, yogaExperience: 'confident' };
     App.state.userProfile = { ...restricted };
     App.state.userWeightKg = 70;
-    App.state.focusState = { ...DEFAULT_FOCUS };
+    App.state.focusState = { ...App.generatorUi.DEFAULT_FOCUS };
     App.state.yogaEquipment = new Set(['mat', 'wall']);
     App.state.workout = [];
-    let err = null;
-    const orig = showGenError;
-    showGenError = (m) => { err = m; };
-    try { generateWorkout(); } finally { showGenError = orig; }
-    return err;
+    return captureGenError(() => App.generatorUi.generateWorkout());
   }
 
   it('restricted profile gets no contraindicated poses', () => {
@@ -1149,7 +1145,7 @@ describe('Generator module — pure entry point', () => {
       profile: { ...window.capability.DEFAULT_PROFILE, fitness_level: 'intermediate', height_cm: 175 },
       weightKg: 75,
       settings: { ...window.capability.DEFAULT_EXERCISE_SETTINGS },
-      focus: { ...DEFAULT_FOCUS },
+      focus: { ...App.generatorUi.DEFAULT_FOCUS },
       goals: [],
       db: DB,
       prevWorkout: [],
@@ -1181,7 +1177,7 @@ describe('Generator module — pure entry point', () => {
     App.state.focusState = { ...inp.focus };
     App.state.userGoals = [];
     App.state.workout = [];
-    seedRandom(7); generateWorkout(); restoreRandom();
+    seedRandom(7); App.generatorUi.generateWorkout(); restoreRandom();
     seedRandom(7); const res = App.generator.generate(inp); restoreRandom();
     assertEqual(JSON.stringify(res.workout), JSON.stringify(App.state.workout));
   });

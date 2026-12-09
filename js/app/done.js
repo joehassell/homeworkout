@@ -1,17 +1,18 @@
 // Stop/finish workout and the done screen.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.done at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 function stopWorkout() {
   App.state.timerState.running = false;
   clearInterval(App.state.timerState.intervalId);
   if (App.state.pendingStrengthSetResolve) { App.state.pendingStrengthSetResolve({ weight: null, reps: null, rpe: null }); App.state.pendingStrengthSetResolve = null; }
   const strengthOverlay = document.getElementById('strength-set-overlay');
   if (strengthOverlay) strengthOverlay.classList.remove('active');
-  releaseWakeLock();
-  exitFullscreen();
-  hkDiscardWorkout();
-  watchSendCommand('workoutEnd', {});
-  showScreen('setup');
+  App.library.releaseWakeLock();
+  App.timerUi.exitFullscreen();
+  App.health.hkDiscardWorkout();
+  App.watch.watchSendCommand('workoutEnd', {});
+  App.setupUi.showScreen('setup');
 }
 
 // User-initiated end-from-timer that preserves progress.
@@ -42,7 +43,7 @@ function showWorkoutFinished() {
   App.state.timerState.running = false;
   clearInterval(App.state.timerState.intervalId);
   App.state.timerState.phase = 'done';
-  beepDone();
+  App.audio.beepDone();
   // Show "Workout Finished" in the timer screen
   if (App.state.timerEls.phase) { App.state.timerEls.phase.textContent = 'WORKOUT FINISHED'; App.state.timerEls.phase.className = 'timer-phase done'; }
   if (App.state.timerEls.display) App.state.timerEls.display.textContent = '';
@@ -54,17 +55,17 @@ function showWorkoutFinished() {
   if (controlsEl) {
     controlsEl.innerHTML = '<button class="btn btn-primary btn-full" onclick="finishWorkout()" style="margin:12px 0;font-size:1.1rem;">Save Workout</button>';
   }
-  speak('Workout finished. Great work!');
-  releaseWakeLock();
-  exitFullscreen();
+  App.speech.speak('Workout finished. Great work!');
+  App.library.releaseWakeLock();
+  App.timerUi.exitFullscreen();
 }
 
 function finishWorkout() {
   App.state.timerState.running = false;
   clearInterval(App.state.timerState.intervalId);
-  releaseWakeLock();
-  beepDone();
-  exitFullscreen();
+  App.library.releaseWakeLock();
+  App.audio.beepDone();
+  App.timerUi.exitFullscreen();
 
   // Wall-clock minus paused-ms (per Sprint 1 plan).
   const pausedMs = App.state.timerState.pausedAccumMs + (App.state.timerState.pausedAt ? Date.now() - App.state.timerState.pausedAt : 0);
@@ -135,7 +136,7 @@ function finishWorkout() {
       var meBest = meSets.reduce(function(b, s) { return (!b || (s.weight_kg||0) > (b.weight_kg||0)) ? s : b; }, null);
       if (meBest) {
         me.best_set = { weight_kg: meBest.weight_kg, reps: meBest.reps };
-        me.estimated_1rm = epley1RM(meBest.weight_kg || 0, meBest.reps || 0) || undefined;
+        me.estimated_1rm = App.strengthTools.epley1RM(meBest.weight_kg || 0, meBest.reps || 0) || undefined;
       }
       if (meSets.length > 0) me.sets = meSets;
     }
@@ -152,7 +153,7 @@ function finishWorkout() {
     actualDurationSec,
     focus: { ...App.state.focusState },
     warmup: warmupExercises,
-    post_warmup_rest_seconds: POST_WARMUP_REST,
+    post_warmup_rest_seconds: App.generatorUi.POST_WARMUP_REST,
     exercises: mainExercises,
     cooldown: cooldownExercises,
     strengthSetLog: App.state.config.type === 'strength' && App.state.strengthSetLog.length > 0 ? App.state.strengthSetLog : undefined,
@@ -161,7 +162,7 @@ function finishWorkout() {
     topSet: App.state.config.type === 'strength' && topSetWeight > 0 ? { weight_kg: topSetWeight, reps: topSetReps } : undefined,
     settings_snapshot: {
       palette: App.state.currentTheme,
-      font_scale: FONT_STEPS[App.state.currentFontIdx],
+      font_scale: App.settings.FONT_STEPS[App.state.currentFontIdx],
     },
     rpe: null,
     note: null,
@@ -183,39 +184,39 @@ function finishWorkout() {
   var tonnageEl = document.getElementById('done-tonnage');
   if (App.state.config.type === 'strength' && tonnage > 0) {
     tonnageEl.classList.add('visible');
-    const wu = displayWeightUnit();
-    const dispTonnage = App.state.userUnits === 'imperial' ? kgToLb(tonnage) : tonnage;
+    const wu = App.core.displayWeightUnit();
+    const dispTonnage = App.state.userUnits === 'imperial' ? App.core.kgToLb(tonnage) : tonnage;
     document.getElementById('d-tonnage').textContent = Math.round(dispTonnage).toLocaleString();
     document.getElementById('d-tonnage-label').textContent = 'Tonnage (' + wu + ')';
     document.getElementById('d-working-sets').textContent = workingSetsCount;
-    const dispTopSet = App.state.userUnits === 'imperial' ? Math.round(kgToLb(topSetWeight)) : topSetWeight;
+    const dispTopSet = App.state.userUnits === 'imperial' ? Math.round(App.core.kgToLb(topSetWeight)) : topSetWeight;
     document.getElementById('d-top-set').textContent = topSetWeight > 0 ? dispTopSet + wu + ' x' + topSetReps : '-';
   } else {
     tonnageEl.classList.remove('visible');
   }
 
   resetDoneCapture();
-  showScreen('done');
+  App.setupUi.showScreen('done');
   // HealthKit: save completed workout with confirmation
   const healthRow = document.getElementById('done-health');
   const healthText = document.getElementById('done-health-text');
-  if (isNative() && healthRow && healthText) {
+  if (App.native.isNative() && healthRow && healthText) {
     if (App.state.healthKitReady) {
       healthRow.style.display = '';
       healthText.textContent = 'Saving to Apple Health\u2026';
-      hkEndWorkout(mainExercises.length).then(() => {
+      App.health.hkEndWorkout(mainExercises.length).then(() => {
         healthText.textContent = 'Saved to Apple Health';
       }).catch(() => {
         healthText.textContent = 'Apple Health unavailable';
       });
     } else {
       healthRow.style.display = 'none';
-      hkEndWorkout(mainExercises.length);
+      App.health.hkEndWorkout(mainExercises.length);
     }
   } else {
-    hkEndWorkout(mainExercises.length);
+    App.health.hkEndWorkout(mainExercises.length);
   }
-  watchSendCommand('workoutEnd', {});
+  App.watch.watchSendCommand('workoutEnd', {});
 }
 
 function resetDoneCapture() {
@@ -241,10 +242,10 @@ function captureDoneData() {
 
 function doneActionSave() {
   captureDoneData();
-  saveWorkoutToLibrary();
+  App.library.saveWorkoutToLibrary();
   _completeProgramDayIfActive();
   App.state.pendingSessionId = null;
-  showScreen('setup');
+  App.setupUi.showScreen('setup');
   if (window.Paywall) Paywall.maybeShowCompletionPaywall();
 }
 
@@ -252,7 +253,7 @@ function doneActionRecord() {
   captureDoneData();
   _completeProgramDayIfActive();
   App.state.pendingSessionId = null;
-  showScreen('setup');
+  App.setupUi.showScreen('setup');
   if (window.Paywall) Paywall.maybeShowCompletionPaywall();
 }
 
@@ -266,6 +267,19 @@ function _completeProgramDayIfActive() {
 function doneActionModify() {
   captureDoneData();
   App.state.pendingSessionId = null;
-  showScreen('preview');
+  App.setupUi.showScreen('preview');
 }
 
+
+App.done = {
+  discardWorkout,
+  doneActionModify,
+  doneActionRecord,
+  doneActionSave,
+  endWorkout,
+  finishWorkout,
+  selectRpe,
+  showWorkoutFinished,
+  stopWorkout
+};
+})();

@@ -1,8 +1,9 @@
 // Workout generation: the app-facing glue around App.generator
 // (js/app/generator/*.js). It gathers the app's state, calls the pure
 // generator, and updates `workout` and the screen.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order.
+// Private to this file except the names exported as App.generatorUi at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 
 // Names other app files still use from the generator.
 const REGIONS = App.generator.REGIONS;
@@ -50,13 +51,29 @@ function generateWorkout() {
     App.state.workout.length = 0;
     res.workout.forEach(w => App.state.workout.push(w));
     if (res.error) { showGenError(res.error); return; }
-    showScreen('preview');
-    renderPreview();
+    App.setupUi.showScreen('preview');
+    App.preview.renderPreview();
     return;
   }
 
   if (res.workout !== undefined) App.state.workout = res.workout;
   if (res.error) { showGenError(res.error); return; }
-  renderPreview();
-  showScreen('preview');
+  App.preview.renderPreview();
+  App.setupUi.showScreen('preview');
 }
+
+App.generatorUi = {
+  COOLDOWN_PER_MOVE,
+  DEFAULT_FOCUS,
+  FOCUS_STATES,
+  LOADED_EQUIP,
+  POST_WARMUP_REST,
+  REGIONS,
+  WARMUP_PER_MOVE,
+  buildMainEntry,
+  clearGenError,
+  cooldownDuration,
+  generateWorkout,
+  showGenError
+};
+})();

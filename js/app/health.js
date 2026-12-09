@@ -1,6 +1,7 @@
 // HealthKit bridge and heart-rate zone coaching.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.health at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ── HealthKit bridge ──────────────────────────────────
 App.state.healthKitReady = false;
 let healthKitSessionId = null;
@@ -9,7 +10,7 @@ App.state.userProfile = { ...window.capability.DEFAULT_PROFILE, height_cm: 170 }
 App.state.exerciseSettings = { ...window.capability.DEFAULT_EXERCISE_SETTINGS };
 
 async function initHealthKit() {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   const statusEl = document.getElementById('health-status');
   const actionEl = document.getElementById('set-health-action');
   try {
@@ -63,7 +64,7 @@ async function fetchHealthKitData(hk) {
       App.state.userWeightKg = Math.round(w.weightKg * 10) / 10;
       const wEl = document.getElementById('set-weight');
       if (wEl) wEl.value = App.state.userWeightKg;
-      saveAppSettings();
+      App.settings.saveAppSettings();
     }
     // Auto-detect age from HealthKit
     const dob = await hk.getDateOfBirth();
@@ -78,13 +79,13 @@ async function fetchHealthKitData(hk) {
       const ageHkDisplay = document.getElementById('age-hk-display');
       if (ageBandGroup) ageBandGroup.style.display = 'none';
       if (ageHkDisplay) { ageHkDisplay.style.display = ''; ageHkDisplay.textContent = 'Age: ' + age + ' (from Apple Health)'; }
-      saveAppSettings();
+      App.settings.saveAppSettings();
     }
   } catch (e) {}
 }
 
 async function reconnectHealthKit() {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   try {
     const hk = window.Capacitor.Plugins.HealthKitPlugin;
     // Always request authorization — iOS will show the prompt if not yet asked,
@@ -155,7 +156,7 @@ async function hkDiscardWorkout() {
 }
 
 function hkUpdateLiveActivity() {
-  if (!App.state.healthKitReady || !healthKitSessionId || !isNative()) return;
+  if (!App.state.healthKitReady || !healthKitSessionId || !App.native.isNative()) return;
   if (!Entitlement.isPro()) return; // Live Activity is Pro-only
   const w = App.state.workout[App.state.timerState.idx];
   if (!w) return;
@@ -274,10 +275,23 @@ function checkHRZoneCoaching(bpm) {
       now - hrZoneCoachState.lastCueTime >= 60000) {
     hrZoneCoachState.lastCueTime = now;
     if (direction === 'below') {
-      speak('Push a little harder to stay in zone ' + targetZoneNum);
+      App.speech.speak('Push a little harder to stay in zone ' + targetZoneNum);
     } else {
-      speak('Ease off slightly to stay in zone ' + targetZoneNum);
+      App.speech.speak('Ease off slightly to stay in zone ' + targetZoneNum);
     }
   }
 }
 
+
+App.health = {
+  checkHRZoneCoaching,
+  hkDiscardWorkout,
+  hkEndWorkout,
+  hkStartWorkout,
+  hkUpdateLiveActivity,
+  initHealthKit,
+  reconnectHealthKit,
+  resetHRZoneCoachState,
+  updateHRZoneDisplay
+};
+})();

@@ -158,7 +158,7 @@ test.describe('Timer screen', () => {
     const phase = await page.evaluate(() => App.state.timerState.phase);
     expect(phase).toBe('done');
     // Click Save Workout to reach done screen
-    await page.evaluate(() => finishWorkout());
+    await page.evaluate(() => App.done.finishWorkout());
     await page.waitForSelector('#done.active', { timeout: 5000 });
     const screen = await app.activeScreen();
     expect(screen).toBe('done');

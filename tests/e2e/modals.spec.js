@@ -83,7 +83,7 @@ test.describe('Modals and overlays', () => {
   });
 
   test('plate calculator can be opened and closed', async ({ page }) => {
-    const hasPlateCalc = await page.evaluate(() => typeof openPlateCalc === 'function');
+    const hasPlateCalc = await page.evaluate(() => typeof App.strengthTools.openPlateCalc === 'function');
     test.skip(!hasPlateCalc, 'openPlateCalc not available');
 
     // Generate a strength workout to get the plate calc link
@@ -93,12 +93,12 @@ test.describe('Modals and overlays', () => {
     await app.startWorkout();
 
     // Open plate calculator
-    await page.evaluate(() => openPlateCalc());
+    await page.evaluate(() => App.strengthTools.openPlateCalc());
     const overlay = page.locator('#plate-calc-overlay');
     await expect(overlay).toBeVisible({ timeout: 3000 });
 
     // Close it
-    await page.evaluate(() => closePlateCalc());
+    await page.evaluate(() => App.strengthTools.closePlateCalc());
     await expect(overlay).not.toBeVisible({ timeout: 3000 });
   });
 });

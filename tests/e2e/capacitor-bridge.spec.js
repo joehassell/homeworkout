@@ -21,7 +21,7 @@ test.describe('Capacitor plugin mock call verification', () => {
     // Patch isNativePlatform after launch
     await page.evaluate(() => { window.Capacitor.isNativePlatform = () => true; });
     // Re-init HealthKit so healthKitReady becomes true
-    await page.evaluate(async () => { await initHealthKit(); });
+    await page.evaluate(async () => { await App.health.initHealthKit(); });
     await app.selectType('hiit');
     await app.selectDuration('20');
     await app.generate();
@@ -33,7 +33,7 @@ test.describe('Capacitor plugin mock call verification', () => {
   test('WatchConnectivityPlugin.sendWorkoutState is called during timer (native mode)', async ({ page }) => {
     await app.launch();
     await page.evaluate(() => { window.Capacitor.isNativePlatform = () => true; });
-    await page.evaluate(async () => { await initHealthKit(); });
+    await page.evaluate(async () => { await App.health.initHealthKit(); });
     await app.selectType('hiit');
     await app.selectDuration('20');
     await app.generate();
@@ -48,7 +48,7 @@ test.describe('Capacitor plugin mock call verification', () => {
   test('HealthKitPlugin.endWorkout is called after stopping (native mode)', async ({ page }) => {
     await app.launch();
     await page.evaluate(() => { window.Capacitor.isNativePlatform = () => true; });
-    await page.evaluate(async () => { await initHealthKit(); });
+    await page.evaluate(async () => { await App.health.initHealthKit(); });
     await app.selectType('hiit');
     await app.selectDuration('20');
     await app.generate();
@@ -115,7 +115,7 @@ test.describe('Capacitor plugin mock call verification', () => {
   test('HealthKitPlugin.startWorkout receives correct workout type (native mode)', async ({ page }) => {
     await app.launch();
     await page.evaluate(() => { window.Capacitor.isNativePlatform = () => true; });
-    await page.evaluate(async () => { await initHealthKit(); });
+    await page.evaluate(async () => { await App.health.initHealthKit(); });
     await app.selectType('hiit');
     await app.selectDuration('20');
     await app.generate();
@@ -130,7 +130,7 @@ test.describe('Capacitor plugin mock call verification', () => {
   test('HealthKitPlugin.endWorkout is called with summary after done-save (native mode)', async ({ page }) => {
     await app.launch();
     await page.evaluate(() => { window.Capacitor.isNativePlatform = () => true; });
-    await page.evaluate(async () => { await initHealthKit(); });
+    await page.evaluate(async () => { await App.health.initHealthKit(); });
     await app.selectType('strength');
     await app.selectDuration('20');
     await app.generate();

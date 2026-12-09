@@ -21,7 +21,7 @@
 
   function writeJSON(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
-    if (typeof cloudPush === 'function') cloudPush(key);
+    if (typeof window.App?.watch?.cloudPush === 'function') App.watch.cloudPush(key);
   }
 
   // ── State access ───────────────────────────────────────

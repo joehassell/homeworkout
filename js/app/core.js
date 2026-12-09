@@ -1,6 +1,7 @@
 // App state, units and timer element cache.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.core at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // EXERCISE DATABASE WITH INSTRUCTIONS
 // ═══════════════════════════════════════════════════
@@ -93,3 +94,16 @@ App.state.wasPausedBeforeInfo = false;
 App.state.soundEnabled = true;
 App.state.voiceEnabled = true;
 
+
+App.core = {
+  POST_WARMUP_LABEL,
+  YOGA_PHASE_LABELS,
+  cacheTimerEls,
+  cmToFtIn,
+  displayHeightUnit,
+  displayWeightUnit,
+  kgToLb,
+  lbToKg,
+  parseHeightInput
+};
+})();

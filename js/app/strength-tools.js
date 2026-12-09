@@ -1,6 +1,7 @@
 // Strength tracking: PRs, set types, plate and 1RM calculators.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.strengthTools at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // TIMER
 // ═══════════════════════════════════════════════════
@@ -16,7 +17,7 @@ function loadPRs() {
   try { const r = localStorage.getItem(PR_KEY); return r ? JSON.parse(r) : {}; } catch(e) { return {}; }
 }
 function savePRs(prs) {
-  try { localStorage.setItem(PR_KEY, JSON.stringify(prs)); cloudPush(PR_KEY); } catch(e) {}
+  try { localStorage.setItem(PR_KEY, JSON.stringify(prs)); App.watch.cloudPush(PR_KEY); } catch(e) {}
 }
 function epley1RM(weight, reps) {
   if (reps <= 0 || weight <= 0) return 0;
@@ -63,7 +64,7 @@ const STANDARD_PLATES_LB = [45, 35, 25, 10, 5, 2.5];
 function openPlateCalc() {
   const wVal = document.getElementById('t-weight-val');
   if (wVal && wVal.value) document.getElementById('plate-target').value = wVal.value;
-  syncUnitsUI(); // refresh labels
+  App.settings.syncUnitsUI(); // refresh labels
   calcPlates();
   document.getElementById('plate-calc-overlay').classList.add('active');
 }
@@ -74,7 +75,7 @@ function calcPlates() {
   const target = parseFloat(document.getElementById('plate-target').value) || 0;
   const bar = parseFloat(document.getElementById('plate-bar').value) || 0;
   const result = document.getElementById('plate-result');
-  const wu = displayWeightUnit();
+  const wu = App.core.displayWeightUnit();
   const plateSizes = App.state.userUnits === 'imperial' ? STANDARD_PLATES_LB : STANDARD_PLATES_KG;
   if (target <= 0) { result.textContent = 'Enter a target weight above.'; return; }
   if (target <= bar) { result.innerHTML = '<span class="plate-label">Bar only</span> (' + bar + ' ' + wu + ')'; return; }
@@ -95,7 +96,7 @@ function calcPlates() {
 
 // ── 1RM Calculator (in info modal) ──
 function render1RMCalc() {
-  const wu = displayWeightUnit();
+  const wu = App.core.displayWeightUnit();
   return '<div class="orm-calc">' +
     '<h3>1RM Calculator</h3>' +
     '<div class="orm-calc-row"><label>Weight</label><input type="number" inputmode="decimal" id="orm-weight" step="0.5" placeholder="' + wu + '" oninput="update1RMCalc()"></div>' +
@@ -108,11 +109,11 @@ function update1RMCalc() {
   const r = parseInt(document.getElementById('orm-reps').value) || 0;
   const out = document.getElementById('orm-output');
   if (raw <= 0 || r <= 0) { out.innerHTML = ''; return; }
-  const wu = displayWeightUnit();
+  const wu = App.core.displayWeightUnit();
   // Convert input to kg for calculation, then back for display
-  const wKg = App.state.userUnits === 'imperial' ? lbToKg(raw) : raw;
+  const wKg = App.state.userUnits === 'imperial' ? App.core.lbToKg(raw) : raw;
   const estKg = epley1RM(wKg, r);
-  const est = App.state.userUnits === 'imperial' ? kgToLb(estKg) : estKg;
+  const est = App.state.userUnits === 'imperial' ? App.core.kgToLb(estKg) : estKg;
   const pcts = [90, 85, 80, 75, 70, 65, 60];
   let table = '<div class="orm-result">Estimated 1RM: <strong>' + est.toFixed(1) + ' ' + wu + '</strong></div>' +
     '<table class="orm-pct-table"><tr><th>%</th><th>Weight</th><th>~Reps</th></tr>';
@@ -125,3 +126,17 @@ function update1RMCalc() {
   out.innerHTML = table;
 }
 
+
+App.strengthTools = {
+  calcPlates,
+  checkAndUpdatePR,
+  closePlateCalc,
+  epley1RM,
+  loadPRs,
+  openPlateCalc,
+  render1RMCalc,
+  resetSetType,
+  selectSetType,
+  update1RMCalc
+};
+})();

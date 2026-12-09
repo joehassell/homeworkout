@@ -1,6 +1,7 @@
 // Text-to-speech, voice settings and yoga narration.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.speech at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // TEXT-TO-SPEECH
 // ═══════════════════════════════════════════════════
@@ -23,7 +24,7 @@ function getSpeechPlugin() {
 
 function speak(text) {
   if (!App.state.voiceEnabled) return;
-  var sp = isNative() && getSpeechPlugin();
+  var sp = App.native.isNative() && getSpeechPlugin();
   if (sp) {
     // On native, always use SpeechPlugin — Web Speech API is unreliable in WKWebView
     const quality = App.state.voiceEngine === 'siri' ? 'best' : 'default';
@@ -71,7 +72,7 @@ function tryPrerecordedAudio(text, slug, cueIndex) {
     console.warn('[Voice] Custom audio not found: ' + src);
     if (!App.state.customVoiceWarningShown) {
       App.state.customVoiceWarningShown = true;
-      showToast('Custom voices unavailable — using ' + (App.state.voiceEngine === 'siri' ? 'Siri' : 'Standard'));
+      App.music.showToast('Custom voices unavailable — using ' + (App.state.voiceEngine === 'siri' ? 'Siri' : 'Standard'));
     }
     speakYogaTTS(text);
   });
@@ -79,7 +80,7 @@ function tryPrerecordedAudio(text, slug, cueIndex) {
 App.state.customVoiceWarningShown = false;
 
 function speakYogaTTS(text) {
-  var sp = isNative() && getSpeechPlugin();
+  var sp = App.native.isNative() && getSpeechPlugin();
   if (sp) {
     const quality = App.state.voiceEngine === 'siri' ? 'best' : 'default';
     const rate = App.state.voiceEngine === 'siri' ? 0.38 : 0.42;
@@ -94,7 +95,7 @@ function speakYogaTTS(text) {
 
 function stopYogaAudio() {
   if (yogaAudioPlaying) { yogaAudioPlaying.pause(); yogaAudioPlaying = null; }
-  var sp = isNative() && getSpeechPlugin();
+  var sp = App.native.isNative() && getSpeechPlugin();
   if (sp) {
     sp.stop({});
   } else if ('speechSynthesis' in window) {
@@ -126,8 +127,8 @@ function scheduleYogaNarration() {
 
 function yogaChime() {
   if (!App.state.soundEnabled) return;
-  beep(528, 0.6, 0.12);
-  setTimeout(() => beep(792, 0.8, 0.08), 300);
+  App.audio.beep(528, 0.6, 0.12);
+  setTimeout(() => App.audio.beep(792, 0.8, 0.08), 300);
 }
 
 function syncSoundUI() {
@@ -153,14 +154,14 @@ function syncVoiceUI() {
 function toggleSound() {
   App.state.soundEnabled = !App.state.soundEnabled;
   syncSoundUI();
-  saveAppSettings();
-  if (App.state.soundEnabled) beep(880, 0.1, 0.2);
+  App.settings.saveAppSettings();
+  if (App.state.soundEnabled) App.audio.beep(880, 0.1, 0.2);
 }
 
 function toggleVoice() {
   App.state.voiceEnabled = !App.state.voiceEnabled;
   syncVoiceUI();
-  saveAppSettings();
+  App.settings.saveAppSettings();
   if (App.state.voiceEnabled) speak('Voice on');
 }
 
@@ -173,6 +174,24 @@ function setYogaVoice(gender) {
   document.querySelectorAll('#yoga-voice-pills .pill').forEach(p => {
     p.classList.toggle('selected', p.dataset.value === gender);
   });
-  saveAppSettings();
+  App.settings.saveAppSettings();
 }
 
+
+App.speech = {
+  initYogaNarration,
+  poseSlug,
+  scheduleYogaNarration,
+  setYogaVoice,
+  speak,
+  speakYoga,
+  stopYogaAudio,
+  syncSoundUI,
+  syncVoiceUI,
+  toggleSound,
+  toggleSoundFromSettings,
+  toggleVoice,
+  toggleVoiceFromSettings,
+  yogaChime
+};
+})();

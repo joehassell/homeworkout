@@ -19,7 +19,7 @@ test.describe('Error states and boundary conditions', () => {
         App.state.focusState[region] = 'exclude';
       });
       // Update pill UI
-      if (typeof saveFocus === 'function') saveFocus();
+      if (typeof App.equipment.saveFocus === 'function') App.equipment.saveFocus();
       if (typeof renderFocusPills === 'function') renderFocusPills();
     }, regions);
     await app.generate();
@@ -100,8 +100,8 @@ test.describe('Error states and boundary conditions', () => {
 
     // Fire two generates rapidly
     await Promise.all([
-      page.evaluate(() => generateWorkout()),
-      page.evaluate(() => generateWorkout()),
+      page.evaluate(() => App.generatorUi.generateWorkout()),
+      page.evaluate(() => App.generatorUi.generateWorkout()),
     ]);
 
     // Wait for either preview or error to settle

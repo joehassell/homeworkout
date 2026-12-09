@@ -1,6 +1,7 @@
 // Web Audio beeps and iOS audio unlock.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.audio at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // AUDIO (iOS-compatible)
 // ═══════════════════════════════════════════════════
@@ -55,3 +56,13 @@ function beepRest() { beep(440, 0.3); }
 function beepDone() { beep(660,0.15); setTimeout(()=>beep(880,0.15),200); setTimeout(()=>beep(1100,0.3),400); }
 function beepCountdown() { beep(660, 0.08, 0.15); }
 
+
+App.audio = {
+  beep,
+  beepCountdown,
+  beepDone,
+  beepRest,
+  beepWork,
+  ensureAudio
+};
+})();

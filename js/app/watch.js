@@ -1,13 +1,14 @@
 // Watch connectivity, iCloud sync and iPad relay.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.watch at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ── Watch Connectivity bridge ─────────────────────────
 let watchConnected = false;
 App.state.currentHeartRate = 0;
 
 let _watchConnectivityInited = false;
 function initWatchConnectivity() {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   if (_watchConnectivityInited) return;
   _watchConnectivityInited = true;
   // The Watch app + paired-watch + companion install are the real gate.
@@ -25,8 +26,8 @@ function initWatchConnectivity() {
         hrEl.style.display = '';
         hrEl.classList.remove('waiting');
         hrVal.textContent = App.state.currentHeartRate;
-        updateHRZoneDisplay(App.state.currentHeartRate);
-        checkHRZoneCoaching(App.state.currentHeartRate);
+        App.health.updateHRZoneDisplay(App.state.currentHeartRate);
+        App.health.checkHRZoneCoaching(App.state.currentHeartRate);
       }
     });
 
@@ -34,10 +35,10 @@ function initWatchConnectivity() {
     wc.addListener('watchControl', (data) => {
       switch (data.action) {
         case 'pause':
-          if (App.state.timerState.running && !App.state.timerState.paused) togglePause();
+          if (App.state.timerState.running && !App.state.timerState.paused) App.timerUi.togglePause();
           break;
         case 'resume':
-          if (App.state.timerState.running && App.state.timerState.paused) togglePause();
+          if (App.state.timerState.running && App.state.timerState.paused) App.timerUi.togglePause();
           break;
         case 'skip':
           if (App.state.timerState.running) skipExercise();
@@ -50,7 +51,7 @@ function initWatchConnectivity() {
               App.state.timerState.remaining = w.workSec;
               App.state.timerState.elapsed = 0;
               App.state.timerState.strengthSide = 0;
-              updateTimerUI();
+              App.timerUi.updateTimerUI();
               watchSendState();
             }
           }
@@ -62,10 +63,10 @@ function initWatchConnectivity() {
               .filter(({ w, i }) => w.section === 'main' && i < App.state.timerState.idx)
               .length;
             if (reached === 0) {
-              stopWorkout();
+              App.done.stopWorkout();
             } else {
               App.state.timerState.endedEarly = true;
-              finishWorkout();
+              App.done.finishWorkout();
             }
           }
           break;
@@ -128,7 +129,7 @@ function updateWatchStatus(r) {
 
 function openWatchAppSettings() {
   // Deep-link to the Watch app on iPhone where the user can install the companion
-  if (isNative()) {
+  if (App.native.isNative()) {
     try {
       // Open the Apple Watch app's "My Watch" screen
       window.Capacitor.Plugins.App && window.Capacitor.Plugins.App.openUrl({ url: 'itms-watchs://' });
@@ -142,7 +143,7 @@ function openWatchAppSettings() {
 }
 
 function watchSendState() {
-  if (!isNative() || !App.state.timerState.running) return;
+  if (!App.native.isNative() || !App.state.timerState.running) return;
   try {
     const w = App.state.workout[App.state.timerState.idx];
     const next = App.state.workout[App.state.timerState.idx + 1];
@@ -164,7 +165,7 @@ function watchSendState() {
 }
 
 function watchSendCommand(type, data) {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   try {
     window.Capacitor.Plugins.WatchConnectivityPlugin.sendCommand({
       type: type,
@@ -186,7 +187,7 @@ function computeTotalRemaining() {
   return total;
 }
 function nativeHaptic(style) {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   const H = window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
   if (!H) return;
   try {
@@ -203,7 +204,7 @@ const SYNC_KEYS = ['wk_sessions','wk_settings','wk_equipment','wk_focus',
                    'wk_program_state','wk_programs_history','wk_milestones','wk_trial_consumed'];
 
 async function initCloudSync() {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   try {
     const cs = window.Capacitor.Plugins.iCloudSyncPlugin;
 
@@ -225,10 +226,10 @@ async function initCloudSync() {
       if (data.key && data.value && SYNC_KEYS.includes(data.key)) {
         localStorage.setItem(data.key, data.value);
         // Reload relevant state into memory
-        if (data.key === 'wk_settings') loadAppSettings();
-        if (data.key === 'wk_equipment') loadEquipmentSelection();
-        if (data.key === 'wk_focus') loadFocus();
-        if (data.key === 'wk_equip_prefs') { loadEquipPrefs(); syncEquipFromPrefs(); }
+        if (data.key === 'wk_settings') App.settings.loadAppSettings();
+        if (data.key === 'wk_equipment') App.setupUi.loadEquipmentSelection();
+        if (data.key === 'wk_focus') App.equipment.loadFocus();
+        if (data.key === 'wk_equip_prefs') { App.equipment.loadEquipPrefs(); App.equipment.syncEquipFromPrefs(); }
       }
     });
   } catch (e) { /* degrade silently */ }
@@ -236,7 +237,7 @@ async function initCloudSync() {
 
 // Push a single key to iCloud whenever localStorage changes
 function cloudPush(key) {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   try {
     const value = localStorage.getItem(key);
     if (value) {
@@ -293,7 +294,7 @@ function applyRelayData(json) {
         hrEl.classList.remove('waiting');
         hrVal.textContent = App.state.currentHeartRate;
         if (hrSource) hrSource.textContent = 'HR via iPhone';
-        updateHRZoneDisplay(App.state.currentHeartRate);
+        App.health.updateHRZoneDisplay(App.state.currentHeartRate);
       }
     }
     // Music state from iPhone relay
@@ -312,3 +313,16 @@ function applyRelayData(json) {
   } catch (e) {}
 }
 
+
+App.watch = {
+  cloudPush,
+  computeTotalRemaining,
+  initCloudSync,
+  initWatchConnectivity,
+  nativeHaptic,
+  openWatchAppSettings,
+  relayWatchState,
+  watchSendCommand,
+  watchSendState
+};
+})();

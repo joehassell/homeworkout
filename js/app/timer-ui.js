@@ -1,11 +1,12 @@
 // Timer screen rendering, controls and fullscreen.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.timerUi at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 function phaseLabelFor(w, phase) {
   if (!w) return phase.toUpperCase();
   if (w.section === 'yoga') {
     if (phase === 'rest') return 'TRANSITION';
-    return YOGA_PHASE_LABELS[w.yogaPhase] || 'YOGA';
+    return App.core.YOGA_PHASE_LABELS[w.yogaPhase] || 'YOGA';
   }
   if (phase === 'rest') {
     if (w.restLabel) return w.restLabel.toUpperCase();
@@ -38,7 +39,7 @@ function updateTimerUI() {
     if (isYoga && w.exercise.sanskrit) {
       App.state.timerEls.name.innerHTML = w.exercise.name + ' <span class="sanskrit-name">' + w.exercise.sanskrit + '</span>';
     } else {
-      App.state.timerEls.name.innerHTML = w.exercise.name + ' ' + infoBtn(w.exercise.name);
+      App.state.timerEls.name.innerHTML = w.exercise.name + ' ' + App.preview.infoBtn(w.exercise.name);
     }
   } else if (isYoga) {
     const nextPose = App.state.timerState.idx + 1 < App.state.workout.length ? App.state.workout[App.state.timerState.idx + 1].exercise.name : '';
@@ -54,7 +55,7 @@ function updateTimerUI() {
   // Update exercise image
   const imgEl = App.state.timerEls.exerciseImg || document.getElementById('t-exercise-img');
   if (imgEl) {
-    const imgUrl = exerciseImageUrl(w.exercise);
+    const imgUrl = App.preview.exerciseImageUrl(w.exercise);
     if (imgEl.src !== imgUrl) {
       imgEl.classList.remove('visible');
       imgEl.classList.add('entering');
@@ -75,7 +76,7 @@ function updateTimerUI() {
     App.state.timerEls.restReason.style.display = 'none';
   }
 
-  const strengthWork = isStrengthWorkPhase();
+  const strengthWork = App.timer.isStrengthWorkPhase();
   const displaySec = strengthWork ? (App.state.timerState.elapsed || 0) : App.state.timerState.remaining;
   const mins = Math.floor(displaySec / 60);
   const secs = displaySec % 60;
@@ -125,23 +126,23 @@ function updateTimerUI() {
   // Show the next exercise's description during rest only — gives the user a moment to read up.
   // Strength ramp-up prompt overrides during the post-warmup rest if the first main is loaded.
   if (
-    App.state.timerState.phase === 'rest' && w.section === 'warmup' && w.restLabel === POST_WARMUP_LABEL &&
+    App.state.timerState.phase === 'rest' && w.section === 'warmup' && w.restLabel === App.core.POST_WARMUP_LABEL &&
     App.state.config.type === 'strength' && nextEntry &&
-    nextEntry.exercise.equip.some(eq => LOADED_EQUIP.includes(eq))
+    nextEntry.exercise.equip.some(eq => App.generatorUi.LOADED_EQUIP.includes(eq))
   ) {
     App.state.timerEls.nextInfo.innerHTML =
       '<strong style="color:var(--accent);">Ramp-up:</strong> before your first working set of ' +
-      escapeHtml(nextEntry.exercise.name) +
+      App.preview.escapeHtml(nextEntry.exercise.name) +
       ', do 2 light sets at ~50% and ~70% of your working weight.';
   } else if (App.state.timerState.phase === 'rest' && App.state.config.type === 'strength' && nextEntry) {
     // Show previous lift data for the next strength exercise
-    const prs = loadPRs();
+    const prs = App.strengthTools.loadPRs();
     const pr = prs[nextEntry.exercise.name];
     if (pr && pr.bestWeight) {
-      const wt = App.state.userUnits === 'imperial' ? Math.round(kgToLb(pr.bestWeight) * 10) / 10 + 'lb' : pr.bestWeight + 'kg';
+      const wt = App.state.userUnits === 'imperial' ? Math.round(App.core.kgToLb(pr.bestWeight) * 10) / 10 + 'lb' : pr.bestWeight + 'kg';
       App.state.timerEls.nextInfo.innerHTML =
         '<strong style="color:var(--accent);">Previous:</strong> ' + wt + ' x ' + (pr.bestReps || '?') +
-        (pr.best1RM ? ' · Est 1RM: ' + (App.state.userUnits === 'imperial' ? Math.round(kgToLb(pr.best1RM)) + 'lb' : Math.round(pr.best1RM) + 'kg') : '');
+        (pr.best1RM ? ' · Est 1RM: ' + (App.state.userUnits === 'imperial' ? Math.round(App.core.kgToLb(pr.best1RM)) + 'lb' : Math.round(pr.best1RM) + 'kg') : '');
     } else {
       App.state.timerEls.nextInfo.textContent = nextEntry.exercise.info || '';
     }
@@ -174,7 +175,7 @@ function updateTimerUI() {
     App.state.timerEls.repTarget.textContent = '';
     if (Entitlement.canUseWeightTracking()) App.state.timerEls.weightInput.classList.add('visible');
     // Sync the input value to the entry's saved weight so navigation between exercises preserves it.
-    App.state.timerEls.weightVal.value = w.actualWeightKg != null ? (App.state.userUnits === 'imperial' ? Math.round(kgToLb(w.actualWeightKg) * 10) / 10 : w.actualWeightKg) : '';
+    App.state.timerEls.weightVal.value = w.actualWeightKg != null ? (App.state.userUnits === 'imperial' ? Math.round(App.core.kgToLb(w.actualWeightKg) * 10) / 10 : w.actualWeightKg) : '';
     App.state.timerEls.weightSaved.textContent = w.actualWeightKg != null ? 'saved' : '';
   } else {
     App.state.timerEls.strengthDone.classList.remove('visible');
@@ -189,7 +190,7 @@ function saveSetWeight() {
   if (!w) return;
   const raw = parseFloat(document.getElementById('t-weight-val').value);
   if (Number.isFinite(raw) && raw >= 0) {
-    w.actualWeightKg = App.state.userUnits === 'imperial' ? lbToKg(raw) : raw;
+    w.actualWeightKg = App.state.userUnits === 'imperial' ? App.core.lbToKg(raw) : raw;
     document.getElementById('t-weight-saved').textContent = 'saved';
   } else {
     delete w.actualWeightKg;
@@ -203,8 +204,8 @@ function addRest() {
     App.state.timerState.totalRemaining += 10;
     App.state.timerState.extraRestSec += 10;
     updateTimerUI();
-    hkUpdateLiveActivity();
-    beep(550, 0.1, 0.2);
+    App.health.hkUpdateLiveActivity();
+    App.audio.beep(550, 0.1, 0.2);
   }
 }
 
@@ -225,7 +226,7 @@ function skipPhase() {
     App.state.timerState.skippedExercises.push(App.state.timerState.idx);
   }
   App.state.timerState.remaining = 0;
-  advancePhase();
+  App.timer.advancePhase();
   if (App.state.timerState.running) updateTimerUI();
 }
 
@@ -244,8 +245,8 @@ function restartExercise() {
   App.state.timerState.elapsed = 0;
   App.state.timerState.switchFiredForIdx = null;
   App.state.timerState.strengthSide = 0;
-  beepWork();
-  speak(w.exercise.name);
+  App.audio.beepWork();
+  App.speech.speak(w.exercise.name);
   updateTimerUI();
 }
 
@@ -259,19 +260,19 @@ function prevExercise() {
   App.state.timerState.elapsed = 0;
   App.state.timerState.switchFiredForIdx = null;
   App.state.timerState.strengthSide = 0;
-  beepWork();
-  speak(w.exercise.name);
+  App.audio.beepWork();
+  App.speech.speak(w.exercise.name);
   updateTimerUI();
 }
 
 // ── Fullscreen (PDR §6.8) ────────────────────────────────────
 function isFullscreen() {
-  if (isNative()) return true; // native shell is always fullscreen
+  if (App.native.isNative()) return true; // native shell is always fullscreen
   return !!(document.fullscreenElement || document.webkitFullscreenElement);
 }
 
 function enterFullscreen() {
-  if (isNative()) { syncFsIcon(); return; } // no-op natively (already fullscreen)
+  if (App.native.isNative()) { syncFsIcon(); return; } // no-op natively (already fullscreen)
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (req) { try { req.call(el); } catch (e) {} }
@@ -279,7 +280,7 @@ function enterFullscreen() {
 }
 
 function exitFullscreen() {
-  if (isNative()) { syncFsIcon(); return; }
+  if (App.native.isNative()) { syncFsIcon(); return; }
   const exit = document.exitFullscreen || document.webkitExitFullscreen;
   if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
     try { exit.call(document); } catch (e) {}
@@ -288,7 +289,7 @@ function exitFullscreen() {
 }
 
 function toggleFullscreen() {
-  if (isNative()) return; // no-op; the toggle is hidden natively
+  if (App.native.isNative()) return; // no-op; the toggle is hidden natively
   if (isFullscreen()) exitFullscreen();
   else enterFullscreen();
 }
@@ -313,7 +314,7 @@ function isIosBrowser() {
 }
 
 function maybeShowIosFsHint() {
-  if (isNative()) return; // shell IS the native app
+  if (App.native.isNative()) return; // shell IS the native app
   if (!isIosBrowser()) return;
   if (localStorage.getItem('wk_ios_fs_dismissed') === '1') return;
   const el = document.getElementById('ios-fs-hint');
@@ -326,3 +327,19 @@ function dismissIosFsHint() {
   try { localStorage.setItem('wk_ios_fs_dismissed', '1'); } catch (e) {}
 }
 
+
+App.timerUi = {
+  addRest,
+  dismissIosFsHint,
+  enterFullscreen,
+  exitFullscreen,
+  maybeShowIosFsHint,
+  prevExercise,
+  restartExercise,
+  saveSetWeight,
+  skipPhase,
+  toggleFullscreen,
+  togglePause,
+  updateTimerUI
+};
+})();

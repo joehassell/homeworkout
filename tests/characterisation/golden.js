@@ -57,7 +57,7 @@ function resetState(c) {
   App.state.userProfile = { ...window.capability.DEFAULT_PROFILE, ...c.profile };
   App.state.userWeightKg = 70;
   App.state.exerciseSettings = { ...window.capability.DEFAULT_EXERCISE_SETTINGS };
-  App.state.focusState = { ...DEFAULT_FOCUS, ...(c.focus || {}) };
+  App.state.focusState = { ...App.generatorUi.DEFAULT_FOCUS, ...(c.focus || {}) };
   App.state.userGoals = (c.goals || []).slice();
   App.state.workout = [];
   App.state.activeTemplateName = null;
@@ -66,16 +66,13 @@ function resetState(c) {
 function runGenerateCase(c) {
   resetState(c);
   let error = null;
-  const origShowGenError = showGenError;
-  showGenError = (msg) => { error = msg; };
   seedRandom(seedFor(c.id));
   try {
-    generateWorkout();
+    error = captureGenError(() => App.generatorUi.generateWorkout());
   } catch (e) {
     error = 'THREW: ' + e.message;
   } finally {
     restoreRandom();
-    showGenError = origShowGenError;
   }
   return { error, workout: App.state.workout.map(serialiseEntry) };
 }
@@ -153,10 +150,10 @@ function planResults() {
   for (const goals of [[], ['strength'], ['cardio-fitness'], ['weight-loss'], ['mobility'], ['flexibility'], ['recovery'], ['general']]) {
     for (const recent of [[], ['hiit', 'hiit', 'strength'], ['yoga']]) {
       const id = `plan/${goals.join('+') || 'none'}/${recent.join('+') || 'fresh'}`;
-      const dist = planDistribution(goals);
+      const dist = App.plan.planDistribution(goals);
       const r = recent.slice();
       const days = [];
-      for (let i = 0; i < 7; i++) days.push(pickTypeForDay(dist, r, i));
+      for (let i = 0; i < 7; i++) days.push(App.plan.pickTypeForDay(dist, r, i));
       out[id] = JSON.stringify({ dist, days });
     }
   }

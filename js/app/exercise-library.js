@@ -1,6 +1,7 @@
 // Exercise library browser.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.exerciseLibrary at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // EXERCISE LIBRARY BROWSER
 // ═══════════════════════════════════════════════════
@@ -58,7 +59,7 @@ function renderExerciseLibrary() {
       if (App.state.exlibFilters.body === 'yoga') {
         if (!ex.cat.startsWith('yoga-')) return false;
       } else {
-        const cats = REGIONS[App.state.exlibFilters.body] || [];
+        const cats = App.generatorUi.REGIONS[App.state.exlibFilters.body] || [];
         if (!cats.includes(ex.cat)) return false;
       }
     }
@@ -179,7 +180,7 @@ function toggleExlibExclude(name) {
     const wIdx = (App.state.exerciseSettings.exercise_whitelist || []).indexOf(name);
     if (wIdx !== -1) App.state.exerciseSettings.exercise_whitelist.splice(wIdx, 1);
   }
-  saveAppSettings();
+  App.settings.saveAppSettings();
   renderExerciseLibrary();
 }
 
@@ -194,7 +195,15 @@ function toggleExlibFav(name) {
     const bIdx = (App.state.exerciseSettings.exercise_blacklist || []).indexOf(name);
     if (bIdx !== -1) App.state.exerciseSettings.exercise_blacklist.splice(bIdx, 1);
   }
-  saveAppSettings();
+  App.settings.saveAppSettings();
   renderExerciseLibrary();
 }
 
+
+App.exerciseLibrary = {
+  renderExerciseLibrary,
+  toggleExlibExclude,
+  toggleExlibFav,
+  toggleExlibFilter
+};
+})();

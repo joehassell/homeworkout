@@ -144,12 +144,12 @@
 
     html += '</div>';
     el.innerHTML = html;
-    showScreen('program-detail');
+    App.setupUi.showScreen('program-detail');
   }
 
   function backToList() {
-    showScreen('library');
-    if (typeof switchLibTab === 'function') switchLibTab('programs');
+    App.setupUi.showScreen('library');
+    if (typeof window.App?.setupUi?.switchLibTab === 'function') App.setupUi.switchLibTab('programs');
   }
 
   // ── Confirm sheet ──────────────────────────────────────
@@ -355,7 +355,7 @@
 
     html += '</div>';
     el.innerHTML = html;
-    showScreen('program-home');
+    App.setupUi.showScreen('program-home');
   }
 
   // ── Start today's workout ──────────────────────────────
@@ -365,7 +365,7 @@
 
     var state = today.state;
     // Pass user's equipment so the resolver can check equipment availability
-    var userEquip = (typeof App.state.selectedEquipment !== 'undefined') ? App.state.selectedEquipment : new Set(['bodyweight', 'mat']);
+    var userEquip = (typeof window.App?.state?.selectedEquipment !== 'undefined') ? App.state.selectedEquipment : new Set(['bodyweight', 'mat']);
     var resolved = window.ProgramResolver.resolveSlot(
       today.dayDef.slot,
       state.profile_snapshot,
@@ -377,7 +377,7 @@
     if (!resolved || resolved.type !== 'inline') return;
 
     // Hand off to the existing preview/timer flow, tagged with the program day
-    window.startProgramWorkout(resolved, { week: today.week, day: today.day });
+    App.preview.startProgramWorkout(resolved, { week: today.week, day: today.day });
   }
 
   // ── Assessment ─────────────────────────────────────────
@@ -414,7 +414,7 @@
     html += '</div>';
 
     el.innerHTML = html;
-    showScreen('program-assessment');
+    App.setupUi.showScreen('program-assessment');
   }
 
   function submitAssessment() {
@@ -527,7 +527,7 @@
     html += '</div>';
 
     el.innerHTML = html;
-    showScreen('program-completion');
+    App.setupUi.showScreen('program-completion');
   }
 
   // ── Missed day modal ───────────────────────────────────

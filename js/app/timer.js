@@ -1,6 +1,7 @@
 // Workout timer engine.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.timer at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 function isStrengthWorkPhase() {
   if (!App.state.timerState.running || App.state.timerState.phase !== 'work') return false;
   const e = App.state.workout[App.state.timerState.idx];
@@ -9,9 +10,9 @@ function isStrengthWorkPhase() {
 
 function startWorkout() {
   if (App.state.workout.length === 0) return;
-  ensureAudio();
+  App.audio.ensureAudio();
   App.state.strengthSetLog = [];
-  resetSetType();
+  App.strengthTools.resetSetType();
   App.state.timerState = {
     running:true, paused:false, idx:0, phase:'work',
     remaining:App.state.workout[0].workSec, elapsed:0, intervalId:null,
@@ -22,41 +23,41 @@ function startWorkout() {
     rampUpShown:false,             // strength ramp-up prompt fires once
     countdownVoiceFired:null,      // last index for which 3-2-1 voice fired
   };
-  showScreen('timer');
-  cacheTimerEls();
+  App.setupUi.showScreen('timer');
+  App.core.cacheTimerEls();
   App.state.timerState.mainCount = App.state.workout.filter(w => w.section === 'main').length;
-  App.state.timerState.totalRemaining = computeTotalRemaining();
+  App.state.timerState.totalRemaining = App.watch.computeTotalRemaining();
   // Reset toggle UI state
   App.state.timerEls.sound.classList.toggle('active', App.state.soundEnabled);
   App.state.timerEls.voice.classList.toggle('active', App.state.voiceEnabled);
-  updateTimerUI();
+  App.timerUi.updateTimerUI();
   const first = App.state.workout[0];
   if (App.state.config.type === 'yoga') {
-    yogaChime();
-    initYogaNarration(first);
-    if (first.transitionNarration) speakYoga(first.transitionNarration, poseSlug(first.exercise.name));
+    App.speech.yogaChime();
+    App.speech.initYogaNarration(first);
+    if (first.transitionNarration) App.speech.speakYoga(first.transitionNarration, App.speech.poseSlug(first.exercise.name));
   } else if (first.section === 'main' && first.single_sided) {
-    speak(first.exercise.name + '. ' + first.workSec + ' seconds. Start with right side.');
-    beepWork();
+    App.speech.speak(first.exercise.name + '. ' + first.workSec + ' seconds. Start with right side.');
+    App.audio.beepWork();
   } else {
     const firstDur = first.workSec > 0 ? '. ' + first.workSec + ' seconds' : '';
-    speak(first.exercise.name + firstDur);
-    beepWork();
+    App.speech.speak(first.exercise.name + firstDur);
+    App.audio.beepWork();
   }
   App.state.timerState.intervalId = setInterval(tick, 1000);
   requestWakeLock();
-  enterFullscreen();
-  maybeShowIosFsHint();
+  App.timerUi.enterFullscreen();
+  App.timerUi.maybeShowIosFsHint();
   // HealthKit: start workout session + Live Activity
-  hkStartWorkout(first.exercise.name, first.workSec, first.section, 0, App.state.timerState.mainCount);
+  App.health.hkStartWorkout(first.exercise.name, first.workSec, first.section, 0, App.state.timerState.mainCount);
   // Watch: notify workout started
-  watchSendCommand('workoutStart', { workoutType: App.state.config.type });
-  watchSendState();
+  App.watch.watchSendCommand('workoutStart', { workoutType: App.state.config.type });
+  App.watch.watchSendState();
   // Reset HR display — show waiting state if HealthKit connected
   App.state.currentHeartRate = 0;
-  resetHRZoneCoachState();
+  App.health.resetHRZoneCoachState();
   if (App.state.timerEls.hr && App.state.timerEls.hrVal) {
-    if (App.state.healthKitReady && isNative()) {
+    if (App.state.healthKitReady && App.native.isNative()) {
       App.state.timerEls.hr.style.display = '';
       App.state.timerEls.hrVal.textContent = '--';
       App.state.timerEls.hr.classList.add('waiting');
@@ -76,9 +77,9 @@ async function requestWakeLock() {
 function tick() {
   if (App.state.timerState.paused || !App.state.timerState.running) return;
   if (!App.state.timerState.paused) App.state.timerState.totalRemaining--;
-  watchSendState();
+  App.watch.watchSendState();
   // Relay Watch data to iPad every 3 seconds via iCloud KV
-  if (App.state.timerState.totalRemaining % 3 === 0) relayWatchState();
+  if (App.state.timerState.totalRemaining % 3 === 0) App.watch.relayWatchState();
   // Yoga timer path — no countdown beeps, uses narration instead
   if (App.state.config.type === 'yoga') {
     App.state.timerState.remaining--;
@@ -89,13 +90,13 @@ function tick() {
         App.state.timerState.remaining === Math.floor(w.workSec / 2) &&
         App.state.timerState.remaining > 0) {
       App.state.timerState.switchFiredForIdx = App.state.timerState.idx;
-      yogaChime();
-      speakYoga('Gently transition to the other side...');
-      if (isNative()) nativeHaptic('medium');
+      App.speech.yogaChime();
+      App.speech.speakYoga('Gently transition to the other side...');
+      if (App.native.isNative()) App.watch.nativeHaptic('medium');
     }
-    if (App.state.timerState.phase === 'work') scheduleYogaNarration();
+    if (App.state.timerState.phase === 'work') App.speech.scheduleYogaNarration();
     if (App.state.timerState.remaining <= 0) advancePhase();
-    updateTimerUI();
+    App.timerUi.updateTimerUI();
     return;
   }
   if (isStrengthWorkPhase()) {
@@ -115,21 +116,21 @@ function tick() {
       App.state.timerState.switchFiredForIdx = App.state.timerState.idx;
     }
     if (App.state.timerState.remaining <= 3 && App.state.timerState.remaining > 0) {
-      beepCountdown();
-      nativeHaptic('light');
-      speak(String(App.state.timerState.remaining));
+      App.audio.beepCountdown();
+      App.watch.nativeHaptic('light');
+      App.speech.speak(String(App.state.timerState.remaining));
     }
     if (App.state.timerState.remaining <= 0) advancePhase();
   }
-  updateTimerUI();
+  App.timerUi.updateTimerUI();
 }
 
 function fireSwitchSidesCue() {
   // Audio chime fires regardless of voice setting (PDR §6.9 Q6).
-  beep(880, 0.18, 0.32);
-  setTimeout(() => beep(660, 0.18, 0.32), 220);
-  nativeHaptic('heavy');
-  speak('Switch to left side');
+  App.audio.beep(880, 0.18, 0.32);
+  setTimeout(() => App.audio.beep(660, 0.18, 0.32), 220);
+  App.watch.nativeHaptic('heavy');
+  App.speech.speak('Switch to left side');
   const ov = document.getElementById('switch-overlay');
   if (ov) {
     const span = ov.querySelector('span');
@@ -150,7 +151,7 @@ function finishStrengthSet() {
     App.state.timerState.strengthSide = 1;
     App.state.timerState.elapsed = 0;
     fireSwitchSidesCue();
-    updateTimerUI();
+    App.timerUi.updateTimerUI();
     return;
   }
   if (entry) {
@@ -174,13 +175,13 @@ function finishStrengthSet() {
   // IMMEDIATELY advance to rest — timer starts counting down now
   App.state.timerState.strengthSide = 0;
   App.state.timerState.remaining = 0;
-  resetSetType();
+  App.strengthTools.resetSetType();
   advancePhase();
-  updateTimerUI();
+  App.timerUi.updateTimerUI();
 
   // Show combined weight/reps/RPE overlay DURING rest
   // Pre-fill from PR data or previous set
-  const prs = loadPRs();
+  const prs = App.strengthTools.loadPRs();
   const pr = prs[exerciseName];
   const prevWeight = entry ? (entry.actualWeightKg ?? (pr ? pr.bestWeight : null)) : null;
   showStrengthSetOverlay(prevWeight, defaultReps).then(result => {
@@ -197,7 +198,7 @@ function finishStrengthSet() {
     // PR check (skip warmup sets)
     const prBadge = document.getElementById('t-pr-badge');
     if (setType !== 'warmup' && weightKg && weightKg > 0) {
-      const isPR = checkAndUpdatePR(exerciseName, weightKg, reps);
+      const isPR = App.strengthTools.checkAndUpdatePR(exerciseName, weightKg, reps);
       if (isPR && prBadge) {
         prBadge.classList.add('visible');
         setTimeout(() => prBadge.classList.remove('visible'), 3000);
@@ -214,7 +215,7 @@ function showStrengthSetOverlay(prevWeight, defaultReps) {
     const wInput = document.getElementById('so-weight');
     const rInput = document.getElementById('so-reps');
     const unitLabel = document.getElementById('so-weight-unit');
-    if (wInput) wInput.value = prevWeight != null ? (App.state.userUnits === 'imperial' ? Math.round(kgToLb(prevWeight) * 10) / 10 : prevWeight) : '';
+    if (wInput) wInput.value = prevWeight != null ? (App.state.userUnits === 'imperial' ? Math.round(App.core.kgToLb(prevWeight) * 10) / 10 : prevWeight) : '';
     if (rInput) rInput.value = defaultReps;
     if (unitLabel) unitLabel.textContent = App.state.userUnits === 'imperial' ? 'lb' : 'kg';
     document.querySelectorAll('#so-rpe-row .set-rpe-pill').forEach(p => p.classList.remove('selected'));
@@ -229,7 +230,7 @@ function submitStrengthSet() {
   const rRaw = parseInt(document.getElementById('so-reps')?.value);
   const selectedRpe = document.querySelector('#so-rpe-row .set-rpe-pill.selected');
   const rpe = selectedRpe ? parseInt(selectedRpe.dataset.rpe) : null;
-  const weightKg = Number.isFinite(wRaw) && wRaw >= 0 ? (App.state.userUnits === 'imperial' ? lbToKg(wRaw) : wRaw) : null;
+  const weightKg = Number.isFinite(wRaw) && wRaw >= 0 ? (App.state.userUnits === 'imperial' ? App.core.lbToKg(wRaw) : wRaw) : null;
   const reps = Number.isFinite(rRaw) && rRaw > 0 ? rRaw : null;
   if (App.state.pendingStrengthSetResolve) {
     App.state.pendingStrengthSetResolve({ weight: weightKg, reps, rpe });
@@ -249,20 +250,20 @@ function advancePhase() {
     if (w.restSec > 0) {
       App.state.timerState.phase = 'rest';
       App.state.timerState.remaining = w.restSec;
-      beepRest();
+      App.audio.beepRest();
       // Post-warmup rest: special voice + maybe ramp-up prompt.
       const nextIdx = App.state.timerState.idx + 1;
       const nextEntry = App.state.workout[nextIdx];
-      if (w.section === 'warmup' && w.restLabel === POST_WARMUP_LABEL) {
-        speak('Warm-up done. Get ready.');
+      if (w.section === 'warmup' && w.restLabel === App.core.POST_WARMUP_LABEL) {
+        App.speech.speak('Warm-up done. Get ready.');
       } else if (nextEntry) {
         const sideHint = nextEntry.single_sided ? ' (single side)' : '';
         const restDur = w.restSec ? w.restSec + ' seconds. ' : '';
-        speak('Rest ' + restDur + 'Next up: ' + nextEntry.exercise.name + sideHint);
+        App.speech.speak('Rest ' + restDur + 'Next up: ' + nextEntry.exercise.name + sideHint);
       } else {
-        speak('Rest. Last exercise done.');
+        App.speech.speak('Rest. Last exercise done.');
       }
-      hkUpdateLiveActivity();
+      App.health.hkUpdateLiveActivity();
     } else {
       advanceExercise();
     }
@@ -273,54 +274,65 @@ function advancePhase() {
 
 function advanceYogaPhase() {
   const w = App.state.workout[App.state.timerState.idx];
-  stopYogaAudio();
+  App.speech.stopYogaAudio();
   if (App.state.timerState.phase === 'work' && w.restSec > 0) {
     App.state.timerState.phase = 'rest';
     App.state.timerState.remaining = w.restSec;
-    yogaChime();
+    App.speech.yogaChime();
     const next = App.state.workout[App.state.timerState.idx + 1];
-    if (next && next.transitionNarration) speakYoga(next.transitionNarration, poseSlug(next.exercise.name));
-    hkUpdateLiveActivity();
-    updateTimerUI();
+    if (next && next.transitionNarration) App.speech.speakYoga(next.transitionNarration, App.speech.poseSlug(next.exercise.name));
+    App.health.hkUpdateLiveActivity();
+    App.timerUi.updateTimerUI();
     return;
   }
   // Advance to next pose
   App.state.timerState.idx++;
-  if (App.state.timerState.idx >= App.state.workout.length) { showWorkoutFinished(); return; }
+  if (App.state.timerState.idx >= App.state.workout.length) { App.done.showWorkoutFinished(); return; }
   const next = App.state.workout[App.state.timerState.idx];
   App.state.timerState.phase = 'work';
   App.state.timerState.remaining = next.workSec;
   App.state.timerState.switchFiredForIdx = null;
-  App.state.timerState.totalRemaining = computeTotalRemaining();
-  yogaChime();
-  initYogaNarration(next);
+  App.state.timerState.totalRemaining = App.watch.computeTotalRemaining();
+  App.speech.yogaChime();
+  App.speech.initYogaNarration(next);
   if (next.single_sided) {
-    speakYoga(next.exercise.name + '. Beginning with the right side.', poseSlug(next.exercise.name));
+    App.speech.speakYoga(next.exercise.name + '. Beginning with the right side.', App.speech.poseSlug(next.exercise.name));
   } else if (next.transitionNarration && !w.restSec) {
-    speakYoga(next.transitionNarration, poseSlug(next.exercise.name));
+    App.speech.speakYoga(next.transitionNarration, App.speech.poseSlug(next.exercise.name));
   }
-  hkUpdateLiveActivity();
-  updateTimerUI();
+  App.health.hkUpdateLiveActivity();
+  App.timerUi.updateTimerUI();
 }
 
 function advanceExercise() {
   App.state.timerState.idx++;
-  if (App.state.timerState.idx >= App.state.workout.length) { showWorkoutFinished(); return; }
+  if (App.state.timerState.idx >= App.state.workout.length) { App.done.showWorkoutFinished(); return; }
   App.state.timerState.phase = 'work';
   const w = App.state.workout[App.state.timerState.idx];
   App.state.timerState.remaining = w.workSec;
   App.state.timerState.elapsed = 0;
   App.state.timerState.switchFiredForIdx = null;
   App.state.timerState.strengthSide = 0;
-  App.state.timerState.totalRemaining = computeTotalRemaining();
-  beepWork();
+  App.state.timerState.totalRemaining = App.watch.computeTotalRemaining();
+  App.audio.beepWork();
   // Announce exercise name + duration
   const durAnnounce = w.workSec > 0 ? '. ' + w.workSec + ' seconds' : '';
   if (w.section === 'main' && w.single_sided) {
-    speak(w.exercise.name + durAnnounce + '. Start with right side.');
+    App.speech.speak(w.exercise.name + durAnnounce + '. Start with right side.');
   } else {
-    speak(w.exercise.name + durAnnounce);
+    App.speech.speak(w.exercise.name + durAnnounce);
   }
-  hkUpdateLiveActivity();
+  App.health.hkUpdateLiveActivity();
 }
 
+
+App.timer = {
+  advancePhase,
+  finishStrengthSet,
+  isStrengthWorkPhase,
+  requestWakeLock,
+  selectStrengthSetRpe,
+  startWorkout,
+  submitStrengthSet
+};
+})();

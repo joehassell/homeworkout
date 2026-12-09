@@ -1,6 +1,7 @@
 // Info modal, screens/navigation and setup pills.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.setupUi at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // INFO MODAL
 // ═══════════════════════════════════════════════════
@@ -12,7 +13,7 @@ function showInfo(exerciseName) {
   if (App.state.timerState.running && !App.state.timerState.paused) {
     App.state.wasPausedBeforeInfo = false;
     App.state.timerState.paused = true;
-    updateTimerUI();
+    App.timerUi.updateTimerUI();
   } else {
     App.state.wasPausedBeforeInfo = true;
   }
@@ -24,9 +25,9 @@ function showInfo(exerciseName) {
   // Add 1RM calculator for strength-applicable exercises
   var ormHtml = '';
   if (ex.types && ex.types.indexOf('strength') >= 0) {
-    ormHtml = render1RMCalc();
+    ormHtml = App.strengthTools.render1RMCalc();
     // Show existing PR if any
-    var prs = loadPRs();
+    var prs = App.strengthTools.loadPRs();
     var pr = prs[ex.name];
     if (pr) {
       ormHtml = '<div style="margin-top:12px;padding:10px 12px;background:var(--surface2);border-radius:8px;font-size:0.85rem;">' +
@@ -37,7 +38,7 @@ function showInfo(exerciseName) {
       '</div>' + ormHtml;
     }
   }
-  document.getElementById('modal-body').innerHTML = '<img class="info-exercise-img" src="' + exerciseImageUrl(ex) + '" alt="">' + '<p>' + ex.info + '</p>' + ormHtml;
+  document.getElementById('modal-body').innerHTML = '<img class="info-exercise-img" src="' + App.preview.exerciseImageUrl(ex) + '" alt="">' + '<p>' + ex.info + '</p>' + ormHtml;
   document.getElementById('info-modal').classList.add('active');
 }
 
@@ -46,7 +47,7 @@ function closeInfo() {
   // Resume timer if we paused it
   if (App.state.timerState.running && !App.state.wasPausedBeforeInfo) {
     App.state.timerState.paused = false;
-    updateTimerUI();
+    App.timerUi.updateTimerUI();
   }
 }
 
@@ -68,7 +69,7 @@ function showScreen(id) {
   });
   // Music bubble: only visible on preview and timer screens
   const bubble = document.getElementById('music-bubble');
-  if (bubble && App.state.musicEnabled && isNative()) {
+  if (bubble && App.state.musicEnabled && App.native.isNative()) {
     const showMusic = (id === 'preview' || id === 'timer');
     bubble.classList.toggle('visible', showMusic);
     if (!showMusic) {
@@ -81,7 +82,7 @@ function showScreen(id) {
 
 function navTo(screen) {
   if (screen === 'history' && window.history_view) window.history_view.refresh();
-  if (screen === 'library') { renderLibrary(); renderExerciseLibraryInline(); }
+  if (screen === 'library') { App.library.renderLibrary(); renderExerciseLibraryInline(); }
   if (screen === 'setup') {
     var active = window.ProgramState && window.ProgramState.getActiveProgram();
     if (active && active.state && !active.state.paused) {
@@ -94,8 +95,8 @@ function navTo(screen) {
 }
 
 function resetFocus() {
-  App.state.focusState = { ...DEFAULT_FOCUS };
-  syncFocusUI();
+  App.state.focusState = { ...App.generatorUi.DEFAULT_FOCUS };
+  App.equipment.syncFocusUI();
 }
 
 function switchLibTab(tab) {
@@ -105,7 +106,7 @@ function switchLibTab(tab) {
   if (panel) panel.style.display = '';
   if (tab === 'programs' && window.ProgramUI) ProgramUI.renderProgramsList();
   if (tab === 'exercises') renderExerciseLibraryInline();
-  if (tab === 'equipment') renderEquipmentCatalog();
+  if (tab === 'equipment') App.equipment.renderEquipmentCatalog();
 }
 
 function renderExerciseLibraryInline() {
@@ -113,14 +114,14 @@ function renderExerciseLibraryInline() {
   document.querySelectorAll('.exlib-filter-pill').forEach(p => p.classList.remove('selected'));
   const searchEl = document.getElementById('exlib-search');
   if (searchEl) searchEl.value = '';
-  renderExerciseLibrary();
+  App.exerciseLibrary.renderExerciseLibrary();
 }
 function selectPill(el) {
   el.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('selected'));
   el.classList.add('selected');
   const group = el.parentElement.id;
   const val = el.dataset.value;
-  if (group === 'type-pills') { App.state.config.type = val; toggleYogaUI(val === 'yoga'); rebuildBuildEquipment(); }
+  if (group === 'type-pills') { App.state.config.type = val; toggleYogaUI(val === 'yoga'); App.equipment.rebuildBuildEquipment(); }
   if (group === 'duration-pills') {
     App.state.config.duration = parseInt(val);
     const wrap = document.getElementById('custom-dur-wrap');
@@ -171,7 +172,7 @@ function loadEquipmentSelection() {
 function saveEquipmentSelection() {
   try {
     localStorage.setItem('wk_equipment', JSON.stringify([...App.state.selectedEquipment]));
-    cloudPush('wk_equipment');
+    App.watch.cloudPush('wk_equipment');
   } catch (e) {}
 }
 
@@ -228,7 +229,7 @@ function toggleGoalPill(el) {
     setTimeout(() => el.classList.remove('goal-shake'), 400);
     return;
   }
-  saveAppSettings();
+  App.settings.saveAppSettings();
 }
 
 function syncGoalUI() {
@@ -242,7 +243,7 @@ function selectYogaExperience(el) {
   el.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('selected'));
   el.classList.add('selected');
   App.state.config.yogaExperience = el.dataset.value;
-  saveAppSettings();
+  App.settings.saveAppSettings();
 }
 function syncYogaExperienceUI() {
   const pills = document.getElementById('yoga-experience-pills');
@@ -262,7 +263,7 @@ function toggleYogaEquipPill(el) {
     App.state.yogaEquipment.add(val);
     el.classList.add('selected');
   }
-  saveAppSettings();
+  App.settings.saveAppSettings();
 }
 function syncYogaEquipmentUI() {
   try {
@@ -272,3 +273,27 @@ function syncYogaEquipmentUI() {
   } catch (e) {}
 }
 
+
+App.setupUi = {
+  applyEquipPreset,
+  closeInfo,
+  closeInfoIfBg,
+  loadEquipmentSelection,
+  navTo,
+  saveEquipmentSelection,
+  selectPill,
+  selectYogaExperience,
+  showInfo,
+  showScreen,
+  switchLibTab,
+  syncEquipmentPillUI,
+  syncGoalUI,
+  syncYogaEquipmentUI,
+  syncYogaExperienceUI,
+  toggleEquipTier,
+  toggleEquipmentPill,
+  toggleGoalPill,
+  toggleYogaEquipPill,
+  toggleYogaUI
+};
+})();

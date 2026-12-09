@@ -1,6 +1,7 @@
 // Apple Music / Podcasts now-playing bar.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.music at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ── Apple Music / Apple Podcasts bridge ─────────────────
 let musicAvailable = false;
 App.state.musicEnabled = true;
@@ -11,7 +12,7 @@ let cachedArtwork = null; // persisted album art base64
 let cachedArtworkTrack = ''; // track title the cached art belongs to
 
 async function initMusic() {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   try {
     const mp = window.Capacitor.Plugins.MusicPlugin;
     const result = await mp.isAvailable();
@@ -52,7 +53,7 @@ async function initMusic() {
 }
 
 async function detectMusicSource() {
-  if (!isNative()) return App.state.musicSource;
+  if (!App.native.isNative()) return App.state.musicSource;
   try {
     const mp = window.Capacitor.Plugins.MusicPlugin;
     if (!mp || typeof mp.getActiveSource !== 'function') return App.state.musicSource;
@@ -72,8 +73,8 @@ async function detectMusicSource() {
 }
 
 function watchSendMusicState(data) {
-  if (!isNative()) return;
-  watchSendCommand('musicUpdate', {
+  if (!App.native.isNative()) return;
+  App.watch.watchSendCommand('musicUpdate', {
     title: data.title || '',
     artist: data.artist || '',
     isPlaying: !!data.isPlaying,
@@ -186,7 +187,7 @@ function seekMusic(val) {
 
 
 function musicToggle() {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   const mp = window.Capacitor.Plugins.MusicPlugin;
   // External Podcasts app: we can't pause it from outside iOS — open the app.
   if (App.state.musicSource === 'podcasts' && musicExternalAudio) { musicOpenApp(); return; }
@@ -199,7 +200,7 @@ function musicToggle() {
 
 // Left button = Previous (music) or Skip-back-10s (podcasts)
 function musicLeft() {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   const mp = window.Capacitor.Plugins.MusicPlugin;
   if (App.state.musicSource === 'podcasts') {
     if (musicExternalAudio) { musicOpenApp(); return; }
@@ -212,7 +213,7 @@ function musicLeft() {
 
 // Right button = Next (music) or Skip-forward-10s (podcasts)
 function musicRight() {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   const mp = window.Capacitor.Plugins.MusicPlugin;
   if (App.state.musicSource === 'podcasts') {
     if (musicExternalAudio) { musicOpenApp(); return; }
@@ -224,12 +225,12 @@ function musicRight() {
 }
 
 function musicStartRadio() {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   window.Capacitor.Plugins.MusicPlugin.startRadio();
 }
 
 function musicOpenApp() {
-  if (!isNative()) return;
+  if (!App.native.isNative()) return;
   const mp = window.Capacitor.Plugins.MusicPlugin;
   if (App.state.musicSource === 'podcasts' && typeof mp.openPodcasts === 'function') {
     mp.openPodcasts();
@@ -302,7 +303,7 @@ function setVoiceEngine(engine) {
     Paywall.open('settings');
     return;
   }
-  if (engine === 'siri' && !isNative()) {
+  if (engine === 'siri' && !App.native.isNative()) {
     showToast('Premium voice is only available on iOS');
     return;
   }
@@ -311,10 +312,10 @@ function setVoiceEngine(engine) {
     p.classList.toggle('selected', p.dataset.value === engine);
   });
   App.state.customVoiceWarningShown = false;
-  saveAppSettings();
+  App.settings.saveAppSettings();
   // Speak a preview so user hears the difference
   var preview = engine === 'siri' ? 'Premium voice activated' : engine === 'custom' ? 'Custom voice activated' : 'Standard voice activated';
-  speak(preview);
+  App.speech.speak(preview);
 }
 
 function syncVoiceEngineUI() {
@@ -342,6 +343,23 @@ function toggleMusicSetting() {
     const mp = window.Capacitor.Plugins.MusicPlugin;
     mp.getNowPlaying().then(s => updateMusicBar(s));
   }
-  saveAppSettings();
+  App.settings.saveAppSettings();
 }
 
+
+App.music = {
+  applyMusicSourceUI,
+  initMusic,
+  musicLeft,
+  musicOpenApp,
+  musicRight,
+  musicStartRadio,
+  musicToggle,
+  seekMusic,
+  setVoiceEngine,
+  showToast,
+  syncVoiceEngineUI,
+  toggleMusicBubble,
+  toggleMusicSetting
+};
+})();

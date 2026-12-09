@@ -1,6 +1,7 @@
 // Program bridge, timing reconcile, preview, swap.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.preview at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ── Program workout bridge ─────────────────────────────
 // Program day the current workout came from ({week, day}), or null. Set when a
 // program workout starts; cleared when that day is completed (done.js).
@@ -40,7 +41,7 @@ function startProgramWorkout(resolved, programDay) {
   App.state.workout.forEach(function (w, i) { w._phaseLabel = 'SET ' + (w.setIdx + 1); });
 
   renderPreview();
-  showScreen('preview');
+  App.setupUi.showScreen('preview');
 }
 
 // Timing helpers over the current workout; the logic is in
@@ -175,7 +176,7 @@ function renderPreview() {
       header = '<div class="set-header">Warm-up <span class="set-rest">continuous · ' + Math.ceil(App.state.workout.filter(x => x.section==='warmup').reduce((s,x)=>s+x.workSec,0)/60) + ' min</span></div>';
     } else if (w.section === 'yoga' && w.phase && w.phase !== lastYogaPhase) {
       lastYogaPhase = w.phase;
-      const phaseLabel = YOGA_PHASE_LABELS[w.phase] || w.phase.toUpperCase();
+      const phaseLabel = App.core.YOGA_PHASE_LABELS[w.phase] || w.phase.toUpperCase();
       header = '<div class="set-header">' + phaseLabel + '</div>';
     } else if (w.section === 'main' && w.setIdx !== lastSetIdx) {
       lastSetIdx = w.setIdx;
@@ -306,7 +307,7 @@ function openSwapPicker(idx) {
   if (!entry) return;
   pendingSwapIdx = idx;
   const cat = entry.exercise.cat;
-  const baseFilter = e => e.cat === cat && exerciseAvailable(e) && e.name !== entry.exercise.name;
+  const baseFilter = e => e.cat === cat && App.equipment.exerciseAvailable(e) && e.name !== entry.exercise.name;
   const alts = entry.section === 'main'
     ? DB.filter(e => baseFilter(e) && e.types.includes(App.state.config.type))
     : DB.filter(baseFilter);
@@ -348,11 +349,29 @@ function chooseSwap(name) {
     const t = App.state.workout[i];
     if (!t) return;
     t.exercise = newEx;
-    if (t.section === 'warmup') { t.workSec = WARMUP_PER_MOVE; }
-    else if (t.section === 'cooldown') { t.workSec = COOLDOWN_PER_MOVE; }
+    if (t.section === 'warmup') { t.workSec = App.generatorUi.WARMUP_PER_MOVE; }
+    else if (t.section === 'cooldown') { t.workSec = App.generatorUi.COOLDOWN_PER_MOVE; }
   });
   applyInterSetRest();
   closeSwap();
   renderPreview();
 }
 
+
+App.preview = {
+  applyInterSetRest,
+  chooseSwap,
+  closeSwap,
+  closeSwapIfBg,
+  escapeHtml,
+  exerciseImageUrl,
+  infoBtn,
+  moveDown,
+  moveUp,
+  openSwapPicker,
+  removeExercise,
+  renderPreview,
+  startProgramWorkout,
+  workoutScheduledSec
+};
+})();
