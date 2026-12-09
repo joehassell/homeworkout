@@ -58,6 +58,24 @@ global.setInterval = () => 0;
 global.clearInterval = () => {};
 global.requestAnimationFrame = () => {};
 
+// ── Seeded random (tests only) ────────────────────────
+// seedRandom(n) swaps Math.random for a deterministic mulberry32 stream so
+// characterisation tests can pin generator output. restoreRandom() undoes it.
+const _nativeRandom = Math.random;
+function seedRandom(seed) {
+  let a = seed >>> 0;
+  Math.random = function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function restoreRandom() { Math.random = _nativeRandom; }
+global.seedRandom = seedRandom;
+global.restoreRandom = restoreRandom;
+
 // ── Load modules ──────────────────────────────────────
 const fs = require('fs');
 const vm = require('vm');
