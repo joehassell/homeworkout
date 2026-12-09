@@ -1,39 +1,45 @@
 #!/usr/bin/env bash
-# scripts/release.sh — automated App Store release pipeline for SimpleWorkoutGen
+# scripts/release.sh — build SimpleWorkoutGen and upload it to TestFlight
+#
+# `release` uploads a build to App Store Connect, where it appears in
+# TestFlight. It never submits anything for App Store review; do that by hand
+# in App Store Connect when a TestFlight build is ready.
 #
 # USAGE
 #   ./scripts/release.sh [command] [flags]
 #
 # COMMANDS
-#   release      (default) full pipeline: bump build, archive, upload, submit
-#   setup        first-time setup: install gems + configure App Store Connect API key
-#   preflight    run all checks without doing anything destructive
-#   bump         bump versions in pbxproj only (no build, no upload)
-#   metadata     sync description/screenshots to App Store Connect (no new build)
-#   dry-run      full pipeline minus actual archive/upload/submit
+#   release      (default) bump build number + commit, build web, cap sync,
+#                archive, export IPA, upload with altool, tag vX+N, push
+#   dry-run      preflight + version preview + web build and cap sync;
+#                changes no versions and makes no commits, tags or uploads
+#   bump         bump versions in project.pbxproj and commit (no build)
+#   metadata     push App Store listing text, screenshots and "What's New"
+#                from docs/APP_STORE_LISTING.md via fastlane deliver
+#   setup        first-time setup: install gems + store the App Store Connect API key
+#   preflight    run all checks without changing anything
 #   help         show this help
 #
 # FLAGS
 #   --version=X.Y.Z      set marketing version explicitly
 #   --minor              bump marketing minor version (1.0.0 -> 1.1.0)
 #   --major              bump marketing major version (1.0.0 -> 2.0.0)
-#   --whats-new "..."    override "What's New" release notes
 #   --allow-dirty        skip the clean-working-tree check
-#   --skip-build         reuse the existing IPA in build/ instead of rebuilding
-#   --skip-upload        archive only, do not upload to App Store Connect
-#   --skip-submit        upload but do not submit for review
-#   --auto-release       auto-release after Apple approves (default: manual release)
-#   --no-tag             do not create or push a git tag on success
+#   --skip-build         skip web build, archive and export; upload the IPA
+#                        already in build/export/
+#   --skip-upload        archive and export only, do not upload
+#   --no-tag             do not create or push a git tag
+#   --whats-new "..."    (metadata only) override the "What's New" text
 #
 # EXAMPLES
 #   ./scripts/release.sh setup                        # one-time
-#   ./scripts/release.sh release                      # bump build, ship
-#   ./scripts/release.sh release --minor              # 1.0.0 -> 1.1.0, ship
-#   ./scripts/release.sh release --version=2.0.0      # set explicitly, ship
-#   ./scripts/release.sh metadata                     # description-only update
-#   ./scripts/release.sh dry-run                      # rehearse with no upload
+#   ./scripts/release.sh dry-run                      # rehearse, changes nothing
+#   ./scripts/release.sh release                      # next build to TestFlight
+#   ./scripts/release.sh release --minor              # 1.0.0 -> 1.1.0 to TestFlight
+#   ./scripts/release.sh metadata                     # listing text only
 
 set -euo pipefail
+# shellcheck disable=SC2154  # rc is assigned inside the trap string
 trap 'rc=$?; if [[ $rc -ne 0 ]]; then err "Script failed at line $LINENO (exit $rc)"; fi' EXIT
 
 # ============================================================================
@@ -68,10 +74,7 @@ FLAG_WHATS_NEW=""
 FLAG_ALLOW_DIRTY=0
 FLAG_SKIP_BUILD=0
 FLAG_SKIP_UPLOAD=0
-FLAG_SKIP_SUBMIT=0
-FLAG_AUTO_RELEASE=0
 FLAG_NO_TAG=0
-FLAG_DRY_RUN=0
 
 # ============================================================================
 # Output helpers
@@ -83,6 +86,13 @@ warn() { printf '%s[warn]%s %s\n' "$YELLOW" "$RESET" "$*"; }
 err()  { printf '%s[err ]%s %s\n' "$RED"   "$RESET" "$*" >&2; }
 die()  { err "$*"; exit 1; }
 step() { printf '\n%s%s━━ %s ━━%s\n' "$BOLD" "$BLUE" "$*" "$RESET"; }
+
+# shellcheck source=lib/release-preflight.sh
+source "$REPO_ROOT/scripts/lib/release-preflight.sh"
+# shellcheck source=lib/release-setup.sh
+source "$REPO_ROOT/scripts/lib/release-setup.sh"
+# shellcheck source=lib/release-metadata.sh
+source "$REPO_ROOT/scripts/lib/release-metadata.sh"
 
 # ============================================================================
 # Argument parsing
@@ -106,10 +116,9 @@ parse_args() {
         ;;
       dry-run)
         if [[ $seen_cmd -eq 0 ]]; then
-          COMMAND="release"
+          COMMAND="dry-run"
           seen_cmd=1
         fi
-        FLAG_DRY_RUN=1
         ;;
       --version=*)    FLAG_VERSION="${1#--version=}" ;;
       --minor)        FLAG_BUMP="minor" ;;
@@ -119,203 +128,15 @@ parse_args() {
       --allow-dirty)  FLAG_ALLOW_DIRTY=1 ;;
       --skip-build)   FLAG_SKIP_BUILD=1 ;;
       --skip-upload)  FLAG_SKIP_UPLOAD=1 ;;
-      --skip-submit)  FLAG_SKIP_SUBMIT=1 ;;
-      --auto-release) FLAG_AUTO_RELEASE=1 ;;
+      --skip-submit|--auto-release)
+        die "$1 was removed: release.sh only uploads to TestFlight and never submits for review" ;;
       --no-tag)       FLAG_NO_TAG=1 ;;
-      --dry-run)      FLAG_DRY_RUN=1 ;;
+      --dry-run)      COMMAND="dry-run" ;;
       -h|--help)      usage ;;
       *)              die "Unknown argument: $1 (try: ./scripts/release.sh help)" ;;
     esac
     shift
   done
-}
-
-# ============================================================================
-# Preflight
-# ============================================================================
-
-preflight() {
-  step "Preflight checks"
-
-  cd "$REPO_ROOT"
-
-  # 1. Required tools
-  for cmd in git xcodebuild xcrun npm bundle ruby awk sed; do
-    command -v "$cmd" >/dev/null 2>&1 || die "Required tool not found: $cmd"
-  done
-  ok "Required tools present"
-
-  # 2. On main? warn (not fatal — release branches may differ)
-  local current_branch
-  current_branch=$(git rev-parse --abbrev-ref HEAD)
-  if [[ "$current_branch" == "main" ]]; then
-    ok "On main branch"
-  else
-    warn "Not on main (branch: $current_branch)"
-  fi
-
-  # 3. Working tree clean
-  if git diff-index --quiet HEAD -- 2>/dev/null; then
-    ok "Working tree clean"
-  else
-    if [[ $FLAG_ALLOW_DIRTY -eq 1 ]]; then
-      warn "Working tree dirty (--allow-dirty set)"
-    else
-      git status --short >&2
-      die "Working tree dirty. Commit/stash first or pass --allow-dirty"
-    fi
-  fi
-
-  # 4. Up to date with origin
-  if git rev-parse --verify '@{u}' >/dev/null 2>&1; then
-    git fetch --quiet origin || warn "git fetch failed (offline?)"
-    local local_sha upstream_sha
-    local_sha=$(git rev-parse HEAD)
-    upstream_sha=$(git rev-parse '@{u}')
-    if [[ "$local_sha" == "$upstream_sha" ]]; then
-      ok "Up to date with upstream"
-    else
-      warn "HEAD differs from upstream — you may be ahead/behind"
-    fi
-  else
-    warn "No upstream branch configured"
-  fi
-
-  # 5. Xcode + signing
-  local xcode_ver
-  xcode_ver=$(xcodebuild -version 2>/dev/null | head -1 || true)
-  ok "$xcode_ver"
-
-  if security find-identity -v -p codesigning 2>/dev/null | grep -q "Apple Distribution"; then
-    ok "Apple Distribution code signing identity present"
-  else
-    die "No 'Apple Distribution' code signing identity in keychain. Open Xcode and let it download/install via Manage Certificates."
-  fi
-
-  # 6. App Store Connect API key
-  if [[ -f "$ASC_CONFIG_FILE" ]]; then
-    if python3 -c "import json,sys; json.load(open('$ASC_CONFIG_FILE'))" >/dev/null 2>&1; then
-      local key_path
-      key_path=$(python3 -c "import json,os; print(os.path.expanduser(json.load(open('$ASC_CONFIG_FILE'))['key_filepath']))")
-      [[ -f "$key_path" ]] || die "API key file referenced by config does not exist: $key_path"
-      ok "App Store Connect API key configured"
-    else
-      die "ASC config is not valid JSON: $ASC_CONFIG_FILE"
-    fi
-  else
-    die "App Store Connect API key not configured. Run: ./scripts/release.sh setup"
-  fi
-
-  # 7. Bundler / Fastlane
-  if [[ ! -f "$REPO_ROOT/Gemfile.lock" ]]; then
-    warn "Gemfile.lock missing — running bundle install"
-    bundle install
-  elif ! bundle check >/dev/null 2>&1; then
-    warn "Gem dependencies stale — running bundle install"
-    bundle install
-  fi
-  ok "Fastlane available via bundler"
-
-  # 8. App Store listing source
-  [[ -f "$LISTING_MD" ]] || die "Missing App Store listing source: $LISTING_MD"
-  ok "App Store listing source: $LISTING_MD"
-
-  # 9. node_modules ready
-  if [[ ! -d "$REPO_ROOT/node_modules" ]]; then
-    warn "node_modules missing — running npm install"
-    npm install --silent
-  fi
-  ok "Node dependencies installed"
-}
-
-# ============================================================================
-# Setup (first-time)
-# ============================================================================
-
-cmd_setup() {
-  step "First-time setup"
-  cd "$REPO_ROOT"
-
-  if [[ ! -f Gemfile ]]; then
-    die "Gemfile missing at repo root — was this script copied without supporting files?"
-  fi
-
-  info "Installing fastlane and xcodeproj gems via bundler..."
-  bundle install
-  ok "Gems installed"
-
-  mkdir -p "$ASC_CONFIG_DIR"
-  chmod 700 "$ASC_CONFIG_DIR"
-
-  if [[ -f "$ASC_CONFIG_FILE" ]]; then
-    warn "Existing ASC config at $ASC_CONFIG_FILE"
-    read -r -p "Overwrite? [y/N] " yn
-    if ! [[ "$yn" =~ ^[Yy]$ ]]; then
-      info "Keeping existing config"
-      return 0
-    fi
-  fi
-
-  cat <<EOF
-
-To authenticate without your Apple ID + 2FA, you need an App Store Connect API key.
-
-  1. Open ${BOLD}https://appstoreconnect.apple.com/access/integrations/api${RESET}
-  2. Click "+" to generate a key (or "Generate API Key" the first time).
-  3. Name it (e.g. "homeworkout-release"); access role: ${BOLD}App Manager${RESET}.
-  4. Click Generate, then ${BOLD}download the .p8 file${RESET}.
-     Apple shows it once — if you lose it, you must regenerate.
-  5. Note the Key ID (10 chars next to the key) and the Issuer ID (UUID at
-     the top of the API Keys page).
-
-EOF
-
-  local p8_path key_id issuer_id
-  read -r -p "Path to the downloaded .p8 file: " p8_path
-  p8_path="${p8_path/#\~/$HOME}"
-  [[ -f "$p8_path" ]] || die "File not found: $p8_path"
-
-  read -r -p "Key ID (10 uppercase alphanumeric chars): " key_id
-  if ! [[ "$key_id" =~ ^[A-Z0-9]{10}$ ]]; then
-    die "Key ID must be 10 uppercase alphanumeric characters"
-  fi
-
-  read -r -p "Issuer ID (UUID): " issuer_id
-  if ! [[ "$issuer_id" =~ ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ ]]; then
-    die "Issuer ID must be a UUID (lowercase hex with dashes)"
-  fi
-
-  local stored_key="$ASC_CONFIG_DIR/AuthKey_${key_id}.p8"
-  cp "$p8_path" "$stored_key"
-  chmod 600 "$stored_key"
-
-  cat > "$ASC_CONFIG_FILE" <<JSON
-{
-  "key_id": "$key_id",
-  "issuer_id": "$issuer_id",
-  "key_filepath": "$stored_key"
-}
-JSON
-  chmod 600 "$ASC_CONFIG_FILE"
-  ok "Config saved to $ASC_CONFIG_FILE"
-
-  info "Verifying the API key..."
-  if bundle exec fastlane test_auth >/dev/null 2>&1; then
-    ok "API key authenticated successfully"
-  else
-    warn "API key test failed — re-run \`bundle exec fastlane test_auth\` for details"
-  fi
-
-  cat <<EOF
-
-${GREEN}${BOLD}Setup complete.${RESET}
-
-Next steps:
-  ${BOLD}./scripts/release.sh preflight${RESET}   verify everything
-  ${BOLD}./scripts/release.sh dry-run${RESET}     full pipeline rehearsal (no upload)
-  ${BOLD}./scripts/release.sh release${RESET}     ship a new build to review
-
-EOF
 }
 
 # ============================================================================
@@ -376,165 +197,6 @@ build_web() {
 }
 
 # ============================================================================
-# App Store metadata sync (markdown -> fastlane/metadata)
-# ============================================================================
-
-# Extract a `## Heading` section from APP_STORE_LISTING.md, trimming
-# leading/trailing blank lines.
-md_section() {
-  local heading="$1"
-  awk -v target="$heading" '
-    BEGIN { active = 0 }
-    /^## / {
-      if (active) { exit }
-      h = $0; sub(/^## /, "", h); sub(/[[:space:]]+$/, "", h)
-      if (tolower(h) == tolower(target)) { active = 1; next }
-    }
-    active { print }
-  ' "$LISTING_MD" \
-    | awk 'BEGIN{started=0} { if (!started && $0 ~ /^[[:space:]]*$/) next; started=1; lines[NR]=$0 } END { for(i=1;i<=NR;i++) if(lines[i]!="") last=i; for(i=1;i<=last;i++) if(lines[i]!="" || (i>1 && lines[i-1]!="")) print lines[i] }'
-}
-
-# Pull a single value from the `## URLs` table, given a label like "Support URL"
-md_url() {
-  local label="$1"
-  awk -v label="$label" '
-    /^## URLs/    { in_section = 1; next }
-    /^## /        { in_section = 0 }
-    in_section && index($0, label) {
-      n = split($0, parts, "|")
-      if (n >= 4) {
-        url = parts[3]
-        gsub(/^[[:space:]]+|[[:space:]]+$/, "", url)
-        print url
-        exit
-      }
-    }
-  ' "$LISTING_MD"
-}
-
-sync_metadata() {
-  step "Sync App Store metadata from $(basename "$LISTING_MD")"
-
-  rm -rf "$METADATA_DIR" "$SCREENSHOT_DIR"
-  mkdir -p "$METADATA_DIR" "$REVIEW_DIR" "$SCREENSHOT_DIR"
-
-  md_section "App Name"         > "$METADATA_DIR/name.txt"
-  md_section "Subtitle"         > "$METADATA_DIR/subtitle.txt"
-  md_section "Promotional Text" > "$METADATA_DIR/promotional_text.txt"
-  md_section "Description"      > "$METADATA_DIR/description.txt"
-  md_section "Keywords"         > "$METADATA_DIR/keywords.txt"
-
-  md_url "Support URL"        > "$METADATA_DIR/support_url.txt"
-  md_url "Privacy Policy URL" > "$METADATA_DIR/privacy_url.txt"
-  : > "$METADATA_DIR/marketing_url.txt"
-
-  printf 'Copyright © %s Joe Hassell. All rights reserved.\n' "$(date +%Y)" \
-    > "$METADATA_DIR/copyright.txt"
-
-  # Categories: deliver expects keys in App Store Connect's enum format
-  printf 'HEALTH_AND_FITNESS\n' > "$METADATA_DIR/primary_category.txt"
-  : > "$METADATA_DIR/secondary_category.txt"
-  : > "$METADATA_DIR/primary_first_sub_category.txt"
-  : > "$METADATA_DIR/primary_second_sub_category.txt"
-  : > "$METADATA_DIR/secondary_first_sub_category.txt"
-  : > "$METADATA_DIR/secondary_second_sub_category.txt"
-
-  # Review information — values that don't change between releases
-  cat > "$REVIEW_DIR/notes.txt" <<'EOF'
-SimpleWorkoutGen stores all data locally and requires no account or login.
-The reviewer can use the app immediately:
-
-1. Tap any workout type, duration, intensity, and equipment.
-2. Tap "Generate Workout" then "Start" to run the guided timer.
-3. (Optional) Settings → enable Apple Health to test HealthKit; the app saves
-   completed workouts and reads body weight + heart rate. Permission prompts
-   appear on first use.
-4. Apple Watch: paired watch shows live exercise/timer/heart rate while a
-   workout runs on iPhone.
-
-No login, no demo account, no in-app purchases.
-EOF
-
-  printf 'Joe\n'              > "$REVIEW_DIR/first_name.txt"
-  printf 'Hassell\n'          > "$REVIEW_DIR/last_name.txt"
-  printf 'joehassell@icloud.com\n' > "$REVIEW_DIR/email_address.txt"
-  : > "$REVIEW_DIR/phone_number.txt"   # optional; deliver fills with ASC value
-  : > "$REVIEW_DIR/demo_user.txt"
-  : > "$REVIEW_DIR/demo_password.txt"
-
-  ok "Metadata written to fastlane/metadata/en-US/"
-
-  # Screenshots — copy from the canonical directory; deliver determines device
-  # family from image dimensions, so filename only needs to be unique.
-  if [[ -d "$SCREENSHOT_SRC" ]]; then
-    local count=0
-    shopt -s nullglob
-    for f in "$SCREENSHOT_SRC"/*.png; do
-      cp "$f" "$SCREENSHOT_DIR/$(basename "$f")"
-      count=$((count + 1))
-    done
-    shopt -u nullglob
-    if [[ $count -eq 0 ]]; then
-      warn "No PNGs found in $SCREENSHOT_SRC"
-    else
-      ok "Copied $count screenshot(s) to fastlane/screenshots/en-US/"
-    fi
-  else
-    warn "Screenshots directory missing: $SCREENSHOT_SRC"
-  fi
-}
-
-# ============================================================================
-# Release notes ("What's New")
-# ============================================================================
-
-generate_whats_new() {
-  step "Generate \"What's New\" release notes"
-
-  local notes_file="$METADATA_DIR/release_notes.txt"
-  mkdir -p "$METADATA_DIR"
-
-  if [[ -n "$FLAG_WHATS_NEW" ]]; then
-    printf '%s\n' "$FLAG_WHATS_NEW" > "$notes_file"
-    ok "Release notes from --whats-new flag"
-    sed 's/^/    /' "$notes_file"
-    return
-  fi
-
-  cd "$REPO_ROOT"
-
-  local last_tag
-  last_tag=$(git tag -l 'v*' --sort=-v:refname | head -1 || true)
-
-  local raw
-  if [[ -z "$last_tag" ]]; then
-    info "No previous v* tag — using last 15 commits"
-    raw=$(git log --pretty=format:'%s' -15 HEAD)
-  else
-    info "Diffing against last tag: $last_tag"
-    raw=$(git log --pretty=format:'%s' "$last_tag..HEAD")
-  fi
-
-  local notes
-  notes=$(printf '%s\n' "$raw" \
-    | grep -Ev '^(Merge|Revert|chore|ci|test|style|build|release)(\(|:)' \
-    | grep -Ev '^docs(\(|:)' \
-    | sed -E 's/^(feat|fix|perf|improve|refactor)(\([^)]*\))?:[[:space:]]*//' \
-    | awk 'NF { sub(/\.$/, ""); printf("• %s\n", $0) }' \
-    | head -10 || true)
-
-  if [[ -z "$notes" ]]; then
-    warn "No notable commits since last release — using a generic note"
-    notes="• Bug fixes and improvements"
-  fi
-
-  printf '%s\n' "$notes" > "$notes_file"
-  ok "Release notes:"
-  sed 's/^/    /' "$notes_file"
-}
-
-# ============================================================================
 # Git tagging
 # ============================================================================
 
@@ -554,12 +216,6 @@ tag_release() {
     return
   fi
 
-  if ! git diff-index --quiet HEAD -- "$PBXPROJ" 2>/dev/null; then
-    git add "$PBXPROJ"
-    git commit -m "release: $tag"
-    ok "Committed version bump"
-  fi
-
   git tag -a "$tag" -m "Release $marketing build $build"
   ok "Tagged $tag"
 
@@ -576,15 +232,11 @@ tag_release() {
 # Sub-commands
 # ============================================================================
 
-cmd_release() {
-  preflight
-
-  step "Determine new versions"
-  local cur_marketing cur_build new_marketing new_build
+# Prints "<marketing> <build>" for the next release without changing anything.
+next_versions() {
+  local cur_marketing cur_build new_marketing
   cur_marketing=$(read_marketing_version)
   cur_build=$(read_build_number)
-  info "Current pbxproj: $cur_marketing (build $cur_build)"
-
   if [[ -n "$FLAG_VERSION" ]]; then
     new_marketing="$FLAG_VERSION"
   elif [[ -n "$FLAG_BUMP" ]]; then
@@ -592,60 +244,40 @@ cmd_release() {
   else
     new_marketing="$cur_marketing"
   fi
-  new_build=$((cur_build + 1))
-  ok "Releasing: $new_marketing (build $new_build)"
+  printf '%s %s\n' "$new_marketing" "$((cur_build + 1))"
+}
 
-  apply_versions "$new_marketing" "$new_build"
-
-  # Commit the version bump so the tree stays clean for the rest of the pipeline
+# Bumps project.pbxproj and commits it, so the tree stays clean.
+bump_and_commit() {
+  local marketing="$1" build="$2"
+  apply_versions "$marketing" "$build"
   git add "$PBXPROJ"
-  git commit -m "chore: bump to $new_marketing (build $new_build) [release]" --quiet
+  git commit -m "chore: bump to $marketing (build $build) [release]" --quiet
+  ok "Committed version bump"
+}
 
-  if [[ $FLAG_SKIP_BUILD -eq 0 ]]; then
-    build_web
-  else
-    info "Skipping web build + cap sync (--skip-build)"
-  fi
+archive_and_export() {
+  step "Archive and export IPA"
+  local archive_path="$BUILD_DIR/App.xcarchive"
+  local export_path="$BUILD_DIR/export"
 
-  sync_metadata
-  generate_whats_new
+  rm -rf "$archive_path" "$export_path"
+  mkdir -p "$BUILD_DIR"
 
-  if [[ $FLAG_DRY_RUN -eq 1 ]]; then
-    step "Dry run complete"
-    cat <<EOF
+  # xcodebuild directly, not fastlane gym (gym's export options don't work
+  # with Xcode 26).
+  info "Archiving..."
+  xcodebuild -project "$XCODE_PROJ" \
+    -scheme App -configuration Release \
+    -archivePath "$archive_path" \
+    -allowProvisioningUpdates \
+    archive 2>&1 | tail -3
 
-${YELLOW}DRY RUN${RESET} — nothing was uploaded.
-
-Next, to ship for real:
-  ./scripts/release.sh release --skip-build $([[ -n "$FLAG_VERSION" ]] && echo "--version=$new_marketing")
-
-EOF
-    return 0
-  fi
-
-  # Archive + export IPA via xcodebuild directly (bypasses Fastlane gym
-  # which is incompatible with Xcode 26's export options format)
-  if [[ $FLAG_SKIP_BUILD -eq 0 ]]; then
-    step "Archive and export IPA"
-    local archive_path="$BUILD_DIR/App.xcarchive"
-    local export_path="$BUILD_DIR/export"
-    local export_plist="$REPO_ROOT/fastlane/ExportOptions.plist"
-
-    rm -rf "$archive_path" "$export_path"
-    mkdir -p "$BUILD_DIR"
-
-    info "Archiving..."
-    xcodebuild -project "$XCODE_PROJ" \
-      -scheme App -configuration Release \
-      -archivePath "$archive_path" \
-      -allowProvisioningUpdates \
-      archive 2>&1 | tail -3
-
-    # Export locally (destination=export), then upload via altool with API key.
-    # This avoids Xcode account session timeouts that break destination=upload.
-    local export_local_plist
-    export_local_plist=$(mktemp).plist
-    cat > "$export_local_plist" <<PLIST
+  # Export locally (destination=export), then upload with altool and the API
+  # key. destination=upload breaks when the Xcode account session times out.
+  local export_plist
+  export_plist=$(mktemp).plist
+  cat > "$export_plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -666,66 +298,102 @@ EOF
 </plist>
 PLIST
 
-    info "Exporting IPA..."
-    xcodebuild -exportArchive \
-      -archivePath "$archive_path" \
-      -exportPath "$export_path" \
-      -exportOptionsPlist "$export_local_plist" \
-      -allowProvisioningUpdates 2>&1 | tail -3
-    rm -f "$export_local_plist"
+  info "Exporting IPA..."
+  xcodebuild -exportArchive \
+    -archivePath "$archive_path" \
+    -exportPath "$export_path" \
+    -exportOptionsPlist "$export_plist" \
+    -allowProvisioningUpdates 2>&1 | tail -3
+  rm -f "$export_plist"
+}
 
-    local exported_ipa
-    exported_ipa=$(find "$export_path" -name "*.ipa" -print -quit 2>/dev/null || true)
-    if [[ -z "$exported_ipa" ]]; then
-      die "No IPA found in $export_path — export failed"
-    fi
-    ok "IPA exported: $exported_ipa"
+find_ipa() {
+  local ipa
+  ipa=$(find "$BUILD_DIR/export" -name "*.ipa" -print -quit 2>/dev/null || true)
+  [[ -n "$ipa" ]] || die "No IPA found in $BUILD_DIR/export"
+  printf '%s\n' "$ipa"
+}
 
-    if [[ $FLAG_SKIP_UPLOAD -eq 0 ]]; then
-      info "Uploading to App Store Connect via altool..."
-      local asc_key_id asc_issuer
-      asc_key_id=$(python3 -c "import json; print(json.load(open('$ASC_CONFIG_FILE'))['key_id'])")
-      asc_issuer=$(python3 -c "import json; print(json.load(open('$ASC_CONFIG_FILE'))['issuer_id'])")
-      xcrun altool --upload-app \
-        --file "$exported_ipa" \
-        --type ios \
-        --apiKey "$asc_key_id" \
-        --apiIssuer "$asc_issuer" 2>&1 | tail -5
-      ok "Upload complete"
-    fi
+upload_to_testflight() {
+  local ipa="$1"
+  step "Upload to TestFlight"
+  local asc_key_id asc_issuer
+  asc_key_id=$(python3 -c "import json; print(json.load(open('$ASC_CONFIG_FILE'))['key_id'])")
+  asc_issuer=$(python3 -c "import json; print(json.load(open('$ASC_CONFIG_FILE'))['issuer_id'])")
+  info "Uploading $(basename "$ipa") with altool..."
+  xcrun altool --upload-app \
+    --file "$ipa" \
+    --type ios \
+    --apiKey "$asc_key_id" \
+    --apiIssuer "$asc_issuer" 2>&1 | tail -5
+  ok "Upload complete"
+}
+
+cmd_dry_run() {
+  preflight
+  step "Dry run"
+  local new_marketing new_build
+  read -r new_marketing new_build < <(next_versions)
+  info "A release now would be $new_marketing (build $new_build), tagged v${new_marketing}+${new_build}"
+  build_web
+
+  local changed
+  changed=$(git status --porcelain --untracked-files=no)
+  if [[ -n "$changed" ]]; then
+    warn "Web build / cap sync changed tracked files; a release would leave these uncommitted:"
+    printf '%s\n' "$changed" >&2
+  else
+    ok "Web build and cap sync left the tree clean"
+  fi
+
+  printf '\n%sDRY RUN%s: no versions changed, nothing committed, tagged or uploaded.\n\n' "$YELLOW" "$RESET"
+  printf 'To upload for real:\n  ./scripts/release.sh release%s\n\n' "$([[ -n "$FLAG_VERSION" ]] && echo " --version=$new_marketing")"
+}
+
+cmd_release() {
+  preflight
+
+  step "Determine new versions"
+  local new_marketing new_build
+  read -r new_marketing new_build < <(next_versions)
+  info "Current: $(read_marketing_version) (build $(read_build_number))"
+  ok "Releasing: $new_marketing (build $new_build)"
+  bump_and_commit "$new_marketing" "$new_build"
+
+  if [[ $FLAG_SKIP_BUILD -eq 0 ]]; then
+    build_web
+    archive_and_export
+  else
+    info "Skipping web build, archive and export (--skip-build); using the existing IPA"
+  fi
+
+  local ipa
+  ipa=$(find_ipa)
+  ok "IPA: $ipa"
+
+  if [[ $FLAG_SKIP_UPLOAD -eq 0 ]]; then
+    upload_to_testflight "$ipa"
+  else
+    info "Skipping upload (--skip-upload)"
   fi
 
   tag_release "$new_marketing" "$new_build"
 
   step "Done"
-  local release_msg
-  if [[ $FLAG_SKIP_SUBMIT -eq 1 ]]; then
-    release_msg="Build uploaded but NOT submitted for review (--skip-submit)."
-  elif [[ $FLAG_AUTO_RELEASE -eq 1 ]]; then
-    release_msg="Submitted for review. Build will release automatically once approved."
+  if [[ $FLAG_SKIP_UPLOAD -eq 0 ]]; then
+    printf '\n%s%s%s (build %s) uploaded to TestFlight%s\n\n' "$GREEN" "$BOLD" "$new_marketing" "$new_build" "$RESET"
+    printf 'Apple processes the build before it shows in TestFlight (usually 5-30 min).\n'
+    printf 'Nothing was submitted for App Store review.\n\n'
+    printf '  TestFlight: https://appstoreconnect.apple.com/apps\n\n'
   else
-    release_msg="Submitted for review. Press 'Release This Version' in App Store Connect once approved."
+    printf '\n%s%s%s (build %s) archived and exported; not uploaded.%s\n\n' "$GREEN" "$BOLD" "$new_marketing" "$new_build" "$RESET"
   fi
-  cat <<EOF
-
-${GREEN}${BOLD}🚀 $new_marketing (build $new_build) shipped${RESET}
-
-$release_msg
-
-  Watch progress: https://appstoreconnect.apple.com/apps
-
-EOF
 }
 
 cmd_metadata_only() {
   preflight
   sync_metadata
   generate_whats_new
-
-  if [[ $FLAG_DRY_RUN -eq 1 ]]; then
-    info "Dry run — skipping upload"
-    return 0
-  fi
 
   step "Push metadata to App Store Connect"
   cd "$REPO_ROOT"
@@ -738,17 +406,8 @@ cmd_bump() {
   local cur_marketing cur_build new_marketing new_build
   cur_marketing=$(read_marketing_version)
   cur_build=$(read_build_number)
-
-  if [[ -n "$FLAG_VERSION" ]]; then
-    new_marketing="$FLAG_VERSION"
-  elif [[ -n "$FLAG_BUMP" ]]; then
-    new_marketing=$(bump_marketing "$cur_marketing" "$FLAG_BUMP")
-  else
-    new_marketing="$cur_marketing"
-  fi
-  new_build=$((cur_build + 1))
-
-  apply_versions "$new_marketing" "$new_build"
+  read -r new_marketing new_build < <(next_versions)
+  bump_and_commit "$new_marketing" "$new_build"
   ok "$cur_marketing (build $cur_build) → $new_marketing (build $new_build)"
 }
 
@@ -764,6 +423,7 @@ main() {
     bump)      cmd_bump ;;
     metadata)  cmd_metadata_only ;;
     release)   cmd_release ;;
+    dry-run)   cmd_dry_run ;;
     *)         die "Unknown command: $COMMAND" ;;
   esac
 }
