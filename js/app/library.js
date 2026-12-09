@@ -1,53 +1,54 @@
 // Saved workouts, template picker, add exercise.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.library at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // SAVED WORKOUTS (Library)
 // ═══════════════════════════════════════════════════
 
 function saveWorkoutToLibrary() {
-  if (!workout.length) return;
+  if (!App.state.workout.length) return;
   const entry = {
     id: crypto.randomUUID(),
-    name: config.type.charAt(0).toUpperCase() + config.type.slice(1) + ' ' + config.duration + 'min',
+    name: App.state.config.type.charAt(0).toUpperCase() + App.state.config.type.slice(1) + ' ' + App.state.config.duration + 'min',
     rating: 3,
     created: new Date().toISOString(),
-    config: { ...config },
-    workout: workout.map(w => ({ exercise: { name: w.exercise.name, cat: w.exercise.cat }, workSec: w.workSec, restSec: w.restSec, section: w.section })),
+    config: { ...App.state.config },
+    workout: App.state.workout.map(w => ({ exercise: { name: w.exercise.name, cat: w.exercise.cat }, workSec: w.workSec, restSec: w.restSec, section: w.section })),
   };
-  savedWorkouts.unshift(entry);
-  if (savedWorkouts.length > 50) savedWorkouts = savedWorkouts.slice(0, 50);
+  App.state.savedWorkouts.unshift(entry);
+  if (App.state.savedWorkouts.length > 50) App.state.savedWorkouts = App.state.savedWorkouts.slice(0, 50);
   persistSavedWorkouts();
 }
 
 function persistSavedWorkouts() {
-  try { localStorage.setItem('wk_saved_workouts', JSON.stringify(savedWorkouts)); cloudPush('wk_saved_workouts'); } catch(e) {}
+  try { localStorage.setItem('wk_saved_workouts', JSON.stringify(App.state.savedWorkouts)); App.watch.cloudPush('wk_saved_workouts'); } catch(e) {}
 }
 
 function deleteSavedWorkout(id) {
-  savedWorkouts = savedWorkouts.filter(w => w.id !== id);
+  App.state.savedWorkouts = App.state.savedWorkouts.filter(w => w.id !== id);
   persistSavedWorkouts();
   renderLibrary();
 }
 
 function replaySavedWorkout(id) {
-  const saved = savedWorkouts.find(w => w.id === id);
+  const saved = App.state.savedWorkouts.find(w => w.id === id);
   if (!saved) return;
   // Restore config
-  Object.assign(config, saved.config);
+  Object.assign(App.state.config, saved.config);
   // Rebuild workout array with full exercise objects from DB where possible
-  workout.length = 0;
+  App.state.workout.length = 0;
   saved.workout.forEach(sw => {
     const dbEx = DB.find(e => e.name === sw.exercise.name);
     const ex = dbEx || { name: sw.exercise.name, cat: sw.exercise.cat, equip: [], muscles: [], types: [], diff: 1, info: '' };
-    workout.push({ exercise: ex, workSec: sw.workSec, restSec: sw.restSec, section: sw.section });
+    App.state.workout.push({ exercise: ex, workSec: sw.workSec, restSec: sw.restSec, section: sw.section });
   });
-  showScreen('preview');
-  renderPreview();
+  App.setupUi.showScreen('preview');
+  App.preview.renderPreview();
 }
 
 function exportSavedWorkout(id, format) {
-  const saved = savedWorkouts.find(w => w.id === id);
+  const saved = App.state.savedWorkouts.find(w => w.id === id);
   if (!saved) return;
   closeAllExportMenus();
   let blob, filename;
@@ -101,22 +102,22 @@ function renderLibrary() {
   let html = '';
 
   // Saved workouts section
-  if (savedWorkouts.length > 0) {
+  if (App.state.savedWorkouts.length > 0) {
     html += '<div class="exlib-section open">';
     html += '<button type="button" class="exlib-section-header" onclick="this.parentElement.classList.toggle(\'open\')">';
-    html += '<span class="exlib-section-arrow">&#x25B6;</span> My Saved Workouts <span class="exlib-section-count">' + savedWorkouts.length + '</span>';
+    html += '<span class="exlib-section-arrow">&#x25B6;</span> My Saved Workouts <span class="exlib-section-count">' + App.state.savedWorkouts.length + '</span>';
     html += '</button><div class="exlib-section-body">';
-    html += savedWorkouts.map(w => {
+    html += App.state.savedWorkouts.map(w => {
       const stars = '\u2605'.repeat(w.rating) + '\u2606'.repeat(5 - w.rating);
       const dateStr = new Date(w.created).toLocaleDateString();
       const safeId = w.id;
       return '<div class="library-card">' +
         '<div class="library-card-top">' +
-          '<div class="library-card-name">' + escapeHtml(w.name) + '</div>' +
+          '<div class="library-card-name">' + App.preview.escapeHtml(w.name) + '</div>' +
           '<div class="library-card-date">' + dateStr + '</div>' +
         '</div>' +
         '<div class="library-card-meta">' +
-          '<span class="meta-tag">' + escapeHtml(w.config.type).toUpperCase() + '</span>' +
+          '<span class="meta-tag">' + App.preview.escapeHtml(w.config.type).toUpperCase() + '</span>' +
           '<span class="meta-tag">' + w.config.duration + ' min</span>' +
           '<span class="library-card-stars">' + stars + '</span>' +
         '</div>' +
@@ -157,22 +158,22 @@ function renderLibrary() {
       const globalIdx = allTemplates.indexOf(tpl);
       return '<div class="library-card">' +
         '<div class="library-card-top">' +
-          '<div class="library-card-name">' + escapeHtml(tpl.name) + '</div>' +
+          '<div class="library-card-name">' + App.preview.escapeHtml(tpl.name) + '</div>' +
         '</div>' +
         '<div class="library-card-meta">' +
           '<span class="meta-tag">' + tpl.duration_min + ' min</span>' +
           '<span class="meta-tag">' + (tpl.min_fitness || 'any').toUpperCase() + '</span>' +
-          (tpl.description ? '<div style="font-size:0.75rem;color:var(--text-dim);margin-top:4px;width:100%;">' + escapeHtml(tpl.description) + '</div>' : '') +
+          (tpl.description ? '<div style="font-size:0.75rem;color:var(--text-dim);margin-top:4px;width:100%;">' + App.preview.escapeHtml(tpl.description) + '</div>' : '') +
         '</div>' +
         '<div class="library-card-actions">' +
-          '<button class="btn btn-primary" onclick="window._tplFiltered=window.templates.TEMPLATES;applyTemplate(' + globalIdx + ')">Start</button>' +
+          '<button class="btn btn-primary" onclick="applyTemplate(' + globalIdx + ', true)">Start</button>' +
         '</div>' +
       '</div>';
     }).join('');
     html += '</div></div>';
   }
 
-  if (savedWorkouts.length === 0 && allTemplates.length === 0) {
+  if (App.state.savedWorkouts.length === 0 && allTemplates.length === 0) {
     html = '<div class="library-empty">No workouts yet.<br>Complete a workout and save it.</div>';
   }
 
@@ -185,7 +186,7 @@ function renderLibrary() {
 
 // ── Template Picker ─────────────────────────────────
 
-let activeTemplateName = null;
+App.state.activeTemplateName = null;
 
 function showTemplatePicker() {
   const allTpls = window.templates.TEMPLATES;
@@ -211,20 +212,20 @@ function showTemplatePicker() {
     html += tpls.map(t => {
       const globalIdx = allTpls.indexOf(t);
       return '<button class="tpl-card" onclick="applyTemplate(' + globalIdx + ')">' +
-        '<div class="tpl-card-name">' + escapeHtml(t.name) + '</div>' +
+        '<div class="tpl-card-name">' + App.preview.escapeHtml(t.name) + '</div>' +
         '<div class="tpl-card-meta">' +
           '<span>' + t.duration_min + ' min</span>' +
           '<span>' + t.exercises.length + ' exercises</span>' +
           '<span>' + t.min_fitness + '</span>' +
         '</div>' +
-        '<div class="tpl-card-desc">' + escapeHtml(t.description) + '</div>' +
+        '<div class="tpl-card-desc">' + App.preview.escapeHtml(t.description) + '</div>' +
       '</button>';
     }).join('');
     html += '</div></div>';
   }
   if (!html) html = '<div class="tpl-card-empty">No templates available.</div>';
   list.innerHTML = html;
-  window._tplFiltered = allTpls;
+  templatePickerList = allTpls;
   document.getElementById('template-modal').classList.add('active');
 }
 
@@ -241,15 +242,20 @@ function closeTemplateIfBg(e) {
   if (e.target === document.getElementById('template-modal')) closeTemplatePicker();
 }
 
-function applyTemplate(idx) {
-  const tpls = window._tplFiltered || [];
+// Templates the picker's buttons index into (set when the picker opens).
+let templatePickerList = [];
+
+// idx indexes the picker list, or the full template list when fromLibrary.
+function applyTemplate(idx, fromLibrary) {
+  if (fromLibrary) templatePickerList = window.templates.TEMPLATES;
+  const tpls = templatePickerList;
   const tpl = tpls[idx];
   if (!tpl) return;
   closeTemplatePicker();
 
   // Set config to match template
-  config.type = tpl.type;
-  config.duration = tpl.duration_min;
+  App.state.config.type = tpl.type;
+  App.state.config.duration = tpl.duration_min;
   // Select matching type pill
   document.querySelectorAll('#type-pills .pill').forEach(p => {
     p.classList.toggle('selected', p.dataset.value === tpl.type);
@@ -257,30 +263,30 @@ function applyTemplate(idx) {
   document.querySelectorAll('#duration-pills .pill').forEach(p => {
     p.classList.toggle('selected', String(p.dataset.value) === String(tpl.duration_min));
   });
-  toggleYogaUI(tpl.type === 'yoga');
+  App.setupUi.toggleYogaUI(tpl.type === 'yoga');
   if (tpl.type === 'yoga' && tpl.yoga_style) {
-    config.yogaStyle = tpl.yoga_style;
+    App.state.config.yogaStyle = tpl.yoga_style;
     document.querySelectorAll('#yoga-style-pills .pill').forEach(p => {
       p.classList.toggle('selected', p.dataset.value === tpl.yoga_style);
     });
   }
 
   // Build workout from template
-  activeTemplateName = tpl.name;
-  workout = window.templates.buildWorkoutFromTemplate(tpl);
-  if (workout.length === 0) {
-    showGenError('Could not build workout from template — exercise names may not match the database.');
+  App.state.activeTemplateName = tpl.name;
+  App.state.workout = window.templates.buildWorkoutFromTemplate(tpl);
+  if (App.state.workout.length === 0) {
+    App.generatorUi.showGenError('Could not build workout from template — exercise names may not match the database.');
     return;
   }
-  showScreen('preview');
-  renderPreview();
+  App.setupUi.showScreen('preview');
+  App.preview.renderPreview();
 }
 
 // ═══════════════════════════════════════════════════
 
 function showAddExerciseModal() {
-  const pool = DB.filter(e => exerciseAvailable(e) && e.types.includes(config.type));
-  const usedNames = new Set(workout.map(w => w.exercise.name));
+  const pool = DB.filter(e => App.equipment.exerciseAvailable(e) && e.types.includes(App.state.config.type));
+  const usedNames = new Set(App.state.workout.map(w => w.exercise.name));
   const available = pool.filter(e => !usedNames.has(e.name));
   document.getElementById('swap-title').textContent = 'Add exercise';
   const list = document.getElementById('swap-list');
@@ -292,8 +298,8 @@ function showAddExerciseModal() {
     list.innerHTML = exercises.map(e => {
       const safeName = e.name.replace(/'/g, "\\'");
       return '<button class="swap-item" onclick="addExercise(\'' + safeName + '\')">' +
-        '<div class="swap-item-name">' + escapeHtml(e.name) + '</div>' +
-        '<div class="swap-item-meta">' + escapeHtml(e.equip.join(', ')) + ' &middot; ' + escapeHtml(e.muscles.join(', ')) + '</div>' +
+        '<div class="swap-item-name">' + App.preview.escapeHtml(e.name) + '</div>' +
+        '<div class="swap-item-meta">' + App.preview.escapeHtml(e.equip.join(', ')) + ' &middot; ' + App.preview.escapeHtml(e.muscles.join(', ')) + '</div>' +
       '</button>';
     }).join('');
   };
@@ -301,7 +307,7 @@ function showAddExerciseModal() {
   let searchHtml = '<input type="text" class="add-search" id="add-exercise-search" placeholder="Search exercises..." oninput="filterAddExercises()">';
   list.innerHTML = '';
   // Store available list for filtering
-  window._addExPool = available;
+  addExercisePool = available;
   const wrapper = document.getElementById('swap-modal');
   // Insert search before list
   const existingSearch = document.getElementById('add-exercise-search');
@@ -311,9 +317,12 @@ function showAddExerciseModal() {
   wrapper.classList.add('active');
 }
 
+// Exercises the add-exercise search filters (set when the list opens).
+let addExercisePool = [];
+
 function filterAddExercises() {
   const q = (document.getElementById('add-exercise-search')?.value || '').toLowerCase();
-  const pool = window._addExPool || [];
+  const pool = addExercisePool;
   const filtered = q ? pool.filter(e => e.name.toLowerCase().includes(q) || e.muscles.some(m => m.toLowerCase().includes(q))) : pool;
   const list = document.getElementById('swap-list');
   if (filtered.length === 0) {
@@ -323,8 +332,8 @@ function filterAddExercises() {
   list.innerHTML = filtered.map(e => {
     const safeName = e.name.replace(/'/g, "\\'");
     return '<button class="swap-item" onclick="addExercise(\'' + safeName + '\')">' +
-      '<div class="swap-item-name">' + escapeHtml(e.name) + '</div>' +
-      '<div class="swap-item-meta">' + escapeHtml(e.equip.join(', ')) + ' &middot; ' + escapeHtml(e.muscles.join(', ')) + '</div>' +
+      '<div class="swap-item-name">' + App.preview.escapeHtml(e.name) + '</div>' +
+      '<div class="swap-item-meta">' + App.preview.escapeHtml(e.equip.join(', ')) + ' &middot; ' + App.preview.escapeHtml(e.muscles.join(', ')) + '</div>' +
     '</button>';
   }).join('');
 }
@@ -335,41 +344,61 @@ function addExercise(name) {
   // Clean up the search input
   const searchEl = document.getElementById('add-exercise-search');
   if (searchEl) searchEl.remove();
-  closeSwap();
+  App.preview.closeSwap();
   // Build a main entry with appropriate timing for each set.
   // Insert at the end of each set's main block (before cooldown / next set).
-  const sets = config.sets || 1;
+  const sets = App.state.config.sets || 1;
   // Work backwards through sets so splice indices stay valid.
   for (let s = sets - 1; s >= 0; s--) {
-    const entry = buildMainEntry(ex, config.type, config.intensity, s);
+    const entry = App.generator.buildMainEntry(ex, App.state.config.type, App.state.config.intensity, s);
     // Find the last main exercise of this set
-    let insertAt = workout.length; // default: end
+    let insertAt = App.state.workout.length; // default: end
     // Find the first cooldown or end
-    const cooldownStart = workout.findIndex(w => w.section === 'cooldown');
+    const cooldownStart = App.state.workout.findIndex(w => w.section === 'cooldown');
     if (cooldownStart >= 0) insertAt = cooldownStart;
     // For multi-set, find end of this specific set
     if (sets > 1) {
       let lastOfSet = -1;
-      for (let i = 0; i < workout.length; i++) {
-        if (workout[i].section === 'main' && (workout[i].setIdx ?? 0) === s) lastOfSet = i;
+      for (let i = 0; i < App.state.workout.length; i++) {
+        if (App.state.workout[i].section === 'main' && (App.state.workout[i].setIdx ?? 0) === s) lastOfSet = i;
       }
       if (lastOfSet >= 0) insertAt = lastOfSet + 1;
     }
-    workout.splice(insertAt, 0, entry);
+    App.state.workout.splice(insertAt, 0, entry);
   }
-  applyInterSetRest();
-  renderPreview();
+  App.preview.applyInterSetRest();
+  App.preview.renderPreview();
 }
 
 function releaseWakeLock() {
-  try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch(e) {}
+  try { if (App.state.wakeLock) { App.state.wakeLock.release(); App.state.wakeLock = null; } } catch(e) {}
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && timerState.running) requestWakeLock();
+  if (document.visibilityState === 'visible' && App.state.timerState.running) App.timer.requestWakeLock();
 });
 
 // Tag the document with is-native when running inside the Capacitor iOS shell so
 // CSS can hide controls that don't apply (fullscreen toggle, Add-to-Home-Screen hint).
-if (isNative()) document.documentElement.classList.add('is-native');
+if (App.native.isNative()) document.documentElement.classList.add('is-native');
 
+
+App.library = {
+  addExercise,
+  applyTemplate,
+  closeAllExportMenus,
+  closeTemplateIfBg,
+  closeTemplatePicker,
+  deleteSavedWorkout,
+  exportSavedWorkout,
+  filterAddExercises,
+  releaseWakeLock,
+  renderLibrary,
+  replaySavedWorkout,
+  saveWorkoutToLibrary,
+  showAddExerciseModal,
+  showTemplatePicker,
+  toggleExportMenu,
+  toggleTplGroup
+};
+})();

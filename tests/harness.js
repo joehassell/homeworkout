@@ -76,6 +76,20 @@ function restoreRandom() { Math.random = _nativeRandom; }
 global.seedRandom = seedRandom;
 global.restoreRandom = restoreRandom;
 
+// captureGenError(fn) runs fn and returns the message the app wrote into
+// #gen-error (the generator's error banner), or null if it showed none.
+function captureGenError(fn) {
+  let msg = null;
+  const orig = document.getElementById;
+  document.getElementById = function (id) {
+    if (id !== 'gen-error') return orig.apply(this, arguments);
+    return { classList: { add() {}, remove() {} }, set textContent(v) { msg = v; } };
+  };
+  try { fn(); } finally { document.getElementById = orig; }
+  return msg;
+}
+global.captureGenError = captureGenError;
+
 // ── Load modules ──────────────────────────────────────
 const fs = require('fs');
 const vm = require('vm');

@@ -1,6 +1,7 @@
 // App state, units and timer element cache.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.core at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // EXERCISE DATABASE WITH INSTRUCTIONS
 // ═══════════════════════════════════════════════════
@@ -10,8 +11,10 @@
 // ═══════════════════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════════════════
-let config = { type:'hiit', duration:30, intensity:'moderate', sets:3, yogaStyle:'vinyasa', yogaExperience:'confident' };
-let yogaEquipment = new Set(['mat', 'wall']);
+// Mutable state shared between the js/app files lives on App.state.
+App.state = {};
+App.state.config = { type:'hiit', duration:30, intensity:'moderate', sets:3, yogaStyle:'vinyasa', yogaExperience:'confident' };
+App.state.yogaEquipment = new Set(['mat', 'wall']);
 
 // ── Units (metric/imperial) ──────────────────────────
 // Internal storage is always metric (kg, cm). Display converts as needed.
@@ -22,16 +25,16 @@ function detectLocaleUnits() {
     return IMPERIAL_LOCALES.some(l => lang === l || lang.startsWith(l + '-')) ? 'imperial' : 'metric';
   } catch (e) { return 'metric'; }
 }
-let userUnits = detectLocaleUnits();
+App.state.userUnits = detectLocaleUnits();
 // Conversion helpers
 function kgToLb(kg) { return kg * 2.20462; }
 function lbToKg(lb) { return lb / 2.20462; }
 function cmToFtIn(cm) { const totalIn = cm / 2.54; const ft = Math.floor(totalIn / 12); const inches = Math.round(totalIn % 12); return ft + "'" + inches + '"'; }
 function ftInToCm(ft, inches) { return (ft * 12 + inches) * 2.54; }
-function displayWeightUnit() { return userUnits === 'imperial' ? 'lb' : 'kg'; }
-function displayHeightUnit() { return userUnits === 'imperial' ? '' : 'cm'; }
+function displayWeightUnit() { return App.state.userUnits === 'imperial' ? 'lb' : 'kg'; }
+function displayHeightUnit() { return App.state.userUnits === 'imperial' ? '' : 'cm'; }
 function parseHeightInput(val) {
-  if (userUnits === 'imperial') {
+  if (App.state.userUnits === 'imperial') {
     // Parse ft'in" or just a number (treated as inches)
     const match = String(val).match(/(\d+)'?\s*(\d*)/);
     if (match) return ftInToCm(parseInt(match[1]) || 0, parseInt(match[2]) || 0);
@@ -39,19 +42,19 @@ function parseHeightInput(val) {
   }
   return parseFloat(val);
 }
-let userGoals = [];
-let lastCustomDuration = 40;
+App.state.userGoals = [];
+App.state.lastCustomDuration = 40;
 const ALL_EQUIPMENT = ['bodyweight','mat','resistance band','skipping rope','dumbbell','kettlebell','barbell','bench','chinup bar','medicine ball'];
 const DEFAULT_EQUIPMENT = ['bodyweight','mat'];
-let selectedEquipment = new Set(DEFAULT_EQUIPMENT);
-let workout = [];
-let pendingSessionId = null;
-let pendingRpe = null;
-let savedWorkouts = JSON.parse(localStorage.getItem('wk_saved_workouts') || '[]');
-let timerState = { running:false, paused:false, idx:0, phase:'work', remaining:0, intervalId:null, startedAt:null };
-let timerEls = {};
+App.state.selectedEquipment = new Set(DEFAULT_EQUIPMENT);
+App.state.workout = [];
+App.state.pendingSessionId = null;
+App.state.pendingRpe = null;
+App.state.savedWorkouts = JSON.parse(localStorage.getItem('wk_saved_workouts') || '[]');
+App.state.timerState = { running:false, paused:false, idx:0, phase:'work', remaining:0, intervalId:null, startedAt:null };
+App.state.timerEls = {};
 function cacheTimerEls() {
-  timerEls = {
+  App.state.timerEls = {
     timer: document.getElementById('timer'),
     phase: document.getElementById('t-phase'),
     name: document.getElementById('t-name'),
@@ -84,10 +87,21 @@ function cacheTimerEls() {
   };
 }
 const YOGA_PHASE_LABELS = { centering:'CENTERING', 'sun-sal':'SUN SALUTATION', standing:'STANDING', balance:'BALANCE', floor:'FLOOR', seated:'SEATED', 'core-flow':'CORE FLOW', supported:'SUPPORTED', savasana:'SAVASANA' };
-const POST_WARMUP_LABEL = App.generator.POST_WARMUP_LABEL;
-let currentSetType = 'normal';          // set type for strength mode
-let strengthSetLog = [];                // per-set log for current workout [{name, type, reps, weight_kg, rpe}]
-let wasPausedBeforeInfo = false;
-let soundEnabled = true;
-let voiceEnabled = true;
+App.state.currentSetType = 'normal';          // set type for strength mode
+App.state.strengthSetLog = [];                // per-set log for current workout [{name, type, reps, weight_kg, rpe}]
+App.state.wasPausedBeforeInfo = false;
+App.state.soundEnabled = true;
+App.state.voiceEnabled = true;
 
+
+App.core = {
+  YOGA_PHASE_LABELS,
+  cacheTimerEls,
+  cmToFtIn,
+  displayHeightUnit,
+  displayWeightUnit,
+  kgToLb,
+  lbToKg,
+  parseHeightInput
+};
+})();

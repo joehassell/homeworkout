@@ -1,6 +1,7 @@
 // Equipment catalog/preferences, custom duration, focus.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.equipment at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // EQUIPMENT CATALOG & PREFERENCES
 // ═══════════════════════════════════════════════════
@@ -93,7 +94,7 @@ function loadEquipPrefs() {
 function saveEquipPrefs() {
   try {
     localStorage.setItem('wk_equip_prefs', JSON.stringify(equipPrefs));
-    cloudPush('wk_equip_prefs');
+    App.watch.cloudPush('wk_equip_prefs');
   } catch (e) {}
   // Re-sync build screen equipment from preferences
   syncEquipFromPrefs();
@@ -145,24 +146,24 @@ function renderEquipmentCatalog() {
 
 // Sync the Build screen equipment selection from preferences
 function syncEquipFromPrefs() {
-  selectedEquipment = new Set();
+  App.state.selectedEquipment = new Set();
   for (const [tier, items] of Object.entries(EQUIPMENT_CATALOG)) {
     items.forEach(item => {
       const pref = getEquipPref(item.id);
-      if (pref === 'always') selectedEquipment.add(item.id);
-      else if (pref === 'maybe') selectedEquipment.add(item.id); // Default to selected, user can toggle
+      if (pref === 'always') App.state.selectedEquipment.add(item.id);
+      else if (pref === 'maybe') App.state.selectedEquipment.add(item.id); // Default to selected, user can toggle
     });
   }
   // Rebuild build-screen equipment pills based on type
   rebuildBuildEquipment();
-  saveEquipmentSelection();
+  App.setupUi.saveEquipmentSelection();
 }
 
 // Equipment relevant to each workout type
 const TYPE_EQUIPMENT = App.generator.TYPE_EQUIPMENT;
 
 function rebuildBuildEquipment() {
-  const type = config.type || 'hiit';
+  const type = App.state.config.type || 'hiit';
   if (type === 'yoga') return; // yoga has its own equipment
 
   const relevant = TYPE_EQUIPMENT[type] || TYPE_EQUIPMENT.hiit;
@@ -178,7 +179,7 @@ function rebuildBuildEquipment() {
       const pref = getEquipPref(item.id);
       if (pref === 'never') return;
       const pill = document.createElement('div');
-      pill.className = 'pill' + (selectedEquipment.has(item.id) ? ' selected' : '') + (pref === 'always' ? ' eq-locked' : '');
+      pill.className = 'pill' + (App.state.selectedEquipment.has(item.id) ? ' selected' : '') + (pref === 'always' ? ' eq-locked' : '');
       pill.dataset.value = item.id;
       pill.textContent = item.name;
       if (pref === 'always') {
@@ -186,7 +187,7 @@ function rebuildBuildEquipment() {
         pill.onclick = function() {};
         pill.title = 'Marked as "always" in Equipment library';
       } else {
-        pill.onclick = function() { toggleEquipmentPill(this); };
+        pill.onclick = function() { App.setupUi.toggleEquipmentPill(this); };
       }
       container.appendChild(pill);
     });
@@ -215,8 +216,8 @@ function selectCustomDuration(el) {
   el.classList.add('selected');
   const inp = document.getElementById('custom-dur-input');
   if (inp) {
-    if (!inp.value) inp.value = lastCustomDuration;
-    config.duration = parseInt(inp.value) || lastCustomDuration;
+    if (!inp.value) inp.value = App.state.lastCustomDuration;
+    App.state.config.duration = parseInt(inp.value) || App.state.lastCustomDuration;
     inp.focus();
   }
 }
@@ -227,24 +228,24 @@ function updateCustomDuration(inp) {
   let v = parseInt(inp.value);
   if (isNaN(v)) return;
   if (v > 180) v = 180;
-  lastCustomDuration = v;
-  config.duration = v;
+  App.state.lastCustomDuration = v;
+  App.state.config.duration = v;
   try { localStorage.setItem('wk_custom_dur', String(v)); } catch (e) {}
 }
 
 function exerciseAvailable(e) {
-  return window.capability.equipmentMatches(e, selectedEquipment);
+  return window.capability.equipmentMatches(e, App.state.selectedEquipment);
 }
 
 // ── Focus area state (PDR §6.5) ─────────────────────────────
 function cycleFocus(el) {
   const region = el.dataset.region;
   if (!region) return;
-  const cur = focusState[region] || 'include';
+  const cur = App.state.focusState[region] || 'include';
   // All users can cycle through all focus states (include → increase → exclude)
-  const states = FOCUS_STATES;
+  const states = App.generator.FOCUS_STATES;
   const next = states[(states.indexOf(cur) + 1) % states.length];
-  focusState[region] = next;
+  App.state.focusState[region] = next;
   el.className = 'pill focus-pill fs-' + next;
   saveFocus();
 }
@@ -255,8 +256,8 @@ function loadFocus() {
     if (raw) {
       const f = JSON.parse(raw);
       if (f && typeof f === 'object') {
-        Object.keys(focusState).forEach(k => {
-          if (FOCUS_STATES.includes(f[k])) focusState[k] = f[k];
+        Object.keys(App.state.focusState).forEach(k => {
+          if (App.generator.FOCUS_STATES.includes(f[k])) App.state.focusState[k] = f[k];
         });
       }
     }
@@ -267,12 +268,28 @@ function loadFocus() {
 function syncFocusUI() {
   document.querySelectorAll('#focus-pills .focus-pill').forEach(el => {
     const region = el.dataset.region;
-    const state = focusState[region] || 'include';
+    const state = App.state.focusState[region] || 'include';
     el.className = 'pill focus-pill fs-' + state;
   });
 }
 
 function saveFocus() {
-  try { localStorage.setItem('wk_focus', JSON.stringify(focusState)); cloudPush('wk_focus'); } catch (e) {}
+  try { localStorage.setItem('wk_focus', JSON.stringify(App.state.focusState)); App.watch.cloudPush('wk_focus'); } catch (e) {}
 }
 
+
+App.equipment = {
+  cycleEquipPref,
+  cycleFocus,
+  exerciseAvailable,
+  loadEquipPrefs,
+  loadFocus,
+  rebuildBuildEquipment,
+  renderEquipmentCatalog,
+  saveFocus,
+  selectCustomDuration,
+  syncEquipFromPrefs,
+  syncFocusUI,
+  updateCustomDuration
+};
+})();

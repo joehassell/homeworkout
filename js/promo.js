@@ -61,8 +61,8 @@
         Entitlement.set(Entitlement.get());
       }
       // Refresh settings UI if available
-      if (typeof syncVoiceEngineUI === 'function') syncVoiceEngineUI();
-      if (typeof rebuildBuildEquipment === 'function') rebuildBuildEquipment();
+      if (typeof window.App?.music?.syncVoiceEngineUI === 'function') App.music.syncVoiceEngineUI();
+      if (typeof window.App?.equipment?.rebuildBuildEquipment === 'function') App.equipment.rebuildBuildEquipment();
     }, 100);
   }
 

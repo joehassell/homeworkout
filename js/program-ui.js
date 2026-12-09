@@ -144,12 +144,12 @@
 
     html += '</div>';
     el.innerHTML = html;
-    showScreen('program-detail');
+    App.setupUi.showScreen('program-detail');
   }
 
   function backToList() {
-    showScreen('library');
-    if (typeof switchLibTab === 'function') switchLibTab('programs');
+    App.setupUi.showScreen('library');
+    if (typeof window.App?.setupUi?.switchLibTab === 'function') App.setupUi.switchLibTab('programs');
   }
 
   // ── Confirm sheet ──────────────────────────────────────
@@ -355,7 +355,7 @@
 
     html += '</div>';
     el.innerHTML = html;
-    showScreen('program-home');
+    App.setupUi.showScreen('program-home');
   }
 
   // ── Start today's workout ──────────────────────────────
@@ -365,7 +365,7 @@
 
     var state = today.state;
     // Pass user's equipment so the resolver can check equipment availability
-    var userEquip = (typeof selectedEquipment !== 'undefined') ? selectedEquipment : new Set(['bodyweight', 'mat']);
+    var userEquip = (typeof window.App?.state?.selectedEquipment !== 'undefined') ? App.state.selectedEquipment : new Set(['bodyweight', 'mat']);
     var resolved = window.ProgramResolver.resolveSlot(
       today.dayDef.slot,
       state.profile_snapshot,
@@ -376,23 +376,8 @@
 
     if (!resolved || resolved.type !== 'inline') return;
 
-    // Feed into existing workout flow by setting window._programWorkout
-    window._programWorkout = {
-      week: today.week,
-      day: today.day,
-      title: resolved.title,
-      exercises: resolved.exercises,
-      duration_min: resolved.duration_min
-    };
-
-    // Trigger the existing preview/timer flow
-    if (typeof window.startProgramWorkout === 'function') {
-      window.startProgramWorkout(resolved);
-    } else {
-      // Fallback: store and let index.html pick it up
-      window._pendingProgramWorkout = resolved;
-      showScreen('preview');
-    }
+    // Hand off to the existing preview/timer flow, tagged with the program day
+    App.preview.startProgramWorkout(resolved, { week: today.week, day: today.day });
   }
 
   // ── Assessment ─────────────────────────────────────────
@@ -429,7 +414,7 @@
     html += '</div>';
 
     el.innerHTML = html;
-    showScreen('program-assessment');
+    App.setupUi.showScreen('program-assessment');
   }
 
   function submitAssessment() {
@@ -542,7 +527,7 @@
     html += '</div>';
 
     el.innerHTML = html;
-    showScreen('program-completion');
+    App.setupUi.showScreen('program-completion');
   }
 
   // ── Missed day modal ───────────────────────────────────

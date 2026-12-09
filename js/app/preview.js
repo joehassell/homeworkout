@@ -1,12 +1,18 @@
 // Program bridge, timing reconcile, preview, swap.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.preview at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ── Program workout bridge ─────────────────────────────
-function startProgramWorkout(resolved) {
+// Program day the current workout came from ({week, day}), or null. Set when a
+// program workout starts; cleared when that day is completed (done.js).
+App.state.activeProgramDay = null;
+
+function startProgramWorkout(resolved, programDay) {
+  App.state.activeProgramDay = programDay || null;
   if (!resolved || !resolved.exercises || resolved.exercises.length === 0) return;
-  workout = [];
-  activeTemplateName = resolved.title || 'Program Workout';
-  config.type = 'strength'; // Use count-up timer for program workouts (rep-based)
+  App.state.workout = [];
+  App.state.activeTemplateName = resolved.title || 'Program Workout';
+  App.state.config.type = 'strength'; // Use count-up timer for program workouts (rep-based)
 
   resolved.exercises.forEach(function (ex, i) {
     var dbEntry = DB.find(function (d) { return d.name === ex.name; });
@@ -16,7 +22,7 @@ function startProgramWorkout(resolved) {
     }
     var sets = typeof ex.sets === 'number' ? ex.sets : 3;
     for (var s = 0; s < sets; s++) {
-      workout.push({
+      App.state.workout.push({
         exercise: dbEntry,
         workSec: 0, // count-up (rep-based)
         restSec: ex.rest_sec || 60,
@@ -26,22 +32,22 @@ function startProgramWorkout(resolved) {
         intensity: 'moderate',
         single_sided: !!dbEntry.single_sided,
         _programReps: ex.reps || null,
-        _programMeta: { week: window._programWorkout ? window._programWorkout.week : null, day: window._programWorkout ? window._programWorkout.day : null }
+        _programMeta: { week: App.state.activeProgramDay ? App.state.activeProgramDay.week : null, day: App.state.activeProgramDay ? App.state.activeProgramDay.day : null }
       });
     }
   });
 
   // Phase labels
-  workout.forEach(function (w, i) { w._phaseLabel = 'SET ' + (w.setIdx + 1); });
+  App.state.workout.forEach(function (w, i) { w._phaseLabel = 'SET ' + (w.setIdx + 1); });
 
   renderPreview();
-  showScreen('preview');
+  App.setupUi.showScreen('preview');
 }
 
 // Timing helpers over the current workout; the logic is in
 // js/app/generator/timing.js.
-function workoutScheduledSec() { return App.generator.scheduledSec(workout); }
-function reconcileTotalTime(targetSec) { App.generator.reconcileTotalTime(workout, targetSec, config); }
+function workoutScheduledSec() { return App.generator.scheduledSec(App.state.workout); }
+function reconcileTotalTime(targetSec) { App.generator.reconcileTotalTime(App.state.workout, targetSec, App.state.config); }
 
 function infoBtn(name) {
   const safeName = name.replace(/'/g, "\\'");
@@ -132,27 +138,27 @@ const EQUIPMENT_ICON = {
 
 // ── Workout structure helpers ────────────────────────────────
 // All assume the layout: [warmup...][main set 0...][main set 1...]...[cooldown...]
-function getMainStructure() { return App.generator.mainStructure(workout, config.sets); }
-function mainPosOfIdx(idx) { return App.generator.mainPosOfIdx(workout, config.sets, idx); }
-function mainIdxAt(set, pos) { return App.generator.mainIdxAt(workout, config.sets, set, pos); }
-function lockstepIndices(idx) { return App.generator.lockstepIndices(workout, config.sets, idx); }
-function applyInterSetRest() { App.generator.applyInterSetRest(workout, config); }
+function getMainStructure() { return App.generator.mainStructure(App.state.workout, App.state.config.sets); }
+function mainPosOfIdx(idx) { return App.generator.mainPosOfIdx(App.state.workout, App.state.config.sets, idx); }
+function mainIdxAt(set, pos) { return App.generator.mainIdxAt(App.state.workout, App.state.config.sets, set, pos); }
+function lockstepIndices(idx) { return App.generator.lockstepIndices(App.state.workout, App.state.config.sets, idx); }
+function applyInterSetRest() { App.generator.applyInterSetRest(App.state.workout, App.state.config); }
 
 function renderPreview() {
-  const sets = config.sets || 1;
+  const sets = App.state.config.sets || 1;
   const { mainPerSet } = getMainStructure();
   const totalSec = workoutScheduledSec();
   const totalMin = Math.ceil(totalSec / 60);
 
-  const tplHeader = activeTemplateName
-    ? '<div class="preview-tpl-name">' + escapeHtml(activeTemplateName) + '</div>' : '';
-  const isYoga = config.type === 'yoga';
+  const tplHeader = App.state.activeTemplateName
+    ? '<div class="preview-tpl-name">' + escapeHtml(App.state.activeTemplateName) + '</div>' : '';
+  const isYoga = App.state.config.type === 'yoga';
   const countTag = isYoga
-    ? '<span class="meta-tag">' + workout.filter(w => w.section === 'yoga').length + ' poses</span>'
+    ? '<span class="meta-tag">' + App.state.workout.filter(w => w.section === 'yoga').length + ' poses</span>'
     : '<span class="meta-tag">' + sets + ' &times; ' + mainPerSet + ' exercises</span>';
   document.getElementById('preview-meta').innerHTML = tplHeader +
-    '<span class="meta-tag">'+config.type.toUpperCase()+'</span>'+
-    (isYoga ? '<span class="meta-tag">' + (config.yogaStyle || 'vinyasa') + '</span>' : '<span class="meta-tag">'+config.intensity+'</span>') +
+    '<span class="meta-tag">'+App.state.config.type.toUpperCase()+'</span>'+
+    (isYoga ? '<span class="meta-tag">' + (App.state.config.yogaStyle || 'vinyasa') + '</span>' : '<span class="meta-tag">'+App.state.config.intensity+'</span>') +
     '<span class="meta-tag">~'+totalMin+' min</span>'+
     countTag;
 
@@ -161,16 +167,16 @@ function renderPreview() {
   let warmupHeaderShown = false;
   let cooldownHeaderShown = false;
   let lastYogaPhase = null;
-  list.innerHTML = workout.map((w, i) => {
+  list.innerHTML = App.state.workout.map((w, i) => {
     const equipStr = (w.exercise.equip || []).join(', ');
     const muscleStr = (w.exercise.muscles || []).join(', ');
     let header = '';
     if (w.section === 'warmup' && !warmupHeaderShown) {
       warmupHeaderShown = true;
-      header = '<div class="set-header">Warm-up <span class="set-rest">continuous · ' + Math.ceil(workout.filter(x => x.section==='warmup').reduce((s,x)=>s+x.workSec,0)/60) + ' min</span></div>';
+      header = '<div class="set-header">Warm-up <span class="set-rest">continuous · ' + Math.ceil(App.state.workout.filter(x => x.section==='warmup').reduce((s,x)=>s+x.workSec,0)/60) + ' min</span></div>';
     } else if (w.section === 'yoga' && w.phase && w.phase !== lastYogaPhase) {
       lastYogaPhase = w.phase;
-      const phaseLabel = YOGA_PHASE_LABELS[w.phase] || w.phase.toUpperCase();
+      const phaseLabel = App.core.YOGA_PHASE_LABELS[w.phase] || w.phase.toUpperCase();
       header = '<div class="set-header">' + phaseLabel + '</div>';
     } else if (w.section === 'main' && w.setIdx !== lastSetIdx) {
       lastSetIdx = w.setIdx;
@@ -190,7 +196,7 @@ function renderPreview() {
         canUp = info && info.pos > 0;
         canDown = info && info.pos < mainPerSet - 1;
       } else {
-        const prev = workout[i-1], next = workout[i+1];
+        const prev = App.state.workout[i-1], next = App.state.workout[i+1];
         canUp = !!(prev && prev.section === w.section);
         canDown = !!(next && next.section === w.section);
       }
@@ -217,8 +223,8 @@ function renderPreview() {
       detailText = w.workSec + 's' + (w.restLabel ? ' · then ' + w.restSec + 's ' + escapeHtml(w.restLabel) : '');
     } else if (w.section === 'cooldown') {
       detailText = w.workSec + 's hold';
-    } else if (w.section === 'main' && config.type === 'strength') {
-      detailText = '<span class="ex-reps">' + window.builder.repTarget(w.exercise.diff, config.intensity) + '</span> · ' + w.restSec + 's rest';
+    } else if (w.section === 'main' && App.state.config.type === 'strength') {
+      detailText = '<span class="ex-reps">' + window.builder.repTarget(w.exercise.diff, App.state.config.intensity) + '</span> · ' + w.restSec + 's rest';
     } else {
       detailText = w.workSec + 's work / ' + w.restSec + 's rest';
     }
@@ -240,21 +246,21 @@ function renderPreview() {
 }
 
 function removeExercise(idx) {
-  const w = workout[idx];
+  const w = App.state.workout[idx];
   if (!w) return;
   if (w.section === 'main') {
     // Drop all set occurrences at the same position. Remove descending so earlier splices don't shift later targets.
     const targets = lockstepIndices(idx).sort((a, b) => b - a);
-    targets.forEach(i => workout.splice(i, 1));
+    targets.forEach(i => App.state.workout.splice(i, 1));
     applyInterSetRest();
   } else {
-    workout.splice(idx, 1);
+    App.state.workout.splice(idx, 1);
   }
   renderPreview();
 }
 
 function moveUp(idx) {
-  const w = workout[idx];
+  const w = App.state.workout[idx];
   if (!w) return;
   if (w.section === 'main') {
     const info = mainPosOfIdx(idx);
@@ -262,19 +268,19 @@ function moveUp(idx) {
     const { sets } = getMainStructure();
     for (let s = 0; s < sets; s++) {
       const a = mainIdxAt(s, info.pos), b = mainIdxAt(s, info.pos - 1);
-      [workout[a], workout[b]] = [workout[b], workout[a]];
+      [App.state.workout[a], App.state.workout[b]] = [App.state.workout[b], App.state.workout[a]];
     }
     applyInterSetRest();
   } else {
-    const prev = workout[idx - 1];
+    const prev = App.state.workout[idx - 1];
     if (!prev || prev.section !== w.section) return;
-    [workout[idx - 1], workout[idx]] = [workout[idx], workout[idx - 1]];
+    [App.state.workout[idx - 1], App.state.workout[idx]] = [App.state.workout[idx], App.state.workout[idx - 1]];
   }
   renderPreview();
 }
 
 function moveDown(idx) {
-  const w = workout[idx];
+  const w = App.state.workout[idx];
   if (!w) return;
   if (w.section === 'main') {
     const info = mainPosOfIdx(idx);
@@ -282,13 +288,13 @@ function moveDown(idx) {
     if (!info || info.pos >= mainPerSet - 1) return;
     for (let s = 0; s < sets; s++) {
       const a = mainIdxAt(s, info.pos), b = mainIdxAt(s, info.pos + 1);
-      [workout[a], workout[b]] = [workout[b], workout[a]];
+      [App.state.workout[a], App.state.workout[b]] = [App.state.workout[b], App.state.workout[a]];
     }
     applyInterSetRest();
   } else {
-    const next = workout[idx + 1];
+    const next = App.state.workout[idx + 1];
     if (!next || next.section !== w.section) return;
-    [workout[idx + 1], workout[idx]] = [workout[idx], workout[idx + 1]];
+    [App.state.workout[idx + 1], App.state.workout[idx]] = [App.state.workout[idx], App.state.workout[idx + 1]];
   }
   renderPreview();
 }
@@ -297,13 +303,13 @@ function moveDown(idx) {
 let pendingSwapIdx = null;
 
 function openSwapPicker(idx) {
-  const entry = workout[idx];
+  const entry = App.state.workout[idx];
   if (!entry) return;
   pendingSwapIdx = idx;
   const cat = entry.exercise.cat;
-  const baseFilter = e => e.cat === cat && exerciseAvailable(e) && e.name !== entry.exercise.name;
+  const baseFilter = e => e.cat === cat && App.equipment.exerciseAvailable(e) && e.name !== entry.exercise.name;
   const alts = entry.section === 'main'
-    ? DB.filter(e => baseFilter(e) && e.types.includes(config.type))
+    ? DB.filter(e => baseFilter(e) && e.types.includes(App.state.config.type))
     : DB.filter(baseFilter);
   document.getElementById('swap-title').textContent = 'Swap "' + entry.exercise.name + '"';
   const list = document.getElementById('swap-list');
@@ -335,19 +341,37 @@ function closeSwapIfBg(event) {
 function chooseSwap(name) {
   if (pendingSwapIdx == null) { closeSwap(); return; }
   const idx = pendingSwapIdx;
-  const entry = workout[idx];
+  const entry = App.state.workout[idx];
   const newEx = DB.find(e => e.name === name);
   if (!entry || !newEx) { closeSwap(); return; }
   const targets = entry.section === 'main' ? lockstepIndices(idx) : [idx];
   targets.forEach(i => {
-    const t = workout[i];
+    const t = App.state.workout[i];
     if (!t) return;
     t.exercise = newEx;
-    if (t.section === 'warmup') { t.workSec = WARMUP_PER_MOVE; }
-    else if (t.section === 'cooldown') { t.workSec = COOLDOWN_PER_MOVE; }
+    if (t.section === 'warmup') { t.workSec = App.generator.WARMUP_PER_MOVE; }
+    else if (t.section === 'cooldown') { t.workSec = App.generator.COOLDOWN_PER_MOVE; }
   });
   applyInterSetRest();
   closeSwap();
   renderPreview();
 }
 
+
+App.preview = {
+  applyInterSetRest,
+  chooseSwap,
+  closeSwap,
+  closeSwapIfBg,
+  escapeHtml,
+  exerciseImageUrl,
+  infoBtn,
+  moveDown,
+  moveUp,
+  openSwapPicker,
+  removeExercise,
+  renderPreview,
+  startProgramWorkout,
+  workoutScheduledSec
+};
+})();

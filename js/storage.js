@@ -21,7 +21,7 @@
       ? sessions.slice(sessions.length - MAX_SESSIONS)
       : sessions;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(capped));
-    if (typeof cloudPush === 'function') cloudPush(STORAGE_KEY);
+    if (typeof window.App?.watch?.cloudPush === 'function') App.watch.cloudPush(STORAGE_KEY);
     return capped;
   }
 
@@ -97,28 +97,28 @@
     saveSessions(payload.sessions);
     if (Array.isArray(payload.equipment)) {
       localStorage.setItem('wk_equipment', JSON.stringify(payload.equipment));
-      if (typeof cloudPush === 'function') cloudPush('wk_equipment');
+      if (typeof window.App?.watch?.cloudPush === 'function') App.watch.cloudPush('wk_equipment');
     }
     if (payload.settings && typeof payload.settings === 'object') {
       localStorage.setItem('wk_settings', JSON.stringify(payload.settings));
-      if (typeof cloudPush === 'function') cloudPush('wk_settings');
+      if (typeof window.App?.watch?.cloudPush === 'function') App.watch.cloudPush('wk_settings');
     }
     // Program data
     if (payload.program_state !== undefined) {
       localStorage.setItem('wk_program_state', JSON.stringify(payload.program_state));
-      if (typeof cloudPush === 'function') cloudPush('wk_program_state');
+      if (typeof window.App?.watch?.cloudPush === 'function') App.watch.cloudPush('wk_program_state');
     }
     if (Array.isArray(payload.programs_history)) {
       localStorage.setItem('wk_programs_history', JSON.stringify(payload.programs_history));
-      if (typeof cloudPush === 'function') cloudPush('wk_programs_history');
+      if (typeof window.App?.watch?.cloudPush === 'function') App.watch.cloudPush('wk_programs_history');
     }
     if (Array.isArray(payload.milestones)) {
       localStorage.setItem('wk_milestones', JSON.stringify(payload.milestones));
-      if (typeof cloudPush === 'function') cloudPush('wk_milestones');
+      if (typeof window.App?.watch?.cloudPush === 'function') App.watch.cloudPush('wk_milestones');
     }
     if (payload.trial_consumed !== undefined) {
       localStorage.setItem('wk_trial_consumed', JSON.stringify(payload.trial_consumed));
-      if (typeof cloudPush === 'function') cloudPush('wk_trial_consumed');
+      if (typeof window.App?.watch?.cloudPush === 'function') App.watch.cloudPush('wk_trial_consumed');
     }
     return { sessions: payload.sessions.length };
   }

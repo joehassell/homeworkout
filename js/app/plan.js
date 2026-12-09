@@ -1,6 +1,7 @@
 // Weekly plan and Surprise Me.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.plan at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 // ═══════════════════════════════════════════════════
 // WEEKLY PLAN + SURPRISE ME
 // ═══════════════════════════════════════════════════
@@ -65,7 +66,7 @@ function pickTypeForDay(dist, recentTypes, dayIndex) {
 function generateWeeklyPlan() {
   const plan = [];
   const today = new Date();
-  const dist = planDistribution(userGoals);
+  const dist = planDistribution(App.state.userGoals);
   const recentTypes = getRecentSessionTypes(7);
   const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
@@ -110,7 +111,7 @@ function loadOrGeneratePlan() {
           const completedDates = new Set(sessions.map(s => s.date ? s.date.slice(0, 10) : null).filter(Boolean));
           saved.plan.forEach(d => { d.completed = completedDates.has(d.date); });
           localStorage.setItem('wk_weekly_plan', JSON.stringify(saved));
-          cloudPush('wk_weekly_plan');
+          App.watch.cloudPush('wk_weekly_plan');
           return saved.plan;
         }
       }
@@ -120,7 +121,7 @@ function loadOrGeneratePlan() {
   const plan = generateWeeklyPlan();
   const payload = { weekStart: todayString(), plan: plan };
   localStorage.setItem('wk_weekly_plan', JSON.stringify(payload));
-  cloudPush('wk_weekly_plan');
+  App.watch.cloudPush('wk_weekly_plan');
   return plan;
 }
 
@@ -154,78 +155,88 @@ function applyPlanSuggestion() {
   if (!todayPlan || todayPlan.rest) return;
 
   // Pre-fill config
-  config.type = todayPlan.type;
-  config.duration = todayPlan.duration;
+  App.state.config.type = todayPlan.type;
+  App.state.config.duration = todayPlan.duration;
 
   // Update UI pills
   document.querySelectorAll('#type-pills .pill').forEach(p => {
-    p.classList.toggle('selected', p.dataset.value === config.type);
+    p.classList.toggle('selected', p.dataset.value === App.state.config.type);
   });
-  toggleYogaUI(config.type === 'yoga');
-  rebuildBuildEquipment();
+  App.setupUi.toggleYogaUI(App.state.config.type === 'yoga');
+  App.equipment.rebuildBuildEquipment();
 
   document.querySelectorAll('#duration-pills .pill').forEach(p => {
-    p.classList.toggle('selected', p.dataset.value === String(config.duration));
+    p.classList.toggle('selected', p.dataset.value === String(App.state.config.duration));
   });
 }
 
 function applySuggestionAndGenerate() {
   applyPlanSuggestion();
-  generateWorkout();
+  App.generatorUi.generateWorkout();
 }
 
 
 function surpriseMe() {
-  clearGenError();
+  App.generatorUi.clearGenError();
   // Pool: saved workouts + all templates that match the user's equipment
   const pool = [];
   // Add saved workouts
-  savedWorkouts.forEach(w => pool.push({ source: 'saved', data: w }));
+  App.state.savedWorkouts.forEach(w => pool.push({ source: 'saved', data: w }));
   // Add templates filtered by user's equipment and fitness
-  const fitnessLevel = userProfile.fitness_level || 'untrained';
+  const fitnessLevel = App.state.userProfile.fitness_level || 'untrained';
   const allTemplates = window.templates.TEMPLATES;
   allTemplates.forEach(tpl => {
-    if (window.templates.getTemplatesForType(tpl.type, selectedEquipment, fitnessLevel).find(t => t.id === tpl.id)) {
+    if (window.templates.getTemplatesForType(tpl.type, App.state.selectedEquipment, fitnessLevel).find(t => t.id === tpl.id)) {
       pool.push({ source: 'template', data: tpl });
     }
   });
   if (pool.length === 0) {
     // Fallback: just generate a random workout
-    generateWorkout();
+    App.generatorUi.generateWorkout();
     return;
   }
   // Pick a random one
   const pick = pool[Math.floor(Math.random() * pool.length)];
   if (pick.source === 'saved') {
-    replaySavedWorkout(pick.data.id);
+    App.library.replaySavedWorkout(pick.data.id);
   } else {
     // Apply template
     const tpl = pick.data;
-    config.type = tpl.type;
-    config.duration = tpl.duration_min;
+    App.state.config.type = tpl.type;
+    App.state.config.duration = tpl.duration_min;
     document.querySelectorAll('#type-pills .pill').forEach(p => {
       p.classList.toggle('selected', p.dataset.value === tpl.type);
     });
     document.querySelectorAll('#duration-pills .pill').forEach(p => {
       p.classList.toggle('selected', String(p.dataset.value) === String(tpl.duration_min));
     });
-    toggleYogaUI(tpl.type === 'yoga');
+    App.setupUi.toggleYogaUI(tpl.type === 'yoga');
     if (tpl.type === 'yoga' && tpl.yoga_style) {
-      config.yogaStyle = tpl.yoga_style;
+      App.state.config.yogaStyle = tpl.yoga_style;
       document.querySelectorAll('#yoga-style-pills .pill').forEach(p => {
         p.classList.toggle('selected', p.dataset.value === tpl.yoga_style);
       });
     }
-    rebuildBuildEquipment();
-    activeTemplateName = tpl.name;
-    workout = window.templates.buildWorkoutFromTemplate(tpl);
-    if (workout.length === 0) {
-      showGenError('Could not build this template — try Generate Workout instead.');
+    App.equipment.rebuildBuildEquipment();
+    App.state.activeTemplateName = tpl.name;
+    App.state.workout = window.templates.buildWorkoutFromTemplate(tpl);
+    if (App.state.workout.length === 0) {
+      App.generatorUi.showGenError('Could not build this template — try Generate Workout instead.');
       return;
     }
-    applyInterSetRest();
-    showScreen('preview');
-    renderPreview();
+    App.preview.applyInterSetRest();
+    App.setupUi.showScreen('preview');
+    App.preview.renderPreview();
   }
 }
 
+
+App.plan = {
+  applySuggestionAndGenerate,
+  generateWeeklyPlan,
+  pickTypeForDay,
+  planDistribution,
+  renderPlanCard,
+  surpriseMe
+};
+})();

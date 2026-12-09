@@ -1,14 +1,15 @@
 // Start-up: load saved state, wire listeners (loads last).
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
-loadEquipPrefs();
-loadEquipmentSelection();
-loadAppSettings();
-loadFocus();
-rebuildBuildEquipment();
+// Private to this file except the names exported as App.boot at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
+App.equipment.loadEquipPrefs();
+App.setupUi.loadEquipmentSelection();
+App.settings.loadAppSettings();
+App.equipment.loadFocus();
+App.equipment.rebuildBuildEquipment();
 // Entitlement: sync UI on tier changes
 function syncTierUI() {
-  syncEquipmentPillUI();
+  App.setupUi.syncEquipmentPillUI();
   // Re-sync theme lock badges without a full applyTheme re-render
   document.querySelectorAll('#theme-row .theme-swatch').forEach(sw => {
     sw.classList.toggle('pro-lock', !Entitlement.canUseTheme(sw.dataset.theme));
@@ -37,13 +38,13 @@ if (window.Entitlement) {
 }
 // Defer non-critical native init so first paint isn't blocked
 setTimeout(() => {
-  initHealthKit();
-  initWatchConnectivity();
-  initCloudSync();
-  initMusic();
+  App.health.initHealthKit();
+  App.watch.initWatchConnectivity();
+  App.watch.initCloudSync();
+  App.music.initMusic();
 }, 0);
 // Render weekly plan card
-renderPlanCard();
+App.plan.renderPlanCard();
 // Run tasting mechanic checks (Pro Mondays, etc.) — feature-flagged off by default
 if (window.Paywall) Paywall.runTastingChecks();
 // Make the bottom nav visible immediately on the initial active (setup) screen.
@@ -51,5 +52,7 @@ document.getElementById('bottom-nav').classList.toggle('visible',
   document.querySelector('.screen.active')?.classList.contains('has-nav'));
 // Close export menus on outside click
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.library-export-wrap')) closeAllExportMenus();
+  if (!e.target.closest('.library-export-wrap')) App.library.closeAllExportMenus();
 });
+
+})();

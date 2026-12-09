@@ -39,7 +39,7 @@ class App {
   // ── Navigation ──────────────────────────────────────
 
   async navTo(screen) {
-    await this.page.evaluate((s) => navTo(s), screen);
+    await this.page.evaluate((s) => App.setupUi.navTo(s), screen);
     await this.page.waitForSelector(`#${screen}.active`, { timeout: 5000 });
   }
 
@@ -70,7 +70,7 @@ class App {
   }
 
   async applyEquipPreset(preset) {
-    await this.page.evaluate((p) => applyEquipPreset(p), preset);
+    await this.page.evaluate((p) => App.setupUi.applyEquipPreset(p), preset);
   }
 
   async toggleEquipment(name) {
@@ -80,7 +80,7 @@ class App {
   // ── Generate ────────────────────────────────────────
 
   async generate() {
-    await this.page.evaluate(() => generateWorkout());
+    await this.page.evaluate(() => App.generatorUi.generateWorkout());
     // Wait for either preview or error
     await Promise.race([
       this.page.waitForSelector('#preview.active', { timeout: 5000 }),
@@ -100,15 +100,15 @@ class App {
   // ── Preview ─────────────────────────────────────────
 
   async exerciseCount() {
-    return this.page.evaluate(() => workout.length);
+    return this.page.evaluate(() => App.state.workout.length);
   }
 
   async exerciseNames() {
-    return this.page.evaluate(() => workout.map(w => w.exercise.name));
+    return this.page.evaluate(() => App.state.workout.map(w => w.exercise.name));
   }
 
   async startWorkout() {
-    await this.page.evaluate(() => startWorkout());
+    await this.page.evaluate(() => App.timer.startWorkout());
     await this.page.waitForSelector('#timer.active', { timeout: 5000 });
   }
 
@@ -131,19 +131,19 @@ class App {
   }
 
   async timerSkip() {
-    await this.page.evaluate(() => skipPhase());
+    await this.page.evaluate(() => App.timerUi.skipPhase());
   }
 
   async timerPrevious() {
-    await this.page.evaluate(() => prevExercise());
+    await this.page.evaluate(() => App.timerUi.prevExercise());
   }
 
   async timerRestart() {
-    await this.page.evaluate(() => restartExercise());
+    await this.page.evaluate(() => App.timerUi.restartExercise());
   }
 
   async timerStop() {
-    await this.page.evaluate(() => finishWorkout());
+    await this.page.evaluate(() => App.done.finishWorkout());
     await this.page.waitForSelector('#done.active', { timeout: 5000 });
   }
 
@@ -154,7 +154,7 @@ class App {
   }
 
   async doneSave() {
-    await this.page.evaluate(() => doneActionSave());
+    await this.page.evaluate(() => App.done.doneActionSave());
     // doneActionSave navigates to setup; wait for it
     await this.page.waitForSelector('#setup.active', { timeout: 5000 });
   }
@@ -190,7 +190,7 @@ class App {
   }
 
   async workout() {
-    return this.page.evaluate(() => workout);
+    return this.page.evaluate(() => App.state.workout);
   }
 }
 

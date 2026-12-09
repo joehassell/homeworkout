@@ -1,14 +1,15 @@
 // Theme, font, app settings, backup, units and profile.
-// Classic script: shares one global scope with the other js/app files,
-// which index.html loads in order. Moved verbatim from index.html.
+// Private to this file except the names exported as App.settings at the
+// bottom. Shared mutable state lives on App.state.
+(function () {
 const THEMES = ['dark','midnight','forest','hc','light'];
 const FONT_STEPS = [0.875, 1.0, 1.125, 1.25, 1.5];
-let currentTheme = 'dark';
-let currentFontIdx = 1; // 1.0×
+App.state.currentTheme = 'dark';
+App.state.currentFontIdx = 1; // 1.0×
 
 function applyTheme(name) {
   if (!THEMES.includes(name)) name = 'dark';
-  currentTheme = name;
+  App.state.currentTheme = name;
   if (name === 'dark') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme', name);
   document.querySelectorAll('#theme-row .theme-swatch').forEach(sw => {
@@ -29,7 +30,7 @@ function setTheme(name) {
 function applyFontScale(idx) {
   if (idx < 0) idx = 0;
   if (idx >= FONT_STEPS.length) idx = FONT_STEPS.length - 1;
-  currentFontIdx = idx;
+  App.state.currentFontIdx = idx;
   document.documentElement.style.setProperty('--font-scale', String(FONT_STEPS[idx]));
   const cur = document.getElementById('font-current');
   if (cur) cur.textContent = FONT_STEPS[idx].toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + '×';
@@ -40,7 +41,7 @@ function stepFont(delta) {
     Paywall.open('settings');
     return;
   }
-  applyFontScale(currentFontIdx + delta);
+  applyFontScale(App.state.currentFontIdx + delta);
   saveAppSettings();
 }
 
@@ -49,64 +50,64 @@ function loadAppSettings() {
     const raw = localStorage.getItem('wk_settings');
     if (raw) {
       const s = JSON.parse(raw);
-      if (typeof s.soundEnabled === 'boolean') soundEnabled = s.soundEnabled;
-      if (typeof s.voiceEnabled === 'boolean') voiceEnabled = s.voiceEnabled;
-      if (typeof s.musicEnabled === 'boolean') musicEnabled = s.musicEnabled;
+      if (typeof s.soundEnabled === 'boolean') App.state.soundEnabled = s.soundEnabled;
+      if (typeof s.voiceEnabled === 'boolean') App.state.voiceEnabled = s.voiceEnabled;
+      if (typeof s.musicEnabled === 'boolean') App.state.musicEnabled = s.musicEnabled;
       if (typeof s.musicSource === 'string' && (s.musicSource === 'music' || s.musicSource === 'podcasts')) {
-        musicSource = s.musicSource;
+        App.state.musicSource = s.musicSource;
       }
-      if (typeof s.theme === 'string') currentTheme = s.theme;
-      if (typeof s.fontIdx === 'number') currentFontIdx = s.fontIdx;
-      if (typeof s.weightKg === 'number') userWeightKg = s.weightKg;
+      if (typeof s.theme === 'string') App.state.currentTheme = s.theme;
+      if (typeof s.fontIdx === 'number') App.state.currentFontIdx = s.fontIdx;
+      if (typeof s.weightKg === 'number') App.state.userWeightKg = s.weightKg;
       if (s.userProfile && typeof s.userProfile === 'object') {
-        userProfile = { ...window.capability.DEFAULT_PROFILE, height_cm: 170, ...s.userProfile };
+        App.state.userProfile = { ...window.capability.DEFAULT_PROFILE, height_cm: 170, ...s.userProfile };
       }
       if (s.exerciseSettings && typeof s.exerciseSettings === 'object') {
-        exerciseSettings = { ...window.capability.DEFAULT_EXERCISE_SETTINGS, ...s.exerciseSettings };
+        App.state.exerciseSettings = { ...window.capability.DEFAULT_EXERCISE_SETTINGS, ...s.exerciseSettings };
       }
       if (Array.isArray(s.userGoals)) {
-        userGoals = s.userGoals.slice(0, 3);
+        App.state.userGoals = s.userGoals.slice(0, 3);
       }
       if (typeof s.yogaExperience === 'string') {
-        config.yogaExperience = s.yogaExperience;
+        App.state.config.yogaExperience = s.yogaExperience;
       }
       if (Array.isArray(s.yogaEquipment)) {
-        yogaEquipment = new Set(s.yogaEquipment);
+        App.state.yogaEquipment = new Set(s.yogaEquipment);
       }
       if (typeof s.yogaVoiceGender === 'string' && (s.yogaVoiceGender === 'female' || s.yogaVoiceGender === 'male')) {
-        yogaVoiceGender = s.yogaVoiceGender;
+        App.state.yogaVoiceGender = s.yogaVoiceGender;
       }
       if (typeof s.voiceEngine === 'string' && ['standard','siri','custom'].includes(s.voiceEngine)) {
-        voiceEngine = s.voiceEngine;
+        App.state.voiceEngine = s.voiceEngine;
       }
       if (typeof s.units === 'string' && (s.units === 'metric' || s.units === 'imperial')) {
-        userUnits = s.units;
+        App.state.userUnits = s.units;
       }
     }
   } catch (e) {}
   // Restore last custom duration
   try {
     const cd = localStorage.getItem('wk_custom_dur');
-    if (cd) lastCustomDuration = Math.max(15, Math.min(180, parseInt(cd) || 40));
+    if (cd) App.state.lastCustomDuration = Math.max(15, Math.min(180, parseInt(cd) || 40));
   } catch (e) {}
-  syncSoundUI();
-  syncVoiceUI();
+  App.speech.syncSoundUI();
+  App.speech.syncVoiceUI();
   const musicBtn = document.getElementById('set-music');
-  if (musicBtn) { musicBtn.textContent = musicEnabled ? 'On' : 'Off'; musicBtn.classList.toggle('on', musicEnabled); }
-  applyMusicSourceUI();
-  applyTheme(currentTheme);
-  applyFontScale(currentFontIdx);
+  if (musicBtn) { musicBtn.textContent = App.state.musicEnabled ? 'On' : 'Off'; musicBtn.classList.toggle('on', App.state.musicEnabled); }
+  App.music.applyMusicSourceUI();
+  applyTheme(App.state.currentTheme);
+  applyFontScale(App.state.currentFontIdx);
   syncUnitsUI();
   syncProfileUI();
-  syncGoalUI();
-  syncYogaExperienceUI();
-  syncYogaEquipmentUI();
+  App.setupUi.syncGoalUI();
+  App.setupUi.syncYogaExperienceUI();
+  App.setupUi.syncYogaEquipmentUI();
   // Yoga voice gender
   document.querySelectorAll('#yoga-voice-pills .pill').forEach(p => {
-    p.classList.toggle('selected', p.dataset.value === yogaVoiceGender);
+    p.classList.toggle('selected', p.dataset.value === App.state.yogaVoiceGender);
   });
   // Voice engine
-  syncVoiceEngineUI();
+  App.music.syncVoiceEngineUI();
 }
 
 function exportBackup() {
@@ -149,7 +150,7 @@ function importBackup(file) {
       return;
     }
     // Re-sync in-memory state and UI from disk
-    loadEquipmentSelection();
+    App.setupUi.loadEquipmentSelection();
     loadAppSettings();
     if (window.history_view) window.history_view.refresh();
     alert('Imported ' + count + ' session(s).');
@@ -160,20 +161,20 @@ function importBackup(file) {
 function saveAppSettings() {
   try {
     localStorage.setItem('wk_settings', JSON.stringify({
-      soundEnabled, voiceEnabled, musicEnabled,
-      musicSource,
-      theme: currentTheme, fontIdx: currentFontIdx,
-      weightKg: userWeightKg,
-      userProfile: userProfile,
-      exerciseSettings: exerciseSettings,
-      userGoals: userGoals,
-      yogaExperience: config.yogaExperience,
-      yogaEquipment: [...yogaEquipment],
-      yogaVoiceGender: yogaVoiceGender,
-      voiceEngine: voiceEngine,
-      units: userUnits,
+      soundEnabled: App.state.soundEnabled, voiceEnabled: App.state.voiceEnabled, musicEnabled: App.state.musicEnabled,
+      musicSource: App.state.musicSource,
+      theme: App.state.currentTheme, fontIdx: App.state.currentFontIdx,
+      weightKg: App.state.userWeightKg,
+      userProfile: App.state.userProfile,
+      exerciseSettings: App.state.exerciseSettings,
+      userGoals: App.state.userGoals,
+      yogaExperience: App.state.config.yogaExperience,
+      yogaEquipment: [...App.state.yogaEquipment],
+      yogaVoiceGender: App.state.yogaVoiceGender,
+      voiceEngine: App.state.voiceEngine,
+      units: App.state.userUnits,
     }));
-    cloudPush('wk_settings');
+    App.watch.cloudPush('wk_settings');
   } catch (e) {}
   updateProfileCount();
 }
@@ -182,9 +183,9 @@ function saveWeightSetting() {
   const el = document.getElementById('set-weight');
   if (!el) return;
   const raw = parseFloat(el.value);
-  const kg = userUnits === 'imperial' ? lbToKg(raw) : raw;
+  const kg = App.state.userUnits === 'imperial' ? App.core.lbToKg(raw) : raw;
   if (kg >= 20 && kg <= 300) {
-    userWeightKg = kg;
+    App.state.userWeightKg = kg;
     saveAppSettings();
   }
 }
@@ -192,15 +193,15 @@ function saveWeightSetting() {
 function saveHeightSetting() {
   const el = document.getElementById('set-height');
   if (!el) return;
-  const cm = parseHeightInput(el.value);
+  const cm = App.core.parseHeightInput(el.value);
   if (cm >= 60 && cm <= 260) {
-    userProfile.height_cm = Math.round(cm);
+    App.state.userProfile.height_cm = Math.round(cm);
     saveAppSettings();
   }
 }
 
 function setUnits(unit) {
-  userUnits = unit;
+  App.state.userUnits = unit;
   saveAppSettings();
   syncUnitsUI();
 }
@@ -208,24 +209,24 @@ function setUnits(unit) {
 function syncUnitsUI() {
   // Units pills
   document.querySelectorAll('#units-pills .pill').forEach(p => {
-    p.classList.toggle('selected', p.dataset.value === userUnits);
+    p.classList.toggle('selected', p.dataset.value === App.state.userUnits);
   });
-  const wu = displayWeightUnit();
+  const wu = App.core.displayWeightUnit();
   // Settings weight label + value
   document.querySelectorAll('.units-label-weight').forEach(el => el.textContent = wu);
   const wEl = document.getElementById('set-weight');
   if (wEl) {
-    const val = userUnits === 'imperial' ? kgToLb(userWeightKg) : userWeightKg;
+    const val = App.state.userUnits === 'imperial' ? App.core.kgToLb(App.state.userWeightKg) : App.state.userWeightKg;
     wEl.value = Math.round(val * 10) / 10;
-    wEl.step = userUnits === 'imperial' ? '1' : '0.5';
+    wEl.step = App.state.userUnits === 'imperial' ? '1' : '0.5';
   }
   // Settings height label + value
-  document.querySelectorAll('.units-label-height').forEach(el => el.textContent = displayHeightUnit());
+  document.querySelectorAll('.units-label-height').forEach(el => el.textContent = App.core.displayHeightUnit());
   const hEl = document.getElementById('set-height');
   if (hEl) {
-    const cm = userProfile.height_cm || 170;
-    hEl.value = userUnits === 'imperial' ? cmToFtIn(cm) : cm;
-    hEl.placeholder = userUnits === 'imperial' ? '5\'10"' : '170';
+    const cm = App.state.userProfile.height_cm || 170;
+    hEl.value = App.state.userUnits === 'imperial' ? App.core.cmToFtIn(cm) : cm;
+    hEl.placeholder = App.state.userUnits === 'imperial' ? '5\'10"' : '170';
   }
   // Timer weight label
   const twl = document.getElementById('t-weight-label');
@@ -237,7 +238,7 @@ function syncUnitsUI() {
   if (pbl) pbl.textContent = 'Bar (' + wu + ')';
   // Plate bar default
   const barEl = document.getElementById('plate-bar');
-  if (barEl && !barEl.dataset.userSet) barEl.value = userUnits === 'imperial' ? '45' : '20';
+  if (barEl && !barEl.dataset.userSet) barEl.value = App.state.userUnits === 'imperial' ? '45' : '20';
   // Done tonnage label
   const dtl = document.getElementById('d-tonnage-label');
   if (dtl) dtl.textContent = 'Tonnage (' + wu + ')';
@@ -249,28 +250,28 @@ function syncUnitsUI() {
 function selectProfilePill(el, field) {
   el.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('selected'));
   el.classList.add('selected');
-  userProfile[field] = el.dataset.value;
+  App.state.userProfile[field] = el.dataset.value;
   saveAppSettings();
 }
 
 function toggleFloorWork() {
-  userProfile.floor_work_ok = !userProfile.floor_work_ok;
+  App.state.userProfile.floor_work_ok = !App.state.userProfile.floor_work_ok;
   const btn = document.getElementById('floor-work-toggle');
   if (btn) {
-    btn.textContent = userProfile.floor_work_ok ? 'On' : 'Off';
-    btn.classList.toggle('on', userProfile.floor_work_ok);
+    btn.textContent = App.state.userProfile.floor_work_ok ? 'On' : 'Off';
+    btn.classList.toggle('on', App.state.userProfile.floor_work_ok);
   }
   saveAppSettings();
 }
 
 function toggleMobilityPill(el) {
   const val = el.dataset.value;
-  const idx = userProfile.mobility_limits.indexOf(val);
+  const idx = App.state.userProfile.mobility_limits.indexOf(val);
   if (idx !== -1) {
-    userProfile.mobility_limits.splice(idx, 1);
+    App.state.userProfile.mobility_limits.splice(idx, 1);
     el.classList.remove('selected');
   } else {
-    userProfile.mobility_limits.push(val);
+    App.state.userProfile.mobility_limits.push(val);
     el.classList.add('selected');
   }
   saveAppSettings();
@@ -281,32 +282,32 @@ function syncProfileUI() {
   const agePills = document.getElementById('age-band-pills');
   if (agePills && agePills.querySelectorAll) {
     agePills.querySelectorAll('.pill').forEach(p => {
-      p.classList.toggle('selected', p.dataset.value === userProfile.age_band);
+      p.classList.toggle('selected', p.dataset.value === App.state.userProfile.age_band);
     });
   }
   // Fitness
   const fitPills = document.getElementById('fitness-pills');
   if (fitPills && fitPills.querySelectorAll) {
     fitPills.querySelectorAll('.pill').forEach(p => {
-      p.classList.toggle('selected', p.dataset.value === userProfile.fitness_level);
+      p.classList.toggle('selected', p.dataset.value === App.state.userProfile.fitness_level);
     });
   }
   // Floor work
   const floorBtn = document.getElementById('floor-work-toggle');
   if (floorBtn && floorBtn.textContent !== undefined) {
-    floorBtn.textContent = userProfile.floor_work_ok ? 'On' : 'Off';
-    floorBtn.classList.toggle('on', userProfile.floor_work_ok);
+    floorBtn.textContent = App.state.userProfile.floor_work_ok ? 'On' : 'Off';
+    floorBtn.classList.toggle('on', App.state.userProfile.floor_work_ok);
   }
   // Mobility limits
   const mobPills = document.getElementById('mobility-pills');
   if (mobPills && mobPills.querySelectorAll) {
     mobPills.querySelectorAll('.pill').forEach(p => {
-      p.classList.toggle('selected', userProfile.mobility_limits.indexOf(p.dataset.value) !== -1);
+      p.classList.toggle('selected', App.state.userProfile.mobility_limits.indexOf(p.dataset.value) !== -1);
     });
   }
   // Height
   const hEl = document.getElementById('set-height');
-  if (hEl) hEl.value = userProfile.height_cm || 170;
+  if (hEl) hEl.value = App.state.userProfile.height_cm || 170;
 
   updateProfileCount();
 }
@@ -314,11 +315,30 @@ function syncProfileUI() {
 function updateProfileCount() {
   const el = document.getElementById('profile-count');
   if (!el) return;
-  const bmi = window.capability.computeBmi(userWeightKg, userProfile.height_cm || 170);
-  const profileForFilter = { ...userProfile, bmi: bmi };
+  const bmi = window.capability.computeBmi(App.state.userWeightKg, App.state.userProfile.height_cm || 170);
+  const profileForFilter = { ...App.state.userProfile, bmi: bmi };
   const caps = window.capability.deriveCaps(profileForFilter);
   const total = DB.length;
-  const allowed = DB.filter(e => window.capability.isAllowed(e, caps, profileForFilter, exerciseSettings)).length;
+  const allowed = DB.filter(e => window.capability.isAllowed(e, caps, profileForFilter, App.state.exerciseSettings)).length;
   el.innerHTML = '<strong>' + allowed + '</strong> of ' + total + ' exercises available for your profile';
 }
 
+
+App.settings = {
+  FONT_STEPS,
+  applyTheme,
+  exportBackup,
+  importBackup,
+  loadAppSettings,
+  saveAppSettings,
+  saveHeightSetting,
+  saveWeightSetting,
+  selectProfilePill,
+  setTheme,
+  setUnits,
+  stepFont,
+  syncUnitsUI,
+  toggleFloorWork,
+  toggleMobilityPill
+};
+})();
