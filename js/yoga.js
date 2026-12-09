@@ -428,7 +428,7 @@
     return pose.requires_props.every(prop => yogaEquip.has(prop));
   }
 
-  function generateYogaWorkout(config, focusState, workoutArr, experience, yogaEquip) {
+  function generateYogaWorkout(config, focusState, workoutArr, experience, yogaEquip, userProfile) {
     const style = YOGA_STYLES[config.yogaStyle];
     if (!style) return;
 
@@ -447,8 +447,8 @@
 
     // ── Capability safety filter ─────────────────────
     const capability = (typeof window !== 'undefined' && window.capability) || {};
-    const profile = (typeof window !== 'undefined' && window.userProfile) ||
-                    (capability.DEFAULT_PROFILE || {});
+    // The caller passes the user's profile; fall back to the default only when absent.
+    const profile = userProfile || capability.DEFAULT_PROFILE || {};
     const caps = capability.deriveCaps ? capability.deriveCaps(profile) : null;
 
     function posePassesSafety(p) {
