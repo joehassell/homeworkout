@@ -625,14 +625,7 @@ html.is-native .is-native-only { display: flex; }
 .set-type-pill:active { transform: scale(0.94); }
 .set-type-pill.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-/* Per-set RPE overlay */
-.set-rpe-overlay {
-  display: none; position: fixed; inset: 0; z-index: 90;
-  background: rgba(0,0,0,0.82); align-items: center; justify-content: center;
-  flex-direction: column; gap: 16px; padding: 20px;
-}
-.set-rpe-overlay.active { display: flex; }
-.set-rpe-title { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+/* Per-set RPE pills (strength set overlay) */
 .set-rpe-pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .set-rpe-pill {
   width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--border);
@@ -645,7 +638,6 @@ html.is-native .is-native-only { display: flex; }
 .set-rpe-pill[data-rpe="8"] { border-color: var(--yellow); color: var(--yellow); }
 .set-rpe-pill[data-rpe="9"] { border-color: var(--orange); color: var(--orange); }
 .set-rpe-pill[data-rpe="10"] { border-color: var(--red); color: var(--red); }
-.set-rpe-skip { background: none; border: none; color: var(--text-dim); font-size: 0.9rem; cursor: pointer; padding: 10px 20px; touch-action: manipulation; }
 
 /* PR badge */
 .pr-badge {
