@@ -1094,6 +1094,48 @@ describe('Audit — DB metadata corrections', () => {
 // DONE
 // ═══════════════════════════════════════════════════
 
+// ═══════════════════════════════════════════════════
+// Yoga safety: the user's profile reaches the pose filter
+// ═══════════════════════════════════════════════════
+
+describe('Yoga — profile safety filter', () => {
+  const restricted = { ...window.capability.DEFAULT_PROFILE, age_band: '70+', floor_work_ok: false, mobility_limits: ['knees', 'lower_back'], height_cm: 168 };
+  function genYoga(style, dur) {
+    config = { type: 'yoga', duration: dur, intensity: 'moderate', sets: 1, yogaStyle: style, yogaExperience: 'confident' };
+    userProfile = { ...restricted };
+    userWeightKg = 70;
+    focusState = { ...DEFAULT_FOCUS };
+    yogaEquipment = new Set(['mat', 'wall']);
+    workout = [];
+    let err = null;
+    const orig = showGenError;
+    showGenError = (m) => { err = m; };
+    try { generateWorkout(); } finally { showGenError = orig; }
+    return err;
+  }
+
+  it('restricted profile gets no contraindicated poses', () => {
+    const prof = { ...restricted, bmi: window.capability.computeBmi(70, 168) };
+    const caps = window.capability.deriveCaps(prof);
+    for (const style of ['vinyasa', 'hatha', 'power']) {
+      for (let i = 0; i < 10; i++) {
+        genYoga(style, 30);
+        assert(workout.length > 0, `${style}: expected a session`);
+        for (const w of workout) {
+          assert(window.capability.isAllowed(w.exercise, caps, prof, {}),
+            `${style}: "${w.exercise.name}" is not allowed for this profile`);
+        }
+      }
+    }
+  });
+
+  it('refuses a near-empty session instead of showing one', () => {
+    const err = genYoga('yin', 30);
+    assert(err && /rules out most poses/.test(err), `expected a refusal, got ${err}`);
+    assertEqual(workout.length, 0);
+  });
+});
+
 // Golden master for the generator and other randomised builders.
 require('./characterisation/golden.test.js');
 

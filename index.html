@@ -3421,9 +3421,17 @@ function generateWorkout() {
   activeTemplateName = null;
   // Yoga uses its own generator path
   if (config.type === 'yoga') {
-    window.yoga.generateYogaWorkout(config, focusState, workout, config.yogaExperience, yogaEquipment);
+    const yogaProfile = { ...userProfile, bmi: window.capability.computeBmi(userWeightKg, userProfile.height_cm || 170) };
+    window.yoga.generateYogaWorkout(config, focusState, workout, config.yogaExperience, yogaEquipment, yogaProfile);
     if (workout.length === 0) {
       showGenError('Session too short for this yoga style. Try a longer duration.');
+      return;
+    }
+    // With the profile's safety limits applied, some styles (Yin, Restorative)
+    // have almost no allowed poses. Refuse rather than show a near-empty session.
+    if (workoutScheduledSec() < config.duration * 60 * 0.5) {
+      showGenError('Your profile rules out most poses in this yoga style. Try Hatha or Vinyasa instead.');
+      workout = [];
       return;
     }
     showScreen('preview');
