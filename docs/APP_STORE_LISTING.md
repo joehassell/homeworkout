@@ -92,7 +92,7 @@ workout,timer,HIIT,strength,exercise,generator,fitness,home,training,watch,healt
 | Pro Lifetime | `com.nomaen.homeworkout.pro.lifetime` | NZ$59 |
 | Founders Lifetime | `com.nomaen.homeworkout.pro.lifetime.founders` | NZ$39 (first 1,000) |
 
-See `docs/APP_STORE_CONNECT_HANDOFF.md` for full pricing per territory.
+See `docs/archive/APP_STORE_CONNECT_HANDOFF.md` for full pricing per territory.
 
 ## Screenshots
 

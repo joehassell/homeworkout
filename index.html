@@ -612,19 +612,6 @@
   <button onclick="dismissIosFsHint()">Got it</button>
 </div>
 
-<!-- PER-SET RPE OVERLAY -->
-<div class="set-rpe-overlay" id="set-rpe-overlay">
-  <div class="set-rpe-title">Rate this set (RPE)</div>
-  <div class="set-rpe-pills">
-    <button class="set-rpe-pill" data-rpe="6" onclick="selectSetRpe(6)">6</button>
-    <button class="set-rpe-pill" data-rpe="7" onclick="selectSetRpe(7)">7</button>
-    <button class="set-rpe-pill" data-rpe="8" onclick="selectSetRpe(8)">8</button>
-    <button class="set-rpe-pill" data-rpe="9" onclick="selectSetRpe(9)">9</button>
-    <button class="set-rpe-pill" data-rpe="10" onclick="selectSetRpe(10)">10</button>
-  </div>
-  <button class="set-rpe-skip" onclick="selectSetRpe(null)">Skip</button>
-</div>
-
 <!-- STRENGTH SET ENTRY (weight/reps/RPE overlay during rest) -->
 <div class="strength-set-overlay" id="strength-set-overlay">
   <div class="strength-set-card">
@@ -792,11 +779,8 @@ function kgToLb(kg) { return kg * 2.20462; }
 function lbToKg(lb) { return lb / 2.20462; }
 function cmToFtIn(cm) { const totalIn = cm / 2.54; const ft = Math.floor(totalIn / 12); const inches = Math.round(totalIn % 12); return ft + "'" + inches + '"'; }
 function ftInToCm(ft, inches) { return (ft * 12 + inches) * 2.54; }
-function displayWeight(kg) { return userUnits === 'imperial' ? kgToLb(kg).toFixed(1) : kg.toFixed(1); }
 function displayWeightUnit() { return userUnits === 'imperial' ? 'lb' : 'kg'; }
-function displayHeight(cm) { return userUnits === 'imperial' ? cmToFtIn(cm) : cm + ''; }
 function displayHeightUnit() { return userUnits === 'imperial' ? '' : 'cm'; }
-function parseWeightInput(val) { return userUnits === 'imperial' ? lbToKg(parseFloat(val)) : parseFloat(val); }
 function parseHeightInput(val) {
   if (userUnits === 'imperial') {
     // Parse ft'in" or just a number (treated as inches)
@@ -853,7 +837,6 @@ function cacheTimerEls() {
 const YOGA_PHASE_LABELS = { centering:'CENTERING', 'sun-sal':'SUN SALUTATION', standing:'STANDING', balance:'BALANCE', floor:'FLOOR', seated:'SEATED', 'core-flow':'CORE FLOW', supported:'SUPPORTED', savasana:'SAVASANA' };
 const POST_WARMUP_LABEL = 'Rest  - get ready';
 let currentSetType = 'normal';          // set type for strength mode
-let pendingSetRpeResolve = null;        // resolve callback for per-set RPE overlay
 let strengthSetLog = [];                // per-set log for current workout [{name, type, reps, weight_kg, rpe}]
 let wasPausedBeforeInfo = false;
 let soundEnabled = true;
@@ -1097,18 +1080,12 @@ function toggleMusicBubble() {
   }
 }
 
-function openMusicPlayer() { if (!musicBubbleOpen) toggleMusicBubble(); }
-function closeMusicPlayer() { if (musicBubbleOpen) toggleMusicBubble(); }
 
 function seekMusic(val) {
   if (!musicAvailable) return;
   window.Capacitor.Plugins.MusicPlugin.seek({ time: parseFloat(val) });
 }
 
-function setMusicVolume(val) {
-  // System volume can't be set programmatically on iOS (security restriction).
-  // The slider acts as visual feedback; actual volume is controlled via hardware buttons.
-}
 
 function musicToggle() {
   if (!isNative()) return;
@@ -2633,16 +2610,7 @@ function syncYogaEquipmentUI() {
 // ═══════════════════════════════════════════════════
 let exlibFilters = { body: null, equip: null, diff: null };
 
-function showExerciseLibrary() {
-  // Navigate to library and switch to exercises tab
-  navTo('library');
-  switchLibTab('exercises');
-}
 
-function closeExerciseLibrary() {
-  navTo('library');
-  switchLibTab('workouts');
-}
 
 function toggleExlibFilter(el) {
   const filterType = el.dataset.filter;
@@ -3942,9 +3910,6 @@ const EQUIPMENT_ICON = {
   'reverse hyper':'selectorized-machine.svg',
 };
 
-function equipmentIconUrl(equipId) {
-  return 'img/equipment/' + (EQUIPMENT_ICON[equipId] || 'equipment-default.svg');
-}
 
 // ── Workout structure helpers ────────────────────────────────
 // All assume the layout: [warmup...][main set 0...][main set 1...]...[cooldown...]
@@ -4297,19 +4262,6 @@ function resetSetType() {
 }
 
 // ── Per-Set RPE overlay ──
-function showSetRpeOverlay() {
-  return new Promise(resolve => {
-    pendingSetRpeResolve = resolve;
-    document.getElementById('set-rpe-overlay').classList.add('active');
-  });
-}
-function selectSetRpe(val) {
-  document.getElementById('set-rpe-overlay').classList.remove('active');
-  if (pendingSetRpeResolve) {
-    pendingSetRpeResolve(val);
-    pendingSetRpeResolve = null;
-  }
-}
 
 // ── Plate Calculator ──
 const STANDARD_PLATES_KG = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -5030,10 +4982,6 @@ function dismissIosFsHint() {
 function stopWorkout() {
   timerState.running = false;
   clearInterval(timerState.intervalId);
-  // Dismiss any pending RPE overlay (its Promise will guard on timerState.running)
-  const rpeOverlay = document.getElementById('set-rpe-overlay');
-  if (rpeOverlay) rpeOverlay.classList.remove('visible');
-  if (pendingSetRpeResolve) { pendingSetRpeResolve(null); pendingSetRpeResolve = null; }
   if (pendingStrengthSetResolve) { pendingStrengthSetResolve({ weight: null, reps: null, rpe: null }); pendingStrengthSetResolve = null; }
   const strengthOverlay = document.getElementById('strength-set-overlay');
   if (strengthOverlay) strengthOverlay.classList.remove('active');
@@ -5794,14 +5742,6 @@ function loadOrGeneratePlan() {
   return plan;
 }
 
-function refreshPlan() {
-  localStorage.removeItem('wk_weekly_plan');
-  const plan = generateWeeklyPlan();
-  const payload = { weekStart: todayString(), plan: plan };
-  localStorage.setItem('wk_weekly_plan', JSON.stringify(payload));
-  cloudPush('wk_weekly_plan');
-  renderPlanCard(plan);
-}
 
 function renderPlanCard(plan) {
   if (!plan) plan = loadOrGeneratePlan();
@@ -5852,18 +5792,6 @@ function applySuggestionAndGenerate() {
   generateWorkout();
 }
 
-function leastDoneType() {
-  const allTypes = ['strength', 'hiit', 'conditioning', 'functional', 'yoga'];
-  const recent = getRecentSessionTypes(7);
-  const counts = {};
-  allTypes.forEach(t => counts[t] = 0);
-  recent.forEach(t => { if (counts[t] !== undefined) counts[t]++; });
-  let min = Infinity, best = allTypes[0];
-  allTypes.forEach(t => {
-    if (counts[t] < min) { min = counts[t]; best = t; }
-  });
-  return best;
-}
 
 function surpriseMe() {
   clearGenError();

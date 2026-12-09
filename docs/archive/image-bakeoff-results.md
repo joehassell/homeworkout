@@ -2,7 +2,7 @@
 
 **Date:** 30 April 2026  
 **Tester:** Automated generation run via Claude (Cowork session)  
-**Brief:** See `docs/image-bakeoff.md` for full prompt text and scoring rubric.
+**Brief:** See `docs/archive/image-bakeoff.md` for full prompt text and scoring rubric.
 
 ---
 
@@ -254,8 +254,8 @@ Scoring rubric: **A** = Anatomy · **P** = Pose readability · **S** = Style con
 
 ## File references
 
-- Full prompt text: `docs/image-bakeoff.md`
-- Scoring rubric: `docs/image-bakeoff.md` → Scoring rubric section
+- Full prompt text: `docs/archive/image-bakeoff.md`
+- Scoring rubric: `docs/archive/image-bakeoff.md` → Scoring rubric section
 - Prompt library (161 exercises): `scripts/output/exercise-prompts.json`
 - Generation runner spec: `IMAGE_GENERATION_HANDOFF.md` → Step 2
 - Grok Imagine: https://grok.com/imagine
