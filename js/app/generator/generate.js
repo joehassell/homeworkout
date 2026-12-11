@@ -22,6 +22,31 @@
   'use strict';
   const G = (window.App = window.App || {}).generator = window.App.generator || {};
 
+  // Warmup + `sets` rounds of the main exercises + cooldown, with rests set
+  // and the total reconciled to totalSec. Cooldown entries are copied because
+  // reconcileTotalTime lengthens them in place.
+  function buildTimed(warmupEntries, mainExercises, cooldownEntries, sets, totalSec, config) {
+    const workout = [...warmupEntries];
+    for (let s = 0; s < sets; s++) {
+      mainExercises.forEach(ex => workout.push(G.buildMainEntry(ex, config.type, config.intensity, s)));
+    }
+    cooldownEntries.forEach(e => workout.push({ ...e }));
+
+    // Apply the intra/inter-set rest pattern based on position.
+    G.applyInterSetRest(workout, config);
+    // Clamp: intra-set rest should not exceed the exercise's work time (end-of-set rests exempt)
+    if (config.type !== 'strength') {
+      workout.forEach(e => {
+        if (e.section === 'main' && !e.restReason && e.workSec > 0 && e.restSec > e.workSec) {
+          e.restSec = e.workSec;
+        }
+      });
+    }
+    // Reconcile total time so it matches the user-selected duration.
+    G.reconcileTotalTime(workout, totalSec, config);
+    return workout;
+  }
+
   function generateYoga(input) {
     const { config } = input;
     const profile = { ...input.profile, bmi: window.capability.computeBmi(input.weightKg, input.profile.height_cm || 170) };
@@ -153,29 +178,18 @@
       return keep('No cooldown movements available. Make sure a mat is selected.');
     }
 
-    const workout = [...warmupEntries];
-    for (let s = 0; s < sets; s++) {
-      mainExercises.forEach(ex => workout.push(G.buildMainEntry(ex, config.type, config.intensity, s)));
-    }
-    cooldownEntries.forEach(e => workout.push(e));
-
-    // Apply the intra/inter-set rest pattern based on position.
-    G.applyInterSetRest(workout, config);
-    // Clamp: intra-set rest should not exceed the exercise's work time (end-of-set rests exempt)
-    if (config.type !== 'strength') {
-      workout.forEach(e => {
-        if (e.section === 'main' && !e.restReason && e.workSec > 0 && e.restSec > e.workSec) {
-          e.restSec = e.workSec;
-        }
-      });
-    }
-    // Reconcile total time so it matches the user-selected duration.
-    G.reconcileTotalTime(workout, totalSec, config);
-
-    // If we still can't fit the requested duration, refuse rather than silently overshoot.
+    // Build and time the session. If the picked main block overshoots the
+    // duration, drop the last-picked exercise (required patterns are picked
+    // first) and try again; refuse only when even one exercise won't fit.
     const tolSec = 30;
-    if (G.scheduledSec(workout) > totalSec + tolSec) {
-      return clear('Cannot fit ' + sets + ' set' + (sets === 1 ? '' : 's') + ' in ' + config.duration + ' min with the minimum rest. Try fewer sets or a longer session.');
+    let workout;
+    for (;;) {
+      workout = buildTimed(warmupEntries, mainExercises, cooldownEntries, sets, totalSec, config);
+      if (G.scheduledSec(workout) <= totalSec + tolSec) break;
+      if (mainExercises.length <= 1) {
+        return clear('Cannot fit ' + sets + ' set' + (sets === 1 ? '' : 's') + ' in ' + config.duration + ' min with the minimum rest. Try fewer sets or a longer session.');
+      }
+      usedNames.delete(mainExercises.pop().name);
     }
 
     labelPhases(workout);
