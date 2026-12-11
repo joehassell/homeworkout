@@ -145,4 +145,21 @@ test.describe('Capacitor plugin mock call verification', () => {
     const endCalls = await app.pluginCallCount('HealthKitPlugin.endWorkout');
     expect(endCalls).toBeGreaterThan(0);
   });
+  test('watch "skip" control skips the current phase like the phone Skip button (native mode)', async ({ page }) => {
+    await app.launch();
+    await page.evaluate(() => { window.Capacitor.isNativePlatform = () => true; });
+    await page.evaluate(() => App.watch.initWatchConnectivity());
+    await app.selectType('hiit');
+    await app.selectDuration('20');
+    await app.generate();
+    await app.startWorkout();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const before = await page.evaluate(() => ({ idx: App.state.timerState.idx, phase: App.state.timerState.phase }));
+    await page.evaluate(() => window.Capacitor.Plugins.WatchConnectivityPlugin._emit('watchControl', { action: 'skip' }));
+    const after = await page.evaluate(() => ({ idx: App.state.timerState.idx, phase: App.state.timerState.phase, skipped: App.state.timerState.skippedExercises.slice() }));
+    expect(errors).toEqual([]);
+    expect(after).not.toEqual({ ...before, skipped: after.skipped });
+    expect(after.skipped).toContain(before.idx);
+  });
 });

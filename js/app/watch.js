@@ -41,10 +41,8 @@ function initWatchConnectivity() {
           if (App.state.timerState.running && App.state.timerState.paused) App.timerUi.togglePause();
           break;
         case 'skip':
-          // Known bug, left for a separate fix: skipExercise has never existed,
-          // so the watch's skip button throws here.
-          // eslint-disable-next-line no-undef
-          if (App.state.timerState.running) skipExercise();
+          // Same as the phone's Skip button.
+          if (App.state.timerState.running) App.timerUi.skipPhase();
           break;
         case 'restart':
           if (App.state.timerState.running) {
