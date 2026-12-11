@@ -11,7 +11,6 @@
 //   goals,         // ordered goal ids, up to 3
 //   db,            // exercise list (DB from js/exercises.js)
 //   typeEquipment, // optional; defaults to App.generator.TYPE_EQUIPMENT
-//   prevWorkout,   // the current workout (yoga starts from a copy of it)
 // }
 //
 // Returns { workout, error }. `workout` is the array the app should hold
@@ -51,8 +50,9 @@
     const { config } = input;
     const profile = { ...input.profile, bmi: window.capability.computeBmi(input.weightKg, input.profile.height_cm || 170) };
     // The yoga generator fills the array in place and leaves it untouched when
-    // the session is too short, so give it a copy of the current workout.
-    const workout = input.prevWorkout.slice();
+    // the session is too short, so start empty: a too-short session is then
+    // refused instead of showing the previous workout again.
+    const workout = [];
     window.yoga.generateYogaWorkout(config, input.focus, workout, config.yogaExperience, input.yogaEquipment, profile);
     if (workout.length === 0) {
       return { workout, error: 'Session too short for this yoga style. Try a longer duration.' };
