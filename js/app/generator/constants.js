@@ -79,6 +79,9 @@
   G.COOLDOWN_PER_MOVE = 60;      // 5 holds at 60s = 300s
   G.WARMUP_PER_MOVE = 60;        // 60s per warmup movement (3-5 movements typical)
   G.PULSE_RAISER_DUR = 60;
+  // Push moves HIIT falls back to when its own pool has no push (generate.js).
+  G.HIIT_PUSH_FALLBACK = ['Knee Push-Ups', 'Wall Push-Ups'];
+
   G.LOADED_EQUIP = ['dumbbell', 'kettlebell', 'barbell'];
 
   G.cooldownCatsFor = function (type) {

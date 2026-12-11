@@ -376,3 +376,36 @@ describe('Generator — sessions fit the chosen duration', () => {
     });
   }
 });
+
+// ═══════════════════════════════════════════════════
+// HIIT: every workout has a push as well as a pull
+// ═══════════════════════════════════════════════════
+
+describe('HIIT — push balance', () => {
+  const profiles = {
+    beginner: { ...window.capability.DEFAULT_PROFILE, fitness_level: 'beginner', height_cm: 175 },
+    elderly: { ...window.capability.DEFAULT_PROFILE, fitness_level: 'beginner', age_band: '70+', bmi: 26,
+      floor_work_ok: false, mobility_limits: ['knees', 'lower_back'], height_cm: 168 },
+  };
+  for (const [name, profile] of Object.entries(profiles)) {
+    it(`HIIT for a ${name} includes a push`, () => {
+      for (let seed = 1; seed <= 10; seed++) {
+        seedRandom(seed);
+        const res = App.generator.generate({
+          config: { type: 'hiit', duration: 30, intensity: 'moderate', sets: 2, yogaStyle: 'vinyasa' },
+          equipment: new Set(['bodyweight', 'mat', 'dumbbell', 'kettlebell', 'barbell', 'bench', 'resistance band', 'chinup bar']),
+          yogaEquipment: new Set(['mat']),
+          profile, weightKg: 75,
+          settings: { ...window.capability.DEFAULT_EXERCISE_SETTINGS },
+          focus: { ...App.generator.DEFAULT_FOCUS },
+          goals: [], db: DB, prevWorkout: [],
+        });
+        restoreRandom();
+        assertEqual(res.error, null, `seed ${seed}: ${res.error}`);
+        const main = res.workout.filter(w => w.section === 'main');
+        assert(main.some(w => w.exercise.cat === 'push-h' || w.exercise.cat === 'push-v'),
+          `seed ${seed}: no push in ${main.map(w => w.exercise.name).join(', ')}`);
+      }
+    });
+  }
+});
