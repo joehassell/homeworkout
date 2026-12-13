@@ -42,6 +42,9 @@ describe('iOS — UI tests are wired up and run on the newest iOS', () => {
     assert(/productType = "com\.apple\.product-type\.bundle\.ui-testing"/.test(pbx), 'no UI-testing target');
     assert(/name = AppUITests;/.test(pbx), 'AppUITests target missing');
     assert(/TEST_TARGET_NAME = App;/.test(pbx), 'AppUITests must target App');
+    const uiConfigs = pbx.split('PRODUCT_BUNDLE_IDENTIFIER = com.nomaen.homeworkout.uitests;').length - 1;
+    const named = (pbx.match(/uitests;\s*PRODUCT_NAME = "\$\(TARGET_NAME\)";/g) || []).length;
+    assert(uiConfigs === 2 && named === 2, 'AppUITests Debug and Release need PRODUCT_NAME, or the build makes "-Runner.app"');
   });
 
   it('every Swift file in ios/App/AppUITests is compiled into the target', () => {

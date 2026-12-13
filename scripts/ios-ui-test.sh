@@ -160,7 +160,8 @@ for s in "${ONLY[@]+"${ONLY[@]}"}"; do ONLY_ARGS+=("-only-testing:AppUITests/$s"
 # ---------------------------------------------------------------- Build
 if [[ $SYNC -eq 1 ]]; then
   log "Building web bundle and syncing into the iOS project"
-  (cd "$REPO_ROOT" && npm run build:web --silent && npx cap sync ios >/dev/null)
+  (cd "$REPO_ROOT" && npm run build:web) || die "npm run build:web failed"
+  (cd "$REPO_ROOT" && npx cap sync ios) || die "npx cap sync ios failed"
 fi
 
 # In CI there is no Apple account: sign ad hoc for the simulator. Locally the
@@ -209,6 +210,18 @@ while IFS=$'\t' read -r udid name; do
     summary "| $name | ✅ passed |"
   else
     log "FAIL $name (results: $result)"
+    # Print each failing test with its message, so CI logs say why.
+    xcrun xcresulttool get test-results tests --path "$result" 2>/dev/null | python3 -c '
+import json, sys
+def walk(n, path=""):
+    if n.get("nodeType") == "Test Case" and n.get("result") == "Failed":
+        msgs = [c["name"] for c in n.get("children", []) if c.get("nodeType") == "Failure Message"]
+        print("  FAILED " + n["name"] + ": " + " | ".join(msgs or ["(no message)"]))
+    for c in n.get("children", []):
+        walk(c)
+for t in json.load(sys.stdin).get("testNodes", []):
+    walk(t)
+' || true
     summary "| $name | ❌ failed |"
     failed+=("$name")
   fi
