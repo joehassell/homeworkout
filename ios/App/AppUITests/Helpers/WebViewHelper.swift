@@ -26,6 +26,13 @@ struct WebViewHelper {
         element(label).waitForExistence(timeout: timeout)
     }
 
+    /// Static text with exactly this label, such as a screen heading. Unlike
+    /// `element(_:)` it never matches a button, so "History" finds the
+    /// History screen's heading and not the History tab.
+    func staticText(_ text: String) -> XCUIElement {
+        webView.staticTexts[text]
+    }
+
     /// Wait for specific text to appear in the web view.
     func waitForText(_ text: String, timeout: TimeInterval = 10) -> Bool {
         webView.staticTexts[text].waitForExistence(timeout: timeout) || exists(text, timeout: 1)

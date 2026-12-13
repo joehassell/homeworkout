@@ -11,6 +11,11 @@ class AppUITestCase: XCTestCase {
     /// brand-new simulator runtime in CI can be slow.
     let launchTimeout: TimeInterval = 60
 
+    /// The app asks for HealthKit access right after its first screen renders,
+    /// once per install. Once that prompt has been answered (or has stayed
+    /// away for a full wait) later tests in this run only take a quick look.
+    private static var healthPromptSettled = false
+
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
@@ -37,6 +42,31 @@ class AppUITestCase: XCTestCase {
         web.waitForWebView(timeout: launchTimeout)
         XCTAssertTrue(web.waitForText("Workout Builder", timeout: launchTimeout),
                       "Workout Builder screen did not render", file: file, line: line)
+        dismissHealthPromptIfPresent(file: file, line: line)
+    }
+
+    /// Answers the system "Health Access" sheet with Don't Allow. On a fresh
+    /// simulator it covers the web view, so every tap would land on it.
+    func dismissHealthPromptIfPresent(file: StaticString = #filePath, line: UInt = #line) {
+        let sheet = app.navigationBars["Health Access"]
+        let wait: TimeInterval = Self.healthPromptSettled ? 1 : 8
+        guard sheet.waitForExistence(timeout: wait) else {
+            Self.healthPromptSettled = true
+            return
+        }
+        let dontAllow = app.staticTexts.matching(
+            NSPredicate(format: "label IN %@", ["Don\u{2019}t Allow", "Don't Allow"])).firstMatch
+        XCTAssertTrue(dontAllow.waitForExistence(timeout: 5), "Health Access sheet has no Don't Allow",
+                      file: file, line: line)
+        // The buttons sit below the list of data types: scroll down to them.
+        for _ in 0..<6 where !dontAllow.isHittable {
+            app.tables.firstMatch.swipeUp()
+        }
+        dontAllow.tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "Health Access sheet did not close",
+                      file: file, line: line)
+        Self.healthPromptSettled = true
+        assertRunning("after answering the Health Access prompt", file: file, line: line)
     }
 
     /// Generates a workout from the builder and waits for the preview screen.
@@ -51,9 +81,19 @@ class AppUITestCase: XCTestCase {
     /// Sends the app to the background, waits, and brings it back.
     func backgroundAndResume(after seconds: TimeInterval = 3, file: StaticString = #filePath, line: UInt = #line) {
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10)
-                      || app.wait(for: .runningBackgroundSuspended, timeout: 5),
-                      "App did not go to the background", file: file, line: line)
+        // Home Screen in front is what "backgrounded" means. Ask with wait(for:)
+        // rather than read `state`: a plain read can return a stale value.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 10),
+                      "Home Screen did not come to the front", file: file, line: line)
+        let deadline = Date().addingTimeInterval(10)
+        var inBackground = false
+        while !inBackground && Date() < deadline {
+            inBackground = app.wait(for: .runningBackgroundSuspended, timeout: 1)
+                || app.wait(for: .runningBackground, timeout: 1)
+        }
+        XCTAssertTrue(inBackground, "App did not go to the background (state \(app.state.rawValue))",
+                      file: file, line: line)
         Thread.sleep(forTimeInterval: seconds)
         app.activate()
         assertRunning("after returning from the background", file: file, line: line)

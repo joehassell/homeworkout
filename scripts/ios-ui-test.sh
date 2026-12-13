@@ -31,6 +31,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PROJECT="$REPO_ROOT/ios/App/App.xcodeproj"
 OUT="$REPO_ROOT/build/uitest"
 DERIVED="$OUT/DerivedData"
+BUNDLE_ID="com.nomaen.homeworkout"
 
 SUITE="core"
 DEVICES="newest"
@@ -85,14 +86,15 @@ case "$XCODE" in
     fi ;;
   *) die "Unknown --xcode: $XCODE" ;;
 esac
-XCODE_VERSION=$(xcodebuild -version | head -1)
+# sed, not head: head exits early and pipefail turns the SIGPIPE into exit 141.
+XCODE_VERSION=$(xcodebuild -version | sed -n 1p)
 log "Using $XCODE_VERSION ($(xcode-select -p 2>/dev/null || true)${DEVELOPER_DIR:+, DEVELOPER_DIR=$DEVELOPER_DIR})"
 
 # ---------------------------------------------------------------- Runtime + devices
 # Pick with python3 (on every macOS runner and dev Mac) from simctl's JSON.
 pick() {
   xcrun simctl list -j | python3 -c '
-import json, sys
+import json, re, sys
 mode = sys.argv[1]
 d = json.load(sys.stdin)
 def ver(s): return tuple(int(x) for x in s.split("."))
@@ -100,15 +102,26 @@ rts = [r for r in d["runtimes"] if r.get("platform", "iOS") == "iOS"
        and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS")
        and r.get("isAvailable", True)]
 if not rts: sys.exit("no iOS simulator runtime installed")
-rt = max(rts, key=lambda r: ver(r["version"]))
-# simctl lists device types oldest to newest; use that as the model order.
-order = {t["identifier"]: i for i, t in enumerate(d["devicetypes"])}
-devs = [x for x in d["devices"].get(rt["identifier"], []) if x.get("isAvailable", True)]
-devs.sort(key=lambda x: order.get(x["deviceTypeIdentifier"], -1))
+top = max(ver(r["version"]) for r in rts)
+# A new model can ship with its own runtime of the same iOS version
+# (e.g. ...SimRuntime.iOS-27-2-iPhone19-4): take every runtime at the top
+# version. The plain one (shortest id) is the one to create devices on.
+newest = sorted((r for r in rts if ver(r["version"]) == top), key=lambda r: len(r["identifier"]))
+# Order models by their hardware id (iPhone19,4 > iPhone19,3 > iPhone18,5),
+# not by list position: simctl does not promise an order.
+def model(t):
+    m = re.search(r"(\d+),(\d+)$", t.get("modelIdentifier", ""))
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+models = {t["identifier"]: model(t) for t in d["devicetypes"]}
+if mode == "runtime":
+    print(newest[0]["version"] + "\t" + newest[0]["identifier"]); sys.exit()
+if mode == "newest-type":
+    t = max((t for t in d["devicetypes"] if t.get("productFamily") == "iPhone"), key=model)
+    print(t["identifier"] + "\t" + t["name"]); sys.exit()
+devs = [x for r in newest for x in d["devices"].get(r["identifier"], []) if x.get("isAvailable", True)]
+devs.sort(key=lambda x: models.get(x["deviceTypeIdentifier"], (0, 0)))
 phones = [x for x in devs if x["name"].startswith("iPhone")]
 pads = [x for x in devs if x["name"].startswith("iPad")]
-if mode == "runtime":
-    print(rt["version"] + "\t" + rt["identifier"]); sys.exit()
 if mode == "newest": chosen = phones[-1:]
 elif mode == "iphones": chosen = phones
 elif mode == "all": chosen = phones + pads[-1:]
@@ -127,10 +140,7 @@ fi
 if [[ -z "$DEVICE_LINES" ]]; then
   # A fresh runtime can arrive with no devices. Create one from the newest
   # iPhone device type rather than skipping the runtime.
-  newest_type=$(xcrun simctl list -j devicetypes | python3 -c '
-import json, sys
-t = [x for x in json.load(sys.stdin)["devicetypes"] if x.get("productFamily") == "iPhone"]
-print(t[-1]["identifier"] + "\t" + t[-1]["name"])')
+  newest_type=$(pick newest-type)
   IFS=$'\t' read -r type_id type_name <<< "$newest_type"
   log "No iPhone simulator on iOS $RUNTIME_VERSION; creating $type_name"
   udid=$(xcrun simctl create "$type_name" "$type_id" "$RUNTIME_ID")
@@ -184,6 +194,10 @@ while IFS=$'\t' read -r udid name; do
   rm -rf "$result"
   log "Testing on $name (iOS $RUNTIME_VERSION)"
   xcrun simctl boot "$udid" 2>/dev/null || true
+  xcrun simctl bootstatus "$udid" -b >/dev/null
+  # The app asks for Apple Music access at launch (music integration). Grant
+  # it up front: XCTest's own alert handler swallows the tap that finds it.
+  xcrun simctl privacy "$udid" grant media-library "$BUNDLE_ID" 2>/dev/null || true
   if xcodebuild test-without-building \
       -project "$PROJECT" -scheme App \
       -destination "id=$udid" \

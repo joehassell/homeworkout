@@ -9,8 +9,9 @@ final class NavigationTests: AppUITestCase {
     }
 
     func testHistoryTab() throws {
+        XCTAssertFalse(web.staticText("History").exists, "History heading showing before the tab was tapped")
         web.tap("History")
-        XCTAssertTrue(web.waitForText("Last 12 weeks", timeout: 10), "History screen did not open")
+        XCTAssertTrue(web.staticText("History").waitForExistence(timeout: 10), "History screen did not open")
     }
 
     func testLibraryTab() throws {
@@ -21,13 +22,15 @@ final class NavigationTests: AppUITestCase {
     }
 
     func testSettingsTab() throws {
+        XCTAssertFalse(web.staticText("Settings").exists, "Settings heading showing before the tab was tapped")
         web.tap("Settings")
-        XCTAssertTrue(web.waitForText("Profile", timeout: 10), "Settings screen did not open")
+        XCTAssertTrue(web.staticText("Settings").waitForExistence(timeout: 10), "Settings screen did not open")
+        XCTAssertTrue(web.staticText("PROFILE").waitForExistence(timeout: 5), "Settings PROFILE section missing")
     }
 
     func testBackToBuildTab() throws {
         web.tap("Settings")
-        XCTAssertTrue(web.waitForText("Profile", timeout: 10))
+        XCTAssertTrue(web.staticText("Settings").waitForExistence(timeout: 10), "Settings screen did not open")
         web.tap("Build")
         XCTAssertTrue(web.waitForText("Workout Builder", timeout: 10), "Build tab did not return to builder")
     }
