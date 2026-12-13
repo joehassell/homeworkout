@@ -33,3 +33,55 @@ describe('iOS — UIScene lifecycle (iOS 27 launch crash)', () => {
     assert(maj > 8 || (maj === 8 && min >= 5), `capacitor-swift-pm ${m[1]}.${m[2]} lacks SceneDelegateProxy`);
   });
 });
+
+describe('iOS — UI tests are wired up and run on the newest iOS', () => {
+  const root = path.join(__dirname, '..', '..');
+  const pbx = fs.readFileSync(path.join(root, 'ios', 'App', 'App.xcodeproj', 'project.pbxproj'), 'utf8');
+
+  it('AppUITests is a UI-testing target that tests App', () => {
+    assert(/productType = "com\.apple\.product-type\.bundle\.ui-testing"/.test(pbx), 'no UI-testing target');
+    assert(/name = AppUITests;/.test(pbx), 'AppUITests target missing');
+    assert(/TEST_TARGET_NAME = App;/.test(pbx), 'AppUITests must target App');
+  });
+
+  it('every Swift file in ios/App/AppUITests is compiled into the target', () => {
+    const dir = path.join(root, 'ios', 'App', 'AppUITests');
+    const files = [];
+    (function walk(d) {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        if (e.isDirectory()) walk(path.join(d, e.name));
+        else if (e.name.endsWith('.swift')) files.push(e.name);
+      }
+    })(dir);
+    assert(files.length >= 5, 'expected the UI test files');
+    for (const f of files) {
+      assert(pbx.includes(`/* ${f} in Sources */`), `${f} is not in a Sources build phase, so it never runs`);
+    }
+  });
+
+  it('the shared App scheme runs AppUITests', () => {
+    const scheme = fs.readFileSync(path.join(root, 'ios', 'App', 'App.xcodeproj', 'xcshareddata', 'xcschemes', 'App.xcscheme'), 'utf8');
+    const testable = scheme.match(/<TestableReference[\s\S]*?<\/TestableReference>/);
+    assert(testable, 'scheme has no testables');
+    assert(testable[0].includes('BlueprintName = "AppUITests"'), 'AppUITests not in the scheme');
+    assert(testable[0].includes('skipped = "NO"'), 'AppUITests is skipped in the scheme');
+  });
+
+  it('CI never pins an Xcode, iOS or iPhone version', () => {
+    const wf = fs.readFileSync(path.join(root, '.github', 'workflows', 'ios.yml'), 'utf8')
+      .split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
+    for (const re of [/runs-on:\s*macos-\d/, /runs-on:\s*xcode-\d/, /Xcode_\d/, /iPhone \d/, /\bOS=\d/]) {
+      assert(!re.test(wf), `ios.yml pins a version (${re}); the newest must be discovered`);
+    }
+    assert(wf.includes('scripts/ios-ui-test.sh'), 'ios.yml must run scripts/ios-ui-test.sh');
+    assert(/schedule:/.test(wf), 'ios.yml needs a scheduled run to catch new iOS releases');
+  });
+
+  it('release.sh runs the launch gate before archiving', () => {
+    const rel = fs.readFileSync(path.join(root, 'scripts', 'release.sh'), 'utf8');
+    const body = rel.slice(rel.indexOf('cmd_release() {'));
+    const gate = body.indexOf('launch_gate');
+    assert(gate > 0, 'cmd_release does not call launch_gate');
+    assert(gate < body.indexOf('archive_and_export'), 'launch_gate must run before archive_and_export');
+  });
+});

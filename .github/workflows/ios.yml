@@ -1,0 +1,110 @@
+name: iOS UI tests
+
+# Runs the XCUITest suite on the newest Xcode, newest iOS simulator runtime
+# and newest iPhones GitHub offers. Nothing below names an Xcode, iOS or
+# iPhone version: the runner image is discovered from GitHub's runner-images
+# list, and scripts/ios-ui-test.sh picks the newest runtime and devices on it.
+# The weekly run catches new Xcode/iOS/iPhone releases even when no code
+# changes, and opens an issue when they break the app.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 18 * * 1"   # Mondays 18:00 UTC (Tuesday morning in NZ)
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  discover:
+    name: Find newest macOS image
+    runs-on: ubuntu-latest
+    outputs:
+      label: ${{ steps.find.outputs.label }}
+    steps:
+      - id: find
+        run: |
+          # GitHub publishes one runner label per Xcode major (xcode-27, ...).
+          readme=$(curl -fsSL --retry 3 https://raw.githubusercontent.com/actions/runner-images/main/README.md || true)
+          label=$(printf '%s' "$readme" | grep -oE '`xcode-[0-9]+`' | tr -d '`' | sort -t- -k2,2n | tail -1)
+          if [[ -z "$label" ]]; then
+            echo "::warning::Could not read GitHub's runner list; falling back to macos-latest"
+            label=macos-latest
+          fi
+          echo "label=$label" >> "$GITHUB_OUTPUT"
+          echo "Newest macOS runner image: \`$label\`" >> "$GITHUB_STEP_SUMMARY"
+
+  newest-ios:
+    name: Newest iOS (${{ needs.discover.outputs.label }})
+    needs: discover
+    runs-on: ${{ needs.discover.outputs.label }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: UI tests
+        run: |
+          # PRs: newest iPhone. main, weekly and manual runs: every iPhone
+          # on the newest iOS, plus the newest iPad.
+          devices=all
+          [[ "${{ github.event_name }}" == "pull_request" ]] && devices=newest
+          scripts/ios-ui-test.sh --suite core --devices "$devices" --xcode newest
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: xcresult-newest
+          path: build/uitest/*.xcresult
+          retention-days: 14
+
+  beta-ios:
+    # Early warning: Apple's beta/RC Xcode, when GitHub's image has one.
+    # Build 48's launch crash came from the Xcode 27 SDK; a beta run would
+    # have shown it months before release. Skipped on PRs so a beta never
+    # blocks a merge; a failure opens the weekly issue below.
+    name: Beta Xcode (early warning)
+    needs: discover
+    if: github.event_name != 'pull_request'
+    runs-on: ${{ needs.discover.outputs.label }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: scripts/ios-ui-test.sh --suite smoke --devices newest --xcode beta
+
+  report:
+    name: Open an issue if the weekly run fails
+    needs: [discover, newest-ios, beta-ios]
+    if: always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          LABEL: ${{ needs.discover.outputs.label }}
+          NEWEST: ${{ needs.newest-ios.result }}
+          BETA: ${{ needs.beta-ios.result }}
+        run: |
+          title="iOS UI tests fail on the newest iOS"
+          body=$(printf 'The weekly iOS UI test run failed on runner image `%s` (newest Xcode: %s, beta Xcode: %s).\n\nRun: %s\n\nThis usually means a new Xcode, iOS or iPhone simulator arrived and the app does not launch or work on it. A beta-only failure is an early warning for the next Xcode. Check before the next TestFlight build.' "$LABEL" "$NEWEST" "$BETA" "$RUN_URL")
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [[ -n "$existing" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$existing/comments" -f body="$body" >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" >/dev/null
+          fi
