@@ -150,7 +150,8 @@ for s in "${ONLY[@]+"${ONLY[@]}"}"; do ONLY_ARGS+=("-only-testing:AppUITests/$s"
 # ---------------------------------------------------------------- Build
 if [[ $SYNC -eq 1 ]]; then
   log "Building web bundle and syncing into the iOS project"
-  (cd "$REPO_ROOT" && npm run build:web --silent && npx cap sync ios >/dev/null)
+  (cd "$REPO_ROOT" && npm run build:web) || die "npm run build:web failed"
+  (cd "$REPO_ROOT" && npx cap sync ios) || die "npx cap sync ios failed"
 fi
 
 # In CI there is no Apple account: sign ad hoc for the simulator. Locally the
