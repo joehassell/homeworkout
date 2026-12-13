@@ -101,10 +101,18 @@ rts = [r for r in d["runtimes"] if r.get("platform", "iOS") == "iOS"
        and r.get("isAvailable", True)]
 if not rts: sys.exit("no iOS simulator runtime installed")
 rt = max(rts, key=lambda r: ver(r["version"]))
-# simctl lists device types oldest to newest; use that as the model order.
+# Rank models by generation number in the name, then tier (Pro Max > Pro >
+# Plus > base > e), then simctl device-type order. simctl alone does not list
+# device types newest last.
+import re
 order = {t["identifier"]: i for i, t in enumerate(d["devicetypes"])}
+def rank(x):
+    n = x["name"]
+    nums = [int(v) for v in re.findall(r"(\d+)", n)]
+    tier = 4 if "Pro Max" in n else 3 if "Pro" in n else 2 if "Plus" in n else 0 if re.search(r"\d+e\b", n) else 1
+    return (nums[0] if nums else -1, tier, order.get(x["deviceTypeIdentifier"], -1))
 devs = [x for x in d["devices"].get(rt["identifier"], []) if x.get("isAvailable", True)]
-devs.sort(key=lambda x: order.get(x["deviceTypeIdentifier"], -1))
+devs.sort(key=rank)
 phones = [x for x in devs if x["name"].startswith("iPhone")]
 pads = [x for x in devs if x["name"].startswith("iPad")]
 if mode == "runtime":
@@ -196,6 +204,18 @@ while IFS=$'\t' read -r udid name; do
     summary "| $name | ✅ passed |"
   else
     log "FAIL $name (results: $result)"
+    # Print each failing test with its message, so CI logs say why.
+    xcrun xcresulttool get test-results tests --path "$result" 2>/dev/null | python3 -c '
+import json, sys
+def walk(n, path=""):
+    if n.get("nodeType") == "Test Case" and n.get("result") == "Failed":
+        msgs = [c["name"] for c in n.get("children", []) if c.get("nodeType") == "Failure Message"]
+        print("  FAILED " + n["name"] + ": " + " | ".join(msgs or ["(no message)"]))
+    for c in n.get("children", []):
+        walk(c)
+for t in json.load(sys.stdin).get("testNodes", []):
+    walk(t)
+' || true
     summary "| $name | ❌ failed |"
     failed+=("$name")
   fi
