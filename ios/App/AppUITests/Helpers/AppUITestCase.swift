@@ -69,9 +69,19 @@ class AppUITestCase: XCTestCase {
         XCTAssertTrue(dontAllow.waitForExistence(timeout: 5), "Health Access sheet has no Don't Allow",
                       file: file, line: line)
         // The buttons sit below the list of data types: scroll down to them.
-        for _ in 0..<6 where !dontAllow.isHittable {
-            app.tables.firstMatch.swipeUp(velocity: .fast)
+        // Judge "on screen" by frame, not isHittable: while the sheet is still
+        // sliding in, isHittable fails the test outright ("Activation point
+        // invalid"), which happened on GitHub's slower runner.
+        let window = app.windows.firstMatch
+        func onScreen() -> Bool {
+            let f = dontAllow.frame
+            return !f.isEmpty && window.frame.contains(CGPoint(x: f.midX, y: f.midY))
         }
+        for _ in 0..<6 where !onScreen() {
+            app.tables.firstMatch.swipeUp(velocity: .fast)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertTrue(onScreen(), "Don't Allow never scrolled into view", file: file, line: line)
         dontAllow.tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "Health Access sheet did not close",
                       file: file, line: line)
