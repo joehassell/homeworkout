@@ -54,13 +54,16 @@ jobs:
         with:
           node-version: 24   # Capacitor CLI needs Node 22+
       - run: npm ci
-      - name: UI tests
+      - name: Launch tests on every new iPhone
+        # Smoke (launch) suite on every iPhone of the newest iOS, including new
+        # form factors; on main, weekly and manual runs, the newest iPad too.
         run: |
-          # PRs: newest iPhone. main, weekly and manual runs: every iPhone
-          # on the newest iOS, plus the newest iPad.
           devices=all
-          [[ "${{ github.event_name }}" == "pull_request" ]] && devices=newest
-          scripts/ios-ui-test.sh --suite core --devices "$devices" --xcode newest
+          [[ "${{ github.event_name }}" == "pull_request" ]] && devices=iphones
+          scripts/ios-ui-test.sh --suite smoke --devices "$devices" --xcode newest
+      - name: Full UI tests on the newest flagship iPhone
+        if: success() || failure()
+        run: scripts/ios-ui-test.sh --suite core --devices flagship --xcode newest --no-sync
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

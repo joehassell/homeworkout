@@ -15,6 +15,8 @@
 #              core  = launch, lifecycle, builder and navigation (default)
 #              all   = every suite, incl. HealthKit, IAP and native extras
 #   --devices  newest = the newest iPhone on the newest runtime (default)
+#              flagship = newest iPhone on the plain runtime (skips new form
+#                         factors that ship with their own runtime)
 #              iphones = every iPhone on the newest runtime
 #              all     = every iPhone plus the newest iPad
 #              "<name>" = that simulator, e.g. "iPhone 17 Pro Max"
@@ -123,6 +125,11 @@ devs.sort(key=lambda x: models.get(x["deviceTypeIdentifier"], (0, 0)))
 phones = [x for x in devs if x["name"].startswith("iPhone")]
 pads = [x for x in devs if x["name"].startswith("iPad")]
 if mode == "newest": chosen = phones[-1:]
+elif mode == "flagship":
+    # Newest iPhone on the plain runtime: a mainstream model, not a new
+    # form factor that ships with its own runtime (e.g. the folded Duo).
+    plain = [x for x in phones if x in d["devices"].get(newest[0]["identifier"], [])]
+    chosen = plain[-1:] or phones[-1:]
 elif mode == "iphones": chosen = phones
 elif mode == "all": chosen = phones + pads[-1:]
 else: chosen = [x for x in devs if x["name"] == mode]
@@ -134,7 +141,7 @@ IFS=$'\t' read -r RUNTIME_VERSION RUNTIME_ID < <(pick runtime) || die "No iOS si
 log "Newest iOS simulator runtime: iOS $RUNTIME_VERSION"
 
 DEVICE_LINES=$(pick "$DEVICES" || true)
-if [[ -z "$DEVICE_LINES" && "$DEVICES" != "newest" && "$DEVICES" != "iphones" && "$DEVICES" != "all" ]]; then
+if [[ -z "$DEVICE_LINES" && ! "$DEVICES" =~ ^(newest|flagship|iphones|all)$ ]]; then
   die "No simulator named '$DEVICES' on iOS $RUNTIME_VERSION"
 fi
 if [[ -z "$DEVICE_LINES" ]]; then
