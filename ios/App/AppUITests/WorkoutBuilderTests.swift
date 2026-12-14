@@ -44,8 +44,8 @@ final class WorkoutBuilderTests: AppUITestCase {
     func testStartWorkoutOpensTimer() throws {
         generateWorkout()
         web.tap("Start Workout")
-        XCTAssertTrue(web.exists("Discard workout", timeout: 15), "Timer screen did not appear")
-        XCTAssertTrue(web.exists("Skip"), "Timer controls missing")
+        XCTAssertTrue(web.buttonExists("Discard workout", timeout: 15), "Timer screen did not appear")
+        XCTAssertTrue(web.buttonExists("Skip"), "Timer controls missing")
         Thread.sleep(forTimeInterval: 3)
         assertRunning("while the timer runs")
     }

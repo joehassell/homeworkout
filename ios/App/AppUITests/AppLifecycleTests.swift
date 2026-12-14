@@ -23,9 +23,9 @@ final class AppLifecycleTests: AppUITestCase {
         waitForBuilder()
         generateWorkout()
         web.tap("Start Workout")
-        XCTAssertTrue(web.exists("Discard workout", timeout: 15), "Timer screen did not appear")
+        XCTAssertTrue(web.buttonExists("Discard workout", timeout: 15), "Timer screen did not appear")
         backgroundAndResume(after: 5)
-        XCTAssertTrue(web.exists("Discard workout", timeout: 10), "Timer screen lost after resume")
+        XCTAssertTrue(web.buttonExists("Discard workout", timeout: 10), "Timer screen lost after resume")
     }
 
     func testRepeatedBackgroundingDoesNotCrash() throws {

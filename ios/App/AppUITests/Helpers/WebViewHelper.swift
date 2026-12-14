@@ -26,6 +26,13 @@ struct WebViewHelper {
         element(label).waitForExistence(timeout: timeout)
     }
 
+    /// A button with exactly this label. A typed, exact query is much cheaper
+    /// than `element(_:)` while the page changes every second (the workout
+    /// timer), where a full-tree query can time out on a slow CI runner.
+    func buttonExists(_ label: String, timeout: TimeInterval = 5) -> Bool {
+        webView.buttons[label].waitForExistence(timeout: timeout)
+    }
+
     /// Static text with exactly this label, such as a screen heading. Unlike
     /// `element(_:)` it never matches a button, so "History" finds the
     /// History screen's heading and not the History tab.
