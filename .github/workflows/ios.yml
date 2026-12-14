@@ -47,19 +47,22 @@ jobs:
     name: Newest iOS (${{ needs.discover.outputs.label }})
     needs: discover
     runs-on: ${{ needs.discover.outputs.label }}
-    timeout-minutes: 90
+    # Each simulator takes ~10-15 min on GitHub's runners (first boot plus
+    # launches), so the every-iPhone sweep only runs off the PR path.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 90 || 240 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24   # Capacitor CLI needs Node 22+
       - run: npm ci
-      - name: Launch tests on every new iPhone
-        # Smoke (launch) suite on every iPhone of the newest iOS, including new
-        # form factors; on main, weekly and manual runs, the newest iPad too.
+      - name: Launch tests on new iPhones
+        # PRs: the newest iPhone model (a new form factor when there is one).
+        # main, weekly and manual runs: every iPhone of the newest iOS and
+        # the newest iPad.
         run: |
           devices=all
-          [[ "${{ github.event_name }}" == "pull_request" ]] && devices=iphones
+          [[ "${{ github.event_name }}" == "pull_request" ]] && devices=newest
           scripts/ios-ui-test.sh --suite smoke --devices "$devices" --xcode newest
       - name: Full UI tests on the newest flagship iPhone
         if: success() || failure()
