@@ -12,9 +12,13 @@ class AppUITestCase: XCTestCase {
     let launchTimeout: TimeInterval = 60
 
     /// The app asks for HealthKit access right after its first screen renders,
-    /// once per install. Once that prompt has been answered (or has stayed
-    /// away for a full wait) later tests in this run only take a quick look.
+    /// until the prompt is answered. On a freshly booted simulator it can
+    /// arrive late, after a test has started tapping, and swallow the tap. So
+    /// every launch waits the full time until the prompt has been answered
+    /// once; only then (or after three full waits without it) do later tests
+    /// just take a quick look.
     private static var healthPromptSettled = false
+    private static var healthPromptMisses = 0
 
     /// Set on a multi-screen device (folded iPhone Duo) after the first
     /// background attempt: false once Home has been seen to leave the app in
@@ -56,7 +60,8 @@ class AppUITestCase: XCTestCase {
         let sheet = app.navigationBars["Health Access"]
         let wait: TimeInterval = Self.healthPromptSettled ? 1 : 8
         guard sheet.waitForExistence(timeout: wait) else {
-            Self.healthPromptSettled = true
+            Self.healthPromptMisses += 1
+            if Self.healthPromptMisses >= 3 { Self.healthPromptSettled = true }
             return
         }
         let dontAllow = app.staticTexts.matching(

@@ -188,6 +188,42 @@ xcodebuild build-for-testing \
   -quiet || die "Build for testing failed with $XCODE_VERSION"
 
 # ---------------------------------------------------------------- Test
+
+# A freshly booted simulator's media services can stay unresponsive for
+# minutes (11 on a GitHub runner, run 49205035846). While they are, the app's
+# MusicPlugin.getNowPlaying call at launch never returns, which stalls every
+# other native plugin call behind it, and the first tap (which starts web
+# audio) blocks the app's main thread, so XCUITest queries time out
+# ("Failed to get matching snapshots"). Before testing, launch the app until
+# its getNowPlaying call is answered, so tests start on a settled simulator.
+# Waits at most MEDIA_WAIT seconds, then carries on and says so.
+MEDIA_WAIT="${MEDIA_WAIT:-900}"
+wait_for_media_services() {
+  local udid="$1" slug="$2" app="$DERIVED/Build/Products/Debug-iphonesimulator/App.app"
+  local console="$OUT/media-warmup-$slug.log" start=$SECONDS attempt=0 i
+  xcrun simctl install "$udid" "$app" || die "Could not install $app on the simulator"
+  while (( SECONDS - start < MEDIA_WAIT )); do
+    attempt=$((attempt + 1))
+    : > "$console"
+    # --console-pty: the app's stdout (Capacitor's bridge log) is only
+    # flushed to a terminal.
+    xcrun simctl launch --console-pty --terminate-running-process "$udid" "$BUNDLE_ID" >> "$console" 2>&1 &
+    for ((i = 0; i < 60; i++)); do
+      grep -q '"isPlaying"' "$console" && break
+      sleep 1
+    done
+    xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
+    wait 2>/dev/null || true
+    if grep -q '"isPlaying"' "$console"; then
+      log "Simulator media services answered after $((SECONDS - start))s ($attempt launch(es))"
+      return 0
+    fi
+    log "Media services not answering yet ($((SECONDS - start))s); relaunching"
+  done
+  log "WARNING: media services still not answering after ${MEDIA_WAIT}s; testing anyway (expect snapshot timeouts)"
+  summary "⚠️ Simulator media services did not settle within ${MEDIA_WAIT}s"
+}
+
 summary "### iOS UI tests"
 summary "$XCODE_VERSION, iOS $RUNTIME_VERSION simulator, suite: $SUITE"
 summary ""
@@ -206,6 +242,7 @@ while IFS=$'\t' read -r udid name; do
   # The app asks for Apple Music access at launch (music integration). Grant
   # it up front: XCTest's own alert handler swallows the tap that finds it.
   xcrun simctl privacy "$udid" grant media-library "$BUNDLE_ID" 2>/dev/null || true
+  wait_for_media_services "$udid" "$slug"
   if xcodebuild test-without-building \
       -project "$PROJECT" -scheme App \
       -destination "id=$udid" \
@@ -217,18 +254,46 @@ while IFS=$'\t' read -r udid name; do
     summary "| $name | ✅ passed |"
   else
     log "FAIL $name (results: $result)"
-    # Print each failing test with its message, so CI logs say why.
-    xcrun xcresulttool get test-results tests --path "$result" 2>/dev/null | python3 -c '
-import json, sys
-def walk(n, path=""):
+    # Print each failing test with its message, file:line and call chain, so
+    # CI logs say why and where without downloading the xcresult.
+    python3 - "$result" <<'PY' || true
+import json, os, subprocess, sys
+res = sys.argv[1]
+def get(*args):
+    return json.loads(subprocess.check_output(["xcrun", "xcresulttool", "get", "test-results", *args, "--path", res]))
+def failed(n, out):
     if n.get("nodeType") == "Test Case" and n.get("result") == "Failed":
-        msgs = [c["name"] for c in n.get("children", []) if c.get("nodeType") == "Failure Message"]
-        print("  FAILED " + n["name"] + ": " + " | ".join(msgs or ["(no message)"]))
+        out.append(n)
     for c in n.get("children", []):
-        walk(c)
-for t in json.load(sys.stdin).get("testNodes", []):
-    walk(t)
-' || true
+        failed(c, out)
+tests = []
+for t in get("tests").get("testNodes", []):
+    failed(t, tests)
+for n in tests:
+    print("  FAILED " + n["nodeIdentifier"])
+    stacks = {}
+    try:
+        def walk(a):
+            if a.get("isAssociatedWithFailure") and a.get("childActivities"):
+                frames = [c["title"] for c in a["childActivities"] if "(" in c["title"] and c["title"] != "Spindump"]
+                if frames:
+                    stacks[a["title"]] = frames
+            for c in a.get("childActivities", []):
+                walk(c)
+        for run in get("activities", "--test-id", n["nodeIdentifier"]).get("testRuns", []):
+            for a in run.get("activities", []):
+                walk(a)
+    except Exception:
+        pass
+    for c in n.get("children", []):
+        if c.get("nodeType") != "Failure Message":
+            continue
+        loc = c.get("sourceLocation") or {}
+        where = os.path.basename(loc.get("filePath", "?")) + ":" + str(loc.get("lineNumber", "?"))
+        print("    " + where + ": " + c["name"])
+        if stacks.get(c["name"]):
+            print("      at " + " <- ".join(stacks[c["name"]]))
+PY
     summary "| $name | ❌ failed |"
     failed+=("$name")
   fi
