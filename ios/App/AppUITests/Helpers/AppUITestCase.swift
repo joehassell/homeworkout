@@ -16,6 +16,11 @@ class AppUITestCase: XCTestCase {
     /// away for a full wait) later tests in this run only take a quick look.
     private static var healthPromptSettled = false
 
+    /// Set on a multi-screen device (folded iPhone Duo) after the first
+    /// background attempt: false once Home has been seen to leave the app in
+    /// the foreground, so later tests go straight to opening Settings.
+    private static var homeBackgroundsApp: Bool?
+
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
@@ -60,7 +65,7 @@ class AppUITestCase: XCTestCase {
                       file: file, line: line)
         // The buttons sit below the list of data types: scroll down to them.
         for _ in 0..<6 where !dontAllow.isHittable {
-            app.tables.firstMatch.swipeUp()
+            app.tables.firstMatch.swipeUp(velocity: .fast)
         }
         dontAllow.tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "Health Access sheet did not close",
@@ -79,23 +84,39 @@ class AppUITestCase: XCTestCase {
     }
 
     /// Sends the app to the background, waits, and brings it back.
+    ///
+    /// Home is what a user presses. On a folded iPhone Duo (two screens, only
+    /// the small outer one lit) Home leaves the app on the outer screen: the
+    /// app stays in the foreground and its window stays hittable. There the
+    /// app is backgrounded the other way a user can: by opening another app
+    /// (Settings) over it. Either way the app must really reach a background
+    /// state, and must come back to the foreground afterwards.
     func backgroundAndResume(after seconds: TimeInterval = 3, file: StaticString = #filePath, line: UInt = #line) {
-        XCUIDevice.shared.press(.home)
-        // Home Screen in front is what "backgrounded" means. Ask with wait(for:)
-        // rather than read `state`: a plain read can return a stale value.
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 10),
-                      "Home Screen did not come to the front", file: file, line: line)
-        let deadline = Date().addingTimeInterval(10)
         var inBackground = false
-        while !inBackground && Date() < deadline {
-            inBackground = app.wait(for: .runningBackgroundSuspended, timeout: 1)
-                || app.wait(for: .runningBackground, timeout: 1)
+        if Self.homeBackgroundsApp != false {
+            XCUIDevice.shared.press(.home)
+            inBackground = waitForBackground(timeout: 5)
+            if XCUIScreen.screens.count > 1 { Self.homeBackgroundsApp = inBackground }
         }
-        XCTAssertTrue(inBackground, "App did not go to the background (state \(app.state.rawValue))",
+        if !inBackground && Self.homeBackgroundsApp == false {
+            XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate()
+            inBackground = waitForBackground(timeout: 10)
+        }
+        XCTAssertTrue(inBackground, "App did not go to the background (state \(app.state.rawValue), \(XCUIScreen.screens.count) screen(s))",
                       file: file, line: line)
         Thread.sleep(forTimeInterval: seconds)
         app.activate()
         assertRunning("after returning from the background", file: file, line: line)
+    }
+
+    /// True once the app is in either background state. Asks with wait(for:)
+    /// rather than reading `state`, which can return a stale value.
+    private func waitForBackground(timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if app.wait(for: .runningBackgroundSuspended, timeout: 0.5)
+                || app.wait(for: .runningBackground, timeout: 0.5) { return true }
+        } while Date() < deadline
+        return false
     }
 }
