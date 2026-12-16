@@ -66,11 +66,20 @@
     _notify();
   }
 
+  // App Store subscriptions stay entitled through a billing grace period
+  // (up to 16 days) after expiresAt; StoreKit's currentEntitlements already
+  // includes them and is re-checked at launch and every foreground. This
+  // margin only stops the cached expiry from locking them out in between.
+  var STORE_SUBSCRIPTION_SOURCES = ['monthly', 'yearly'];
+  var GRACE_MS = 16 * 24 * 60 * 60 * 1000;
+
   function isPro() {
     if (_state.tier !== 'pro') return false;
     // Check expiration for subscriptions (lifetime has no expiresAt)
     if (_state.expiresAt) {
-      return new Date(_state.expiresAt) > new Date();
+      var end = new Date(_state.expiresAt).getTime();
+      if (STORE_SUBSCRIPTION_SOURCES.indexOf(_state.source) !== -1) end += GRACE_MS;
+      return end > Date.now();
     }
     return true;
   }
