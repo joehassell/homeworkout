@@ -43,7 +43,6 @@ App.ui = {
     navTo: App.setupUi.navTo,
     openPlateCalc: App.strengthTools.openPlateCalc,
     openSwapPicker: App.preview.openSwapPicker,
-    openWatchAppSettings: App.watch.openWatchAppSettings,
     prevExercise: App.timerUi.prevExercise,
     reconnectHealthKit: App.health.reconnectHealthKit,
     removeExercise: App.preview.removeExercise,
