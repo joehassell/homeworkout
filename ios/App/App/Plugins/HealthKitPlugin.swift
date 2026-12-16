@@ -154,19 +154,26 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             HKQuantityType(.activeEnergyBurned),
         ]
 
+        // Only what the phone reads: body weight for calorie estimates and
+        // date of birth for the age band. Live heart rate comes from the
+        // Watch over WatchConnectivity, not from HealthKit on the phone.
         let readTypes: Set<HKObjectType> = [
-            HKObjectType.workoutType(),
-            HKQuantityType(.heartRate),
-            HKQuantityType(.activeEnergyBurned),
             HKQuantityType(.bodyMass),
             HKCharacteristicType(.dateOfBirth),
         ]
 
-        healthStore.requestAuthorization(toShare: writeTypes, read: readTypes) { success, error in
+        healthStore.requestAuthorization(toShare: writeTypes, read: readTypes) { [weak self] success, error in
             if let error = error {
                 NSLog("HealthKit authorization error: \(error.localizedDescription)")
             }
-            call.resolve(["granted": success])
+            // `success` only means the request was handled, not that the user
+            // allowed anything. Report whether saving workouts is allowed.
+            guard success, let self = self else {
+                call.resolve(["granted": false])
+                return
+            }
+            let status = self.healthStore.authorizationStatus(for: HKObjectType.workoutType())
+            call.resolve(["granted": status == .sharingAuthorized])
         }
     }
 
@@ -344,9 +351,12 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             guard let self = self, let dob = try? self.healthStore.dateOfBirthComponents() else {
                 return ["available": false]
             }
-            let year = dob.year ?? 0
-            let currentYear = Calendar.current.component(.year, from: Date())
-            return ["available": true, "age": currentYear - year, "year": year]
+            let calendar = Calendar.current
+            guard let birth = calendar.date(from: dob),
+                  let age = calendar.dateComponents([.year], from: birth, to: Date()).year else {
+                return ["available": false]
+            }
+            return ["available": true, "age": age, "year": dob.year ?? 0]
         }
     }
 

@@ -71,7 +71,7 @@
 	<key>NSAppleMusicUsageDescription</key>
 	<string>SimpleWorkoutGen lets you control your music during workouts — play, pause, skip tracks, and see what's playing without leaving the app.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>SimpleWorkoutGen reads your body weight to estimate calories burned and your heart rate during workouts for live display.</string>
+	<string>SimpleWorkoutGen reads your body weight to estimate calories burned, and your date of birth to suit exercise choices to your age.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>SimpleWorkoutGen saves your completed workouts to Apple Health so they appear in the Fitness app.</string>
 	<key>NSSupportsLiveActivities</key>
