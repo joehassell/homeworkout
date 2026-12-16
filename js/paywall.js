@@ -2,7 +2,9 @@
  * Paywall — modal rendering and purchase flow.
  *
  * Shows a full-screen modal with 3 product cards (monthly, yearly, lifetime).
- * Founders tier replaces lifetime when available and slots remain.
+ * The Founders price replaces lifetime while that product is on sale (it is
+ * taken off sale in App Store Connect; the app shows it whenever the App
+ * Store returns it). Prices, trial terms and savings all come from StoreKit.
  *
  * Paywall surfaces (6):
  *   1. Equipment selector — locked equipment tapped
@@ -15,10 +17,10 @@
 (function () {
   'use strict';
 
-  var _products = null;          // cached products from store
-  var _foundersStatus = null;    // {remaining, available}
+  var _products = null;          // cached products from store (non-empty only)
   var _selectedProductId = null; // currently highlighted card
   var _isOpen = false;
+  var _lastSurface = 'settings';
 
   // ── Paywall surface contexts ───────────────────────────
   var SURFACE_MESSAGES = {
@@ -38,19 +40,13 @@
 
     var monthly  = products.find(function (p) { return p.period === 'monthly'; });
     var yearly   = products.find(function (p) { return p.period === 'yearly' && p.id.indexOf('lifetime') === -1; });
-    var lifetime = null;
-    var founders = null;
-
-    // Determine which lifetime to show
-    if (_foundersStatus && _foundersStatus.available) {
-      founders = products.find(function (p) { return p.id.indexOf('founders') !== -1; });
-      lifetime = products.find(function (p) { return p.id.indexOf('lifetime') !== -1 && p.id.indexOf('founders') === -1; });
-    } else {
-      lifetime = products.find(function (p) { return p.id.indexOf('lifetime') !== -1 && p.id.indexOf('founders') === -1; });
-    }
+    // Founders replaces lifetime while the App Store still sells it.
+    var founders = products.find(function (p) { return p.id === window.IAP.PRODUCTS.FOUNDERS; }) || null;
+    var lifetime = products.find(function (p) { return p.id === window.IAP.PRODUCTS.LIFETIME; }) || null;
 
     // Default selection: yearly (hero product)
-    _selectedProductId = yearly ? yearly.id : (lifetime ? lifetime.id : null);
+    var firstChoice = yearly || founders || lifetime || monthly;
+    _selectedProductId = firstChoice ? firstChoice.id : null;
 
     var html = '<div class="paywall-overlay" id="paywall-overlay" onclick="Paywall.closeIfBg(event)">';
     html += '<div class="paywall-modal">';
@@ -83,35 +79,44 @@
       html += _cardHtml(monthly, 'monthly', false, null);
     }
     if (yearly) {
-      var trialTag = '7-DAY FREE TRIAL';
-      var saveTag = 'Save 60% vs monthly';
-      html += _cardHtml(yearly, 'yearly', true, trialTag + '<br><span class="paywall-card-save">' + saveTag + '</span>');
+      var trial = trialText(yearly);
+      var save = savingText(monthly, yearly);
+      var yearlyTag = [trial, save ? '<span class="paywall-card-save">' + _esc(save) + '</span>' : '']
+        .filter(Boolean).join('<br>');
+      html += _cardHtml(yearly, 'yearly', true, yearlyTag || null);
     }
     if (founders) {
-      var remaining = (_foundersStatus && _foundersStatus.remaining) || '?';
       var foundersTag = isStreakDiscountActive()
         ? 'STREAK REWARD — Founders price, 72 hours only'
-        : 'FOUNDERS — Only ' + remaining + ' of 1,000 left';
+        : 'FOUNDERS PRICE — pay once, own forever';
       html += _cardHtml(founders, 'lifetime', false, foundersTag);
-    } else if (isStreakDiscountActive() && founders) {
-      // Streak discount shows founders price even after cap
-      html += _cardHtml(founders, 'lifetime', false, 'STREAK REWARD — Founders price, 72 hours only');
     } else if (lifetime) {
       html += _cardHtml(lifetime, 'lifetime', false, 'Pay once, own forever');
+    }
+
+    if (!monthly && !yearly && !founders && !lifetime) {
+      html += '<div class="paywall-error" role="alert">Couldn\u2019t reach the App Store. Check your connection and try again.' +
+        '<br><button class="btn paywall-retry" onclick="Paywall.retry()">Try again</button></div>';
     }
 
     html += '</div>'; // .paywall-cards
 
     // CTA button
-    html += '<button class="btn btn-primary btn-full paywall-cta" id="paywall-cta" onclick="Paywall.purchaseSelected()">Continue</button>';
+    var selected = products.find(function (p) { return p.id === _selectedProductId; });
+    html += '<button class="btn btn-primary btn-full paywall-cta" id="paywall-cta" onclick="Paywall.purchaseSelected()"' +
+      (selected ? '' : ' disabled') + '>' + _esc(ctaText(selected)) + '</button>';
+    html += '<p class="paywall-terms" id="paywall-terms">' + _esc(termsText(selected)) + '</p>';
 
     // Restore + legal
     html += '<div class="paywall-footer">';
     html += '<button class="paywall-restore" onclick="Paywall.restorePurchases()">Restore Purchases</button>';
     html += '<div class="paywall-legal">';
-    html += '<a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms</a>';
+    // In the iOS app a plain link leaves the web view and Capacitor opens it
+    // in Safari; target=_blank is only for the web build.
+    var linkAttrs = _isNative() ? '' : ' target="_blank" rel="noopener"';
+    html += '<a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"' + linkAttrs + '>Terms of Use</a>';
     html += ' · ';
-    html += '<a href="https://joehassell.com/privacy" target="_blank" rel="noopener">Privacy</a>';
+    html += '<a href="https://joehassell.com/privacy"' + linkAttrs + '>Privacy Policy</a>';
     html += '</div>';
     html += '</div>';
 
@@ -119,6 +124,62 @@
     html += '</div>'; // .paywall-overlay
 
     return html;
+  }
+
+  // ── Offer wording (all from StoreKit data) ─────────────
+  var UNIT_WORDS = { day: ['day', 'days'], week: ['week', 'weeks'], month: ['month', 'months'], year: ['year', 'years'] };
+
+  function _duration(value, unit, count) {
+    var n = (value || 1) * (count || 1);
+    var words = UNIT_WORDS[unit] || [unit, unit + 's'];
+    if (unit === 'day' && n % 7 === 0) { n = n / 7; words = UNIT_WORDS.week; }
+    return n + ' ' + (n === 1 ? words[0] : words[1]);
+  }
+
+  function _perPeriod(product) {
+    if (product.period === 'monthly') return product.priceString + '/month';
+    if (product.period === 'yearly') return product.priceString + '/year';
+    return product.priceString;
+  }
+
+  // "7 days free, then $29.00/year" — only when the App Store says this
+  // Apple ID can still get the offer.
+  function trialText(product) {
+    var o = product && product.introOffer;
+    if (!o) return '';
+    var len = _duration(o.periodValue, o.periodUnit, o.paymentMode === 'payAsYouGo' ? o.periodCount : 1);
+    if (o.paymentMode === 'freeTrial') return len + ' free, then ' + _perPeriod(product);
+    if (o.paymentMode === 'payUpFront') return o.priceString + ' for ' + len + ', then ' + _perPeriod(product);
+    if (o.paymentMode === 'payAsYouGo') return o.priceString + ' per ' + _duration(o.periodValue, o.periodUnit, 1) + ' for ' + len + ', then ' + _perPeriod(product);
+    return '';
+  }
+
+  function savingText(monthly, yearly) {
+    if (!monthly || !yearly || !(monthly.price > 0) || !(yearly.price > 0)) return '';
+    var pct = Math.round((1 - yearly.price / (monthly.price * 12)) * 100);
+    return pct >= 5 ? 'Save ' + pct + '% vs monthly' : '';
+  }
+
+  function ctaText(product) {
+    if (!product) return 'Continue';
+    if (product.introOffer && product.introOffer.paymentMode === 'freeTrial') return 'Start Free Trial';
+    return 'Continue';
+  }
+
+  // Apple's required disclosure for auto-renewing subscriptions (3.1.2).
+  function termsText(product) {
+    if (!product) return '';
+    if (product.period === 'monthly' || product.period === 'yearly') {
+      var trial = trialText(product);
+      return (trial ? trial + '. ' : _perPeriod(product) + '. ') +
+        'Payment is charged to your Apple Account. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. ' +
+        'Manage or cancel any time in Settings > [your name] > Subscriptions.';
+    }
+    return product.priceString + ', one-time purchase. No subscription.';
+  }
+
+  function _isNative() {
+    try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
   }
 
   function _cardHtml(product, period, isHero, tagline) {
@@ -152,15 +213,15 @@
     if (_isOpen) return;
     if (window.Entitlement && window.Entitlement.isPro()) return; // already pro
 
-    // Load products and founders status
+    // Load products; an empty result is not cached, so the next open (or
+    // Try again) asks the App Store again.
     if (!_products) {
-      _products = await window.IAP.getProducts();
-    }
-    if (!_foundersStatus) {
-      _foundersStatus = await window.IAP.getFoundersStatus();
+      var loaded = await window.IAP.getProducts();
+      if (loaded && loaded.length) _products = loaded;
     }
 
     surface = surface || 'settings';
+    _lastSurface = surface;
     _trackPaywallShown(surface);
 
     var html = _buildModal(surface);
@@ -205,15 +266,14 @@
       card.classList.toggle('selected', card.dataset.productId === productId);
     });
     // Update CTA text
+    var product = (_products || []).find(function (p) { return p.id === productId; });
     var cta = document.getElementById('paywall-cta');
     if (cta) {
-      var product = (_products || []).find(function (p) { return p.id === productId; });
-      if (product && product.period === 'yearly') {
-        cta.textContent = 'Start Free Trial';
-      } else {
-        cta.textContent = 'Continue';
-      }
+      cta.textContent = ctaText(product);
+      cta.disabled = !product;
     }
+    var terms = document.getElementById('paywall-terms');
+    if (terms) terms.textContent = termsText(product);
   }
 
   // ── Purchase ───────────────────────────────────────────
@@ -234,13 +294,21 @@
       _applyProUI();
     } else {
       if (cta) {
-        cta.textContent = 'Continue';
+        cta.textContent = ctaText((_products || []).find(function (p) { return p.id === _selectedProductId; }));
         cta.disabled = false;
       }
       if (result.error && result.error !== 'cancelled' && result.error !== 'User cancelled') {
         _showToast('Purchase failed: ' + result.error);
       }
     }
+  }
+
+  // Re-asks the App Store after a failed load.
+  async function retry() {
+    var surface = _lastSurface;
+    close();
+    await new Promise(function (r) { setTimeout(r, 320); });
+    open(surface);
   }
 
   async function restorePurchases() {
@@ -463,6 +531,11 @@
     selectCard: selectCard,
     purchaseSelected: purchaseSelected,
     restorePurchases: restorePurchases,
+    retry: retry,
+    // Exposed for tests
+    _trialText: trialText,
+    _savingText: savingText,
+    _termsText: termsText,
     maybeShowCompletionPaywall: maybeShowCompletionPaywall,
     runTastingChecks: runTastingChecks,
     isStreakDiscountActive: isStreakDiscountActive,
