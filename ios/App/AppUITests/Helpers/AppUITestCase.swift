@@ -83,8 +83,21 @@ class AppUITestCase: XCTestCase {
         }
         XCTAssertTrue(onScreen(), "Don't Allow never scrolled into view", file: file, line: line)
         dontAllow.tap()
+        // On iPad, Don't Allow brings up two more system prompts: a "Health
+        // Access" alert ("You can turn on health data categories later…",
+        // OK) over the sheet, then "iCloud Health Data Sync is Off" (Open
+        // Settings / Not Now) once the sheet has gone. iPhones show neither.
+        let laterAlert = app.alerts["Health Access"]
+        if laterAlert.waitForExistence(timeout: 3) {
+            laterAlert.buttons["OK"].tap()
+        }
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "Health Access sheet did not close",
                       file: file, line: line)
+        if app.staticTexts["iCloud Health Data Sync is Off"].waitForExistence(timeout: 3) {
+            app.buttons["Not Now"].firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["iCloud Health Data Sync is Off"].waitForNonExistence(timeout: 10),
+                          "iCloud Health Data Sync prompt did not close", file: file, line: line)
+        }
         Self.healthPromptSettled = true
         assertRunning("after answering the Health Access prompt", file: file, line: line)
     }

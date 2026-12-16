@@ -189,18 +189,24 @@ xcodebuild build-for-testing \
 
 # ---------------------------------------------------------------- Test
 
-# A freshly booted simulator's media services can stay unresponsive for
-# minutes (11 on a GitHub runner, run 49205035846). While they are, the app's
-# MusicPlugin.getNowPlaying call at launch never returns, which stalls every
-# other native plugin call behind it, and the first tap (which starts web
-# audio) blocks the app's main thread, so XCUITest queries time out
-# ("Failed to get matching snapshots"). Before testing, launch the app until
-# its getNowPlaying call is answered, so tests start on a settled simulator.
-# Waits at most MEDIA_WAIT seconds, then carries on and says so.
+# A freshly booted simulator's system services can stay unresponsive for
+# minutes (11 on a GitHub runner, run 49205035846). Thread samples of the app
+# on a fresh simulator showed two stalls:
+#  - HealthKitPlugin.checkAuthorizationStatus waits on the Health service on
+#    Capacitor's one shared "bridge" queue, so every plugin call queued behind
+#    it (purchases, music, the Health prompt) never answers;
+#  - the first tap's audio unlock speaks an empty Web Speech utterance, which
+#    blocks the app's main thread waiting on the text-to-speech service, so
+#    XCUITest queries time out ("Failed to get matching snapshots").
+# Fixed in the app on claude/project-thread-8gi4d9-music-hang; until that is
+# on main, settle the simulator first. MusicPlugin.getNowPlaying is called
+# after the Health check at launch, so its answer means the bridge queue has
+# drained: launch the app until it is answered. Waits at most MEDIA_WAIT
+# seconds, then carries on and says so.
 MEDIA_WAIT="${MEDIA_WAIT:-900}"
-wait_for_media_services() {
+wait_for_settled_simulator() {
   local udid="$1" slug="$2" app="$DERIVED/Build/Products/Debug-iphonesimulator/App.app"
-  local console="$OUT/media-warmup-$slug.log" start=$SECONDS attempt=0 i
+  local console="$OUT/settle-$slug.log" start=$SECONDS attempt=0 i
   xcrun simctl install "$udid" "$app" || die "Could not install $app on the simulator"
   while (( SECONDS - start < MEDIA_WAIT )); do
     attempt=$((attempt + 1))
@@ -215,13 +221,13 @@ wait_for_media_services() {
     xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
     wait 2>/dev/null || true
     if grep -q '"isPlaying"' "$console"; then
-      log "Simulator media services answered after $((SECONDS - start))s ($attempt launch(es))"
+      log "Simulator services answered after $((SECONDS - start))s ($attempt launch(es))"
       return 0
     fi
-    log "Media services not answering yet ($((SECONDS - start))s); relaunching"
+    log "Simulator services not answering yet ($((SECONDS - start))s); relaunching"
   done
-  log "WARNING: media services still not answering after ${MEDIA_WAIT}s; testing anyway (expect snapshot timeouts)"
-  summary "⚠️ Simulator media services did not settle within ${MEDIA_WAIT}s"
+  log "WARNING: simulator services still not answering after ${MEDIA_WAIT}s; testing anyway (expect snapshot timeouts)"
+  summary "⚠️ Simulator services did not settle within ${MEDIA_WAIT}s"
 }
 
 summary "### iOS UI tests"
@@ -242,7 +248,7 @@ while IFS=$'\t' read -r udid name; do
   # The app asks for Apple Music access at launch (music integration). Grant
   # it up front: XCTest's own alert handler swallows the tap that finds it.
   xcrun simctl privacy "$udid" grant media-library "$BUNDLE_ID" 2>/dev/null || true
-  wait_for_media_services "$udid" "$slug"
+  wait_for_settled_simulator "$udid" "$slug"
   if xcodebuild test-without-building \
       -project "$PROJECT" -scheme App \
       -destination "id=$udid" \
