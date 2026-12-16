@@ -17,6 +17,7 @@
 		MP10000020000000000000001 /* MusicPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = MP10000010000000000000001 /* MusicPlugin.swift */; };
 		MP10000020000000000000002 /* MusicPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = MP10000010000000000000002 /* MusicPlugin.m */; };
 		SP10000020000000000000001 /* SpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = SP10000010000000000000001 /* SpeechPlugin.swift */; };
+		PA10000020000000000000001 /* PluginCallAnswer.swift in Sources */ = {isa = PBXBuildFile; fileRef = PA10000010000000000000001 /* PluginCallAnswer.swift */; };
 		SP10000020000000000000002 /* SpeechPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = SP10000010000000000000002 /* SpeechPlugin.m */; };
 		MP10000020000000000000003 /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = MP10000010000000000000003 /* MediaPlayer.framework */; };
 		0EA13C48A6AC508A99E0EAE1 /* HealthKitPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = 36971A38436F34FBC8632F1C /* HealthKitPlugin.m */; };
@@ -65,6 +66,7 @@
 		MP10000010000000000000001 /* MusicPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlugin.swift; sourceTree = "<group>"; };
 		MP10000010000000000000002 /* MusicPlugin.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MusicPlugin.m; sourceTree = "<group>"; };
 		SP10000010000000000000001 /* SpeechPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechPlugin.swift; sourceTree = "<group>"; };
+		PA10000010000000000000001 /* PluginCallAnswer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginCallAnswer.swift; sourceTree = "<group>"; };
 		SP10000010000000000000002 /* SpeechPlugin.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SpeechPlugin.m; sourceTree = "<group>"; };
 		MP10000010000000000000003 /* MediaPlayer.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MediaPlayer.framework; path = System/Library/Frameworks/MediaPlayer.framework; sourceTree = SDKROOT; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -240,6 +242,7 @@
 				IAP0000010000000000000001 /* IAPPlugin.swift */,
 				IAP0000010000000000000002 /* IAPPlugin.m */,
 				SP10000010000000000000001 /* SpeechPlugin.swift */,
+				PA10000010000000000000001 /* PluginCallAnswer.swift */,
 				SP10000010000000000000002 /* SpeechPlugin.m */,
 			);
 			path = Plugins;
@@ -456,6 +459,7 @@
 				IAP0000020000000000000001 /* IAPPlugin.swift in Sources */,
 				IAP0000020000000000000002 /* IAPPlugin.m in Sources */,
 				SP10000020000000000000001 /* SpeechPlugin.swift in Sources */,
+				PA10000020000000000000001 /* PluginCallAnswer.swift in Sources */,
 				SP10000020000000000000002 /* SpeechPlugin.m in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				BV10000020000000000000001 /* BridgeViewController.swift in Sources */,

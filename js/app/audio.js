@@ -27,8 +27,12 @@ function unlockAudio() {
   src.buffer = buf;
   src.connect(audioCtx.destination);
   src.start(0);
-  // Also unlock speech synthesis on iOS
-  if ('speechSynthesis' in window) {
+  // Also unlock Web Speech, which only the web app speaks with. Not in the
+  // native app: it speaks through SpeechPlugin, and in WKWebView this empty
+  // utterance runs the system speech synthesizer on the app's main thread,
+  // which waits for the text-to-speech service. On a freshly booted device
+  // that service can take minutes to answer, freezing the app on its first tap.
+  if ('speechSynthesis' in window && !(App.native && App.native.isNative())) {
     const u = new SpeechSynthesisUtterance('');
     u.volume = 0;
     speechSynthesis.speak(u);
