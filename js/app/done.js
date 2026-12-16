@@ -11,7 +11,9 @@ function stopWorkout() {
   App.library.releaseWakeLock();
   App.timerUi.exitFullscreen();
   App.health.hkDiscardWorkout();
-  App.watch.watchSendCommand('workoutEnd', {});
+  // Discard, not end: the Watch throws its recording away instead of
+  // saving it to Health.
+  App.watch.watchSendCommand('workoutDiscard', {});
   App.setupUi.showScreen('setup');
 }
 

@@ -127,7 +127,7 @@ async function hkStartWorkout(exerciseName, remaining, phase, exerciseIndex, exe
     // Auto-launch Watch app when workout starts
     try {
       const wc = window.Capacitor.Plugins.WatchConnectivityPlugin;
-      if (wc) wc.launchWatchApp();
+      if (wc) wc.launchWatchApp({ type: App.state.config.type });
     } catch (e) {}
   } catch (e) { /* degrade silently */ }
 }
