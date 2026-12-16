@@ -30,6 +30,8 @@
 #                        current version (e.g. to retry a failed upload)
 #   --skip-upload        archive and export only, do not upload
 #   --no-tag             do not create or push a git tag
+#   --skip-ui-tests      skip the launch tests on the newest iOS simulator
+#                        (they run before every archive; see scripts/ios-ui-test.sh)
 #   --whats-new "..."    (metadata only) override the "What's New" text
 #
 # EXAMPLES
@@ -76,6 +78,7 @@ FLAG_ALLOW_DIRTY=0
 FLAG_SKIP_BUILD=0
 FLAG_SKIP_UPLOAD=0
 FLAG_NO_TAG=0
+FLAG_SKIP_UI_TESTS=0
 
 # ============================================================================
 # Output helpers
@@ -132,6 +135,7 @@ parse_args() {
       --skip-submit|--auto-release)
         die "$1 was removed: release.sh only uploads to TestFlight and never submits for review" ;;
       --no-tag)       FLAG_NO_TAG=1 ;;
+      --skip-ui-tests) FLAG_SKIP_UI_TESTS=1 ;;
       --dry-run)      COMMAND="dry-run" ;;
       -h|--help)      usage ;;
       *)              die "Unknown argument: $1 (try: ./scripts/release.sh help)" ;;
@@ -337,6 +341,7 @@ cmd_dry_run() {
   read -r new_marketing new_build < <(next_versions)
   info "A release now would be $new_marketing (build $new_build), tagged v${new_marketing}+${new_build}"
   build_web
+  launch_gate
 
   local changed
   changed=$(git status --porcelain --untracked-files=no)
@@ -360,6 +365,7 @@ cmd_release() {
     read -r new_marketing new_build < <(next_versions)
     info "Current: $(read_marketing_version) (build $(read_build_number))"
     ok "Releasing: $new_marketing (build $new_build)"
+    launch_gate
     bump_and_commit "$new_marketing" "$new_build"
     build_web
     archive_and_export

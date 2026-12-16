@@ -46,17 +46,11 @@ platform :ios do
     )
   end
 
-  desc "Run XCUITests on simulator"
+  desc "Run XCUITests on the newest iOS simulator (see scripts/ios-ui-test.sh)"
   lane :ui_test do |options|
-    device = options[:device] || "iPhone 15"
-    scan(
-      project: XCODE_PROJECT,
-      scheme: "AppUITests",
-      devices: [device],
-      clean: true,
-      derived_data_path: File.join(BUILD_DIR, "DerivedData"),
-      result_bundle: true,
-      output_directory: File.join(BUILD_DIR, "test-results")
-    )
+    args = ["--suite", (options[:suite] || "core").to_s]
+    args += ["--devices", options[:device].to_s] if options[:device]
+    sh(File.join(REPO_ROOT, "scripts/ios-ui-test.sh"), *args)
   end
+end
 end
