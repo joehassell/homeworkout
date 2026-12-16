@@ -1,6 +1,5 @@
 import Capacitor
 import StoreKit
-import CloudKit
 
 /// StoreKit 2 In-App Purchase bridge for Capacitor.
 /// Handles subscriptions (monthly, yearly) and non-consumables (lifetime, founders).
@@ -13,37 +12,32 @@ public class IAPPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getEntitlement", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "getFoundersStatus", returnType: CAPPluginReturnPromise),
     ]
 
-    // Product IDs
-    private static let productIDs: Set<String> = [
-        "com.nomaen.homeworkout.pro.monthly",
-        "com.nomaen.homeworkout.pro.yearly",
-        "com.nomaen.homeworkout.pro.lifetime",
-        "com.nomaen.homeworkout.pro.lifetime.founders",
-    ]
+    // Product IDs. js/iap.js and ios/App/Products.storekit list the same
+    // four; tests/unit/purchases.test.js checks they match.
+    static let monthlyID = "com.nomaen.homeworkout.pro.monthly"
+    static let yearlyID = "com.nomaen.homeworkout.pro.yearly"
+    static let lifetimeID = "com.nomaen.homeworkout.pro.lifetime"
+    static let foundersID = "com.nomaen.homeworkout.pro.lifetime.founders"
+    private static let productIDs: Set<String> = [monthlyID, yearlyID, lifetimeID, foundersID]
 
-    // CloudKit container for founders counter
-    private static let cloudContainer = CKContainer(identifier: "iCloud.com.nomaen.homeworkout")
-    private static let foundersRecordID = CKRecord.ID(recordName: "foundersCounter", zoneID: .default)
-    private static let foundersCap = 1000
-
-    // Cache
-    private var cachedProducts: [Product] = []
+    // Cache. Plugin calls run on Capacitor's bridge queue and StoreKit
+    // answers on other threads, so the cache is only touched on the main actor.
+    @MainActor private var cachedProducts: [Product] = []
     private var transactionTask: Task<Void, Never>?
 
     // ── Lifecycle ────────────────────────────────────────
 
     public override func load() {
         super.load()
-        // Start listening for transaction updates
-        transactionTask = Task {
+        // Listen for transactions made outside a purchase call: renewals,
+        // refunds, Ask to Buy approvals, offer codes, other devices.
+        transactionTask = Task { [weak self] in
             for await result in Transaction.updates {
-                if case .verified(let transaction) = result {
-                    await transaction.finish()
-                    await refreshEntitlementAndNotify()
-                }
+                guard case .verified(let transaction) = result else { continue }
+                await transaction.finish()
+                await self?.refreshEntitlementAndNotify()
             }
         }
     }
@@ -54,33 +48,63 @@ public class IAPPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // ── getProducts ─────────────────────────────────────
 
+    private static func unitName(_ unit: Product.SubscriptionPeriod.Unit) -> String {
+        switch unit {
+        case .day: return "day"
+        case .week: return "week"
+        case .month: return "month"
+        case .year: return "year"
+        default: return "unknown"
+        }
+    }
+
+    private static func paymentModeName(_ mode: Product.SubscriptionOffer.PaymentMode) -> String {
+        switch mode {
+        case .freeTrial: return "freeTrial"
+        case .payAsYouGo: return "payAsYouGo"
+        case .payUpFront: return "payUpFront"
+        default: return "other"
+        }
+    }
+
     @objc func getProducts(_ call: CAPPluginCall) {
         Task {
             do {
                 let products = try await Product.products(for: IAPPlugin.productIDs)
-                self.cachedProducts = products
+                await MainActor.run { self.cachedProducts = products }
 
-                let mapped = products.map { p -> [String: Any] in
-                    var period = "lifetime"
-                    if let sub = p.subscription {
-                        switch sub.subscriptionPeriod.unit {
-                        case .month: period = "monthly"
-                        case .year: period = "yearly"
-                        default: period = "other"
-                        }
-                    }
-                    return [
+                var mapped: [[String: Any]] = []
+                for p in products {
+                    var item: [String: Any] = [
                         "id": p.id,
                         "title": p.displayName,
                         "price": NSDecimalNumber(decimal: p.price).doubleValue,
                         "priceString": p.displayPrice,
-                        "period": period,
+                        "period": "lifetime",
                     ]
+                    if let sub = p.subscription {
+                        let unit = sub.subscriptionPeriod.unit
+                        item["period"] = unit == .month ? "monthly" : (unit == .year ? "yearly" : "other")
+                        item["periodUnit"] = IAPPlugin.unitName(unit)
+                        item["periodValue"] = sub.subscriptionPeriod.value
+                        // Only offer the intro offer the App Store will
+                        // actually give this Apple ID.
+                        if let offer = sub.introductoryOffer, await sub.isEligibleForIntroOffer {
+                            item["introOffer"] = [
+                                "paymentMode": IAPPlugin.paymentModeName(offer.paymentMode),
+                                "periodUnit": IAPPlugin.unitName(offer.period.unit),
+                                "periodValue": offer.period.value,
+                                "periodCount": offer.periodCount,
+                                "priceString": offer.displayPrice,
+                            ] as [String: Any]
+                        }
+                    }
+                    mapped.append(item)
                 }
                 call.resolve(["products": mapped])
             } catch {
                 NSLog("[IAP] getProducts error: %@", error.localizedDescription)
-                call.resolve(["products": []])
+                call.resolve(["products": [], "error": error.localizedDescription])
             }
         }
     }
@@ -96,6 +120,7 @@ public class IAPPlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             // Find the product
             let product: Product
+            let cachedProducts = await MainActor.run { self.cachedProducts }
             if let cached = cachedProducts.first(where: { $0.id == productId }) {
                 product = cached
             } else {
@@ -115,10 +140,6 @@ public class IAPPlugin: CAPPlugin, CAPBridgedPlugin {
                     switch verification {
                     case .verified(let transaction):
                         await transaction.finish()
-                        // If founders purchase, increment CloudKit counter
-                        if transaction.productID.contains("founders") {
-                            await incrementFoundersCounter()
-                        }
                         await refreshEntitlementAndNotify()
                         call.resolve([
                             "success": true,
@@ -146,6 +167,15 @@ public class IAPPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func restore(_ call: CAPPluginCall) {
         Task {
+            // An explicit Restore asks the App Store for the latest
+            // transactions (Apple's guidance); this can show a sign-in sheet.
+            var syncError: String? = nil
+            do {
+                try await AppStore.sync()
+            } catch {
+                NSLog("[IAP] AppStore.sync failed: %@", error.localizedDescription)
+                syncError = error.localizedDescription
+            }
             var transactions: [[String: Any]] = []
             for await result in Transaction.currentEntitlements {
                 if case .verified(let transaction) = result {
@@ -157,7 +187,9 @@ public class IAPPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             // Update entitlement
             await refreshEntitlementAndNotify()
-            call.resolve(["transactions": transactions])
+            var result: [String: Any] = ["transactions": transactions]
+            if let e = syncError { result["syncError"] = e }
+            call.resolve(result)
         }
     }
 
@@ -176,34 +208,28 @@ public class IAPPlugin: CAPPlugin, CAPBridgedPlugin {
         var expiresAt: String? = nil
         var isFounder = false
 
+        // currentEntitlements holds non-revoked purchases and subscriptions
+        // that are active or in a billing grace period.
         for await result in Transaction.currentEntitlements {
-            guard case .verified(let transaction) = result else { continue }
-
-            // Any valid entitlement = pro
+            guard case .verified(let transaction) = result,
+                  IAPPlugin.productIDs.contains(transaction.productID) else { continue }
             tier = "pro"
-
-            if transaction.productID.contains("founders") {
+            switch transaction.productID {
+            case IAPPlugin.foundersID:
                 source = "lifetime"
                 isFounder = true
                 expiresAt = nil
-                break // Founder supersedes everything
-            } else if transaction.productID.contains("lifetime") {
+            case IAPPlugin.lifetimeID:
                 source = "lifetime"
                 expiresAt = nil
-            } else if transaction.productID.contains("yearly") {
-                if source != "lifetime" {
-                    source = "yearly"
-                    if let expires = transaction.expirationDate {
-                        expiresAt = ISO8601DateFormatter().string(from: expires)
-                    }
-                }
-            } else if transaction.productID.contains("monthly") {
-                if source == nil {
-                    source = "monthly"
-                    if let expires = transaction.expirationDate {
-                        expiresAt = ISO8601DateFormatter().string(from: expires)
-                    }
-                }
+            case IAPPlugin.yearlyID where source != "lifetime":
+                source = "yearly"
+                expiresAt = transaction.expirationDate.map { ISO8601DateFormatter().string(from: $0) }
+            case IAPPlugin.monthlyID where source == nil:
+                source = "monthly"
+                expiresAt = transaction.expirationDate.map { ISO8601DateFormatter().string(from: $0) }
+            default:
+                break
             }
         }
 
@@ -219,72 +245,5 @@ public class IAPPlugin: CAPPlugin, CAPBridgedPlugin {
     private func refreshEntitlementAndNotify() async {
         let ent = await computeEntitlement()
         notifyListeners("entitlementChanged", data: ent)
-    }
-
-    // ── Founders counter (CloudKit) ──────────────────────
-
-    @objc func getFoundersStatus(_ call: CAPPluginCall) {
-        Task {
-            let status = await fetchFoundersStatus()
-            call.resolve(status)
-        }
-    }
-
-    private func fetchFoundersStatus() async -> [String: Any] {
-        do {
-            let db = IAPPlugin.cloudContainer.publicCloudDatabase
-            let record = try await db.record(for: IAPPlugin.foundersRecordID)
-            let count = record["count"] as? Int ?? 0
-            let remaining = max(0, IAPPlugin.foundersCap - count)
-            return ["remaining": remaining, "available": remaining > 0]
-        } catch {
-            NSLog("[IAP] CloudKit founders fetch failed: %@, allowing purchase", error.localizedDescription)
-            // Fallback: allow purchase if CloudKit unavailable
-            return ["remaining": IAPPlugin.foundersCap, "available": true]
-        }
-    }
-
-    private func incrementFoundersCounter() async {
-        let db = IAPPlugin.cloudContainer.publicCloudDatabase
-        // Retry loop for optimistic locking — handles concurrent purchases
-        for attempt in 1...3 {
-            do {
-                let record: CKRecord
-                do {
-                    record = try await db.record(for: IAPPlugin.foundersRecordID)
-                } catch {
-                    // Record doesn't exist yet — create it
-                    let newRecord = CKRecord(recordType: "FoundersCounter", recordID: IAPPlugin.foundersRecordID)
-                    newRecord["count"] = 1
-                    _ = try await db.save(newRecord)
-                    return
-                }
-                let current = record["count"] as? Int ?? 0
-                record["count"] = current + 1
-                // Use CKModifyRecordsOperation for optimistic locking
-                let op = CKModifyRecordsOperation(recordsToSave: [record], recordIDsToDelete: nil)
-                op.savePolicy = .changedKeys
-                op.qualityOfService = .userInitiated
-                return try await withCheckedThrowingContinuation { continuation in
-                    op.modifyRecordsResultBlock = { result in
-                        switch result {
-                        case .success:
-                            continuation.resume()
-                        case .failure(let error):
-                            continuation.resume(throwing: error)
-                        }
-                    }
-                    db.add(op)
-                }
-            } catch let error as CKError where error.code == .serverRecordChanged {
-                // Conflict — another purchase incremented first. Retry with fresh record.
-                NSLog("[IAP] CloudKit founders conflict on attempt %d, retrying", attempt)
-                continue
-            } catch {
-                NSLog("[IAP] CloudKit founders increment failed: %@", error.localizedDescription)
-                return
-            }
-        }
-        NSLog("[IAP] CloudKit founders increment failed after 3 retries")
     }
 }

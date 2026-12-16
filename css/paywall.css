@@ -181,6 +181,28 @@
   cursor: not-allowed;
 }
 
+/* Subscription terms under the button (App Review 3.1.2) */
+.paywall-terms {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-dim);
+  text-align: center;
+  margin: 8px 4px 0;
+}
+.paywall-terms:empty { display: none; }
+
+/* Shown when the App Store returned no products */
+.paywall-error {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  padding: 16px 8px;
+  line-height: 1.5;
+}
+.paywall-retry {
+  margin-top: 10px;
+}
+
 /* Footer */
 .paywall-footer {
   text-align: center;
