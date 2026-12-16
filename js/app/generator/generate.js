@@ -194,15 +194,16 @@
     // Build and time the session. If the picked main block overshoots the
     // duration, drop the last-picked exercise (required patterns are picked
     // first) and try again; refuse only when even one exercise won't fit.
+    // Mobility Ground Flow keeps its closing flow and trims the moves before it.
     const tolSec = 30;
     let workout;
     for (;;) {
       workout = buildTimed(warmupEntries, mainExercises, cooldownEntries, sets, totalSec, config);
       if (G.scheduledSec(workout) <= totalSec + tolSec) break;
-      if (mainExercises.length <= 1) {
+      if (isFlow ? !G.trimGroundflowRound(mainExercises, usedNames) : mainExercises.length <= 1) {
         return clear('Cannot fit ' + sets + ' set' + (sets === 1 ? '' : 's') + ' in ' + config.duration + ' min with the minimum rest. Try fewer sets or a longer session.');
       }
-      usedNames.delete(mainExercises.pop().name);
+      if (!isFlow) usedNames.delete(mainExercises.pop().name);
     }
 
     labelPhases(workout);

@@ -58,12 +58,20 @@ describe('Mobility Ground Flow', () => {
             }
             const sched = G.scheduledSec(res.workout);
             assertInRange(sched, d * 60 - 60, d * 60 + 30, `${id}: ${sched}s scheduled`);
+            // Trimming to fit never drops the closing flow.
+            const m = main(res.workout);
+            const perSet = m.length / s;
+            for (let r = 1; r <= s; r++) {
+              const last = m[r * perSet - 1].exercise;
+              assertEqual(last.name, 'Flow Sequence', `${id}: round ${r} ends with`);
+              assert(last.flowChain.length >= 2, `${id}: flow links ${last.flowChain.length} moves`);
+            }
           }
         }
       }
     } finally { restoreRandom(); }
-    // Only short sessions with many rounds can't fit (each round ends in a flow).
-    refused.forEach(id => assert(/^(15m\/[34]s|20m\/4s)\//.test(id), `${id} refused`));
+    // Only 15 min with 4 rounds can't fit (each round ends in a flow).
+    refused.forEach(id => assert(/^15m\/4s\//.test(id), `${id} refused`));
   });
 
   it('each round has the moves in order and ends with a flow that names them', () => {
