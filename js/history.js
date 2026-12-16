@@ -40,6 +40,12 @@
     return byDay;
   }
 
+  // Upper-case type tag; App.generator (loaded later) knows display names.
+  function typeTag(type) {
+    const G = window.App && window.App.generator;
+    return G && G.typeTag ? G.typeTag(type) : String(type).toUpperCase();
+  }
+
   function computeStats(sessions) {
     const total = sessions.length;
 
@@ -74,7 +80,7 @@
 
   function renderStats(target, stats) {
     const fmtRpe = stats.avgRpe == null ? '–' : stats.avgRpe.toFixed(1);
-    const fmtType = stats.topType ? stats.topType.toUpperCase() : '–';
+    const fmtType = stats.topType ? typeTag(stats.topType) : '–';
     target.innerHTML =
       '<div class="hist-stat"><div class="hist-stat-val">' + stats.total + '</div><div class="hist-stat-lbl">Total</div></div>' +
       '<div class="hist-stat"><div class="hist-stat-val">' + stats.streak + '</div><div class="hist-stat-lbl">Streak</div></div>' +
@@ -136,7 +142,7 @@
         '<div class="hist-row-head" onclick="window.history_view.toggleRow(this)">' +
           '<div class="hist-row-date">' + fmtDate(s.date) + '</div>' +
           '<div class="hist-row-meta">' +
-            '<span class="hist-type ' + s.type + '">' + s.type.toUpperCase() + '</span>' +
+            '<span class="hist-type ' + s.type + '">' + typeTag(s.type) + '</span>' +
             '<span class="hist-dur">' + fmtDuration(s.actualDurationSec || 0) + '</span>' +
             '<span class="hist-count">' + exDone + '/' + exTotal + '</span>' +
             rpeBadge + noteBadge +

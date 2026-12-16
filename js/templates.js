@@ -2,7 +2,8 @@
   'use strict';
 
   // ── Template database (js/templates-training.js, js/templates-yoga.js) ──
-  const TEMPLATES = window.templateData.training.concat(window.templateData.yoga);
+  const TEMPLATES = window.templateData.training
+    .concat(window.templateData.yoga, window.templateData.groundflow || []);
 
   // ── Filtering ──────────────────────────────────────
   function fitnessAtLeast(userLevel, required) {

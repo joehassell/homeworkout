@@ -13,13 +13,20 @@ test.describe('Setup screen', () => {
 
   // ── Workout type pills ──────────────────────────────
 
-  for (const type of ['strength', 'hiit', 'conditioning', 'functional', 'yoga', 'isohiit']) {
+  for (const type of ['strength', 'hiit', 'conditioning', 'functional', 'yoga', 'isohiit', 'groundflow']) {
     test(`select workout type: ${type}`, async ({ page }) => {
       await app.selectType(type);
       const selected = await page.locator('#type-pills .pill.selected').getAttribute('data-value');
       expect(selected).toBe(type);
     });
   }
+
+  test('focus chips hide for Mobility Ground Flow and come back after', async ({ page }) => {
+    await app.selectType('groundflow');
+    await expect(page.locator('#focus-group')).toBeHidden();
+    await app.selectType('hiit');
+    await expect(page.locator('#focus-group')).toBeVisible();
+  });
 
   // ── Yoga UI group visibility ────────────────────────
 

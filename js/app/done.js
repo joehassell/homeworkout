@@ -178,7 +178,7 @@ function finishWorkout() {
   // PDR §6.2: cooldown not counted in "Exercises" total.
   document.getElementById('d-exercises').textContent = mainExercises.length;
   document.getElementById('d-time').textContent = eMins + ':' + String(eSecs).padStart(2,'0');
-  document.getElementById('d-type').textContent = App.state.config.type.toUpperCase();
+  document.getElementById('d-type').textContent = App.generator.typeTag(App.state.config.type);
 
   // Tonnage display for strength sessions
   var tonnageEl = document.getElementById('done-tonnage');

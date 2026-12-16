@@ -53,6 +53,9 @@ h2 { font-size: 1.2rem; font-weight: 600; color: var(--text-dim); margin-bottom:
   -webkit-appearance: none; appearance: none;
 }
 .pill.selected { border-color: var(--accent); background: var(--accent-glow); color: var(--accent); }
+/* Seven workout types: three per row so names don't break mid-word. */
+#type-pills .pill { flex: 1 0 calc((100% - 16px) / 3); word-break: normal; overflow-wrap: normal; }
+@media (max-width: 360px) { #type-pills .pill { font-size: 0.85rem; padding-left: 4px; padding-right: 4px; } }
 .pill:active { transform: scale(0.96); }
 .pill .pill-sub { display: block; font-size: 0.7rem; color: var(--text-dim); margin-top: 2px; }
 .pill.selected .pill-sub { color: var(--accent); opacity: 0.7; }

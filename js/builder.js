@@ -16,6 +16,7 @@
     'cardio':       { work: 40, rest: 15 },
     'carry':        { work: 60, rest: 25 },   // carries benefit from 60s TUT minimum
     'animal':       { work: 35, rest: 25 },
+    'flow':         { work: 75, rest: 30 },   // Mobility Ground Flow: chained moves
     'full-body':    { work: 40, rest: 25 },
     'mobility':     { work: 30, rest: 5 },    // overridden for cooldown below
     // Yoga categories (fallback only — yoga generator uses style holdRanges)
@@ -35,6 +36,7 @@
     conditioning: { work: 1.0, rest: 1.0 },
     functional:   { work: 1.10, rest: 1.0 },   // more TUT for functional movements
     isohiit:      { work: 0.85, rest: 0.8 },
+    groundflow:   { work: 1.0, rest: 1.0 },
   };
 
   const DIFF_MOD = {

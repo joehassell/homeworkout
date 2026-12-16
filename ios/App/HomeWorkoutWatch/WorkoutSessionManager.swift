@@ -276,6 +276,7 @@ class WorkoutSessionManager: NSObject, ObservableObject {
         case "conditioning": return .crossTraining
         case "functional": return .functionalStrengthTraining
         case "isohiit": return .highIntensityIntervalTraining
+        case "groundflow": return .flexibility
         default: return .functionalStrengthTraining
         }
     }

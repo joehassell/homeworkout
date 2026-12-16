@@ -139,6 +139,8 @@ function toggleYogaUI(isYoga) {
   document.getElementById('intensity-group').style.display = isYoga ? 'none' : '';
   document.getElementById('sets-group').style.display = isYoga ? 'none' : '';
   document.getElementById('equipment-group').style.display = isYoga ? 'none' : '';
+  // Mobility Ground Flow picks its own move mix, so focus doesn't apply.
+  document.getElementById('focus-group').style.display = App.state.config.type === 'groundflow' ? 'none' : '';
 }
 
 function toggleEquipmentPill(el) {

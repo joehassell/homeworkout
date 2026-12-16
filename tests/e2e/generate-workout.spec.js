@@ -117,4 +117,16 @@ test.describe('Generate workout', () => {
     await app.generate();
     expect(await app.isPreviewVisible()).toBe(true);
   });
+
+  // ── Mobility Ground Flow type ──────────────────────
+
+  test('mobility ground flow generates rounds that end in a flow', async ({ page }) => {
+    await app.selectType('groundflow');
+    await app.generate();
+    expect(await app.isPreviewVisible()).toBe(true);
+    await expect(page.locator('#preview-meta')).toContainText('MOBILITY GROUND FLOW');
+    const names = await app.exerciseNames();
+    expect(names).toContain('Wrist Circles & Rocks');
+    expect(names).toContain('Flow Sequence');
+  });
 });

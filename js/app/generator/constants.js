@@ -11,7 +11,7 @@
     upper_pull: ['pull-h', 'pull-v'],
     lower:      ['lower-squat', 'lower-hinge'],
     core:       ['core', 'isometric'],
-    full_body:  ['full-body', 'plyo', 'carry', 'animal', 'cardio'],
+    full_body:  ['full-body', 'plyo', 'carry', 'animal', 'flow', 'cardio'],
     posterior:  ['mobility'],
   };
   G.FOCUS_STATES = ['include', 'increase', 'exclude'];
@@ -64,6 +64,14 @@
     functional: ['bodyweight','mat','skipping rope','dumbbell','kettlebell','bench','medicine ball','resistance band',
       'chinup bar','trx','parallettes','bosu ball','aerobic step','barbell','cable column','sled'],
     yoga: ['mat'],
+    groundflow: ['bodyweight','mat'],
+  };
+
+  // Display names for workout types whose id doesn't read well in capitals.
+  G.TYPE_LABELS = { groundflow: 'Mobility Ground Flow' };
+  // Upper-case tag shown on preview, done, history and saved workouts.
+  G.typeTag = function (type) {
+    return String(G.TYPE_LABELS[type] || type || '').toUpperCase();
   };
 
   G.POST_WARMUP_REST = 60;       // PDR §6.1, A.5.3
