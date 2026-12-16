@@ -19,6 +19,8 @@ function save() {
       timerState: Object.assign({}, ts, { intervalId: null }),
     }));
   } catch (e) { /* storage full or unavailable: resume just won't be offered */ }
+  // A new workout replaces any older unfinished one.
+  hideBanner();
 }
 
 function clear() {
@@ -66,27 +68,46 @@ function restore(saved) {
   save();
 }
 
+// A banner on the builder rather than a dialog: a dialog at launch blocks
+// the whole app until answered, and the saved workout can wait.
 function offerResume() {
-  if (App.state.timerState && App.state.timerState.running) return;
-  const saved = load();
+  const banner = document.getElementById('resume-banner');
+  if (!banner) return;
+  const saved = (App.state.timerState && App.state.timerState.running) ? null : load();
+  banner.classList.toggle('visible', !!saved);
   if (!saved) return;
   const label = App.generator.typeTag ? App.generator.typeTag(saved.config.type) : saved.config.type;
   const at = new Date(saved.timerState.startedAt || saved.savedAt)
     .toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  if (confirm('You have an unfinished ' + label + ' workout from ' + at + '. Resume it?\n\nCancel discards it.')) {
-    restore(saved);
-  } else {
-    clear();
-  }
+  const text = document.getElementById('resume-banner-text');
+  if (text) text.textContent = 'You have an unfinished ' + label + ' workout from ' + at + '.';
+}
+
+function hideBanner() {
+  const banner = document.getElementById('resume-banner');
+  if (banner) banner.classList.remove('visible');
+}
+
+function resumeSaved() {
+  const saved = load();
+  hideBanner();
+  if (saved) restore(saved);
+}
+
+function discardSaved() {
+  clear();
+  hideBanner();
 }
 
 App.activeWorkout = {
   KEY,
   MAX_AGE_MS,
   clear,
+  discardSaved,
   load,
   offerResume,
   restore,
+  resumeSaved,
   save
 };
 })();

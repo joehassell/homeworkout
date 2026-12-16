@@ -150,6 +150,12 @@ describe('Timer — resume after the app is killed', () => {
     }
   });
 
+  it('the offer is a banner, never a blocking dialog at launch', () => {
+    const src = read('js', 'app', 'active-workout.js');
+    assert(!/\bconfirm\(|\balert\(/.test(src), 'a dialog at launch blocks the whole app until answered');
+    assert(read('index.html').includes('id="resume-banner"'), 'banner markup missing');
+  });
+
   it('boot offers to resume once HealthKit is set up', () => {
     const boot = read('js', 'app', 'boot.js');
     assert(/initHealthKit\(\)\)[\s\S]{0,80}offerResume\(\)/.test(boot), 'offerResume not chained after initHealthKit');
