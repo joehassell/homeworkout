@@ -96,3 +96,20 @@ preflight() {
   fi
   ok "Node dependencies installed"
 }
+
+# ============================================================================
+# Launch gate: the app must launch on the newest iOS simulator this Mac has,
+# built with this Xcode, before anything is archived. Build 48 passed every
+# other check and still crashed at launch on iOS 27.
+# ============================================================================
+
+launch_gate() {
+  step "Launch tests on the newest iOS simulator"
+  if [[ $FLAG_SKIP_UI_TESTS -eq 1 ]]; then
+    warn "Skipping launch tests (--skip-ui-tests)"
+    return
+  fi
+  "$REPO_ROOT/scripts/ios-ui-test.sh" --suite smoke --devices newest \
+    || die "App failed its launch tests on the newest iOS simulator. Not archiving. (--skip-ui-tests to override)"
+  ok "App launches on the newest iOS simulator"
+}
