@@ -191,19 +191,24 @@ xcodebuild build-for-testing \
 
 # A freshly booted simulator's system services can stay unresponsive for
 # minutes (11 on a GitHub runner, run 49205035846). Thread samples of the app
-# on a fresh simulator showed two stalls:
-#  - HealthKitPlugin.checkAuthorizationStatus waits on the Health service on
-#    Capacitor's one shared "bridge" queue, so every plugin call queued behind
-#    it (purchases, music, the Health prompt) never answers;
-#  - the first tap's audio unlock speaks an empty Web Speech utterance, which
-#    blocks the app's main thread waiting on the text-to-speech service, so
-#    XCUITest queries time out ("Failed to get matching snapshots").
-# Fixed in the app on claude/project-thread-8gi4d9-music-hang; until that is
-# on main, settle the simulator first. MusicPlugin.getNowPlaying is called
-# after the Health check at launch, so its answer means the bridge queue has
-# drained: launch the app until it is answered. Waits at most MEDIA_WAIT
-# seconds, then carries on and says so.
-MEDIA_WAIT="${MEDIA_WAIT:-900}"
+# on a fresh simulator showed HealthKitPlugin.checkAuthorizationStatus waiting
+# on the Health service, and the first tap's Web Speech audio unlock waiting
+# on the text-to-speech service on the main thread.
+# The app no longer blocks on either: the Health check now answers "unknown"
+# after 2 s and asks for Health access on a later launch, once the service
+# answers. That made the system "Health Access" sheet appear in whichever test
+# launched the app first after the service woke up, over whatever the test
+# was tapping (run 49751699512: testSettingsTab, 11 minutes in). So before
+# testing, launch the app until its Health check gets a real answer from the
+# service (not the "unknown" fallback): from then on the sheet shows at the
+# first test's launch, where AppUITestCase answers it. Waits at most
+# MEDIA_WAIT seconds, then carries on and says so.
+MEDIA_WAIT="${MEDIA_WAIT:-1200}"
+# True once the app's console log shows the Health check's real answer.
+health_answered() {
+  grep -qE '"status":"(not_determined|denied|authorized|unavailable)"' "$1"
+}
+
 wait_for_settled_simulator() {
   local udid="$1" slug="$2" app="$DERIVED/Build/Products/Debug-iphonesimulator/App.app"
   local console="$OUT/settle-$slug.log" start=$SECONDS attempt=0 i
@@ -214,20 +219,23 @@ wait_for_settled_simulator() {
     # --console-pty: the app's stdout (Capacitor's bridge log) is only
     # flushed to a terminal.
     xcrun simctl launch --console-pty --terminate-running-process "$udid" "$BUNDLE_ID" >> "$console" 2>&1 &
+    # The check answers within seconds either way; on the "unknown" fallback
+    # the app won't ask again until its next launch, so relaunch.
     for ((i = 0; i < 60; i++)); do
-      grep -q '"isPlaying"' "$console" && break
+      health_answered "$console" && break
+      grep -q '"status":"unknown"' "$console" && { sleep 5; break; }
       sleep 1
     done
     xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
     wait 2>/dev/null || true
-    if grep -q '"isPlaying"' "$console"; then
-      log "Simulator services answered after $((SECONDS - start))s ($attempt launch(es))"
+    if health_answered "$console"; then
+      log "Health service answered after $((SECONDS - start))s ($attempt launch(es))"
       return 0
     fi
-    log "Simulator services not answering yet ($((SECONDS - start))s); relaunching"
+    log "Health service not answering yet ($((SECONDS - start))s); relaunching"
   done
-  log "WARNING: simulator services still not answering after ${MEDIA_WAIT}s; testing anyway (expect snapshot timeouts)"
-  summary "⚠️ Simulator services did not settle within ${MEDIA_WAIT}s"
+  log "WARNING: Health service still not answering after ${MEDIA_WAIT}s; testing anyway (the Health sheet may appear mid-test)"
+  summary "⚠️ Simulator Health service did not answer within ${MEDIA_WAIT}s"
 }
 
 summary "### iOS UI tests"
