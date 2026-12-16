@@ -24,6 +24,14 @@
     <p>Build your session</p>
   </div>
 
+  <div class="resume-banner" id="resume-banner" role="region" aria-label="Unfinished workout">
+    <p id="resume-banner-text">You have an unfinished workout.</p>
+    <div class="resume-banner-actions">
+      <button type="button" class="btn btn-primary" onclick="resumeSavedWorkout()">Resume</button>
+      <button type="button" class="btn" onclick="discardSavedWorkout()">Discard</button>
+    </div>
+  </div>
+
   <div class="option-group">
     <label>Workout Type</label>
     <div class="option-pills" id="type-pills">
@@ -427,7 +435,7 @@
         <button type="button" id="set-health-action" class="settings-action settings-health-action" onclick="reconnectHealthKit()" style="display:none;">Connect</button>
       </div>
       <div class="settings-hint">
-        Reads body weight (for calorie estimates) and live heart rate from your Apple Watch during workouts.
+        Reads body weight (for calorie estimates) and date of birth (to suit exercises to your age). Live heart rate comes from your Apple Watch during workouts.
         Writes completed workouts to Apple Health so they appear in the Fitness app and count toward your Activity rings.
       </div>
     </div>
@@ -440,9 +448,8 @@
         <label class="settings-label">Watch App Status</label>
         <span class="settings-health-status" id="watch-status">Checking...</span>
       </div>
-      <button type="button" class="settings-action" id="watch-install-btn" onclick="openWatchAppSettings()" style="align-self:flex-start;margin-top:8px;">Open Watch App</button>
       <div class="settings-hint" style="margin-top:4px;">
-        If SimpleWorkoutGen isn't on your Apple Watch, open the Watch app on your iPhone, scroll down to find SimpleWorkoutGen, and tap Install.
+        SimpleWorkoutGen installs on your Apple Watch automatically. If it isn't there, open the Watch app on your iPhone, scroll down to SimpleWorkoutGen, and tap Install.
       </div>
     </div>
   </div>
@@ -518,10 +525,6 @@
       <button class="btn btn-primary" onclick="Paywall.open('settings')" style="font-size:0.85rem;padding:8px 20px;">Upgrade</button>
     </div>
     <div class="settings-hint" id="settings-tier-hint">Free tier — bodyweight &amp; mat workouts</div>
-    <div id="promo-code-row" class="settings-row" style="display:none;margin-top:8px;">
-      <input type="text" id="promo-code-input" placeholder="Enter promo code" autocomplete="off" autocapitalize="characters" style="flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--fg);font-size:0.9rem;">
-      <button type="button" id="promo-code-btn" class="btn btn-primary" style="font-size:0.85rem;padding:8px 16px;margin-left:8px;">Apply</button>
-    </div>
   </div>
 
   <div class="settings-group">
@@ -754,7 +757,6 @@
 <script src="js/history.js"></script>
 <script src="js/iap.js"></script>
 <script src="js/paywall.js"></script>
-<script src="js/promo.js"></script>
 <script src="js/programs.js"></script>
 <script src="js/program-state.js"></script>
 <script src="js/program-resolver.js"></script>
@@ -785,6 +787,7 @@
 <script src="js/app/timer.js"></script>
 <script src="js/app/timer-ui.js"></script>
 <script src="js/app/done.js"></script>
+<script src="js/app/active-workout.js"></script>
 <script src="js/app/library.js"></script>
 <script src="js/app/plan.js"></script>
 <script src="js/app/handlers.js"></script>

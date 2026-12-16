@@ -1,62 +1,35 @@
 import XCTest
 
-/// Tests that the app launches, WKWebView loads, and the Capacitor bridge initialises.
-final class AppLaunchTests: XCTestCase {
-    var app: XCUIApplication!
-    var web: WebViewHelper!
-
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-        app.launch()
-        web = WebViewHelper(app: app)
-    }
-
-    override func tearDownWithError() throws {
-        app.terminate()
-    }
+/// Smoke tests: the app launches, stays up, and shows its first screen.
+/// These run on every iPhone simulator of the newest iOS in CI, and before
+/// every TestFlight upload (scripts/ios-ui-test.sh).
+final class AppLaunchTests: AppUITestCase {
 
     func testAppLaunchesWithoutCrash() throws {
-        // If we get here, the app didn't crash on launch
-        XCTAssertTrue(app.state == .runningForeground)
+        assertRunning("at launch")
+        // A crash a moment after launch (scene setup, plugin load) still counts.
+        Thread.sleep(forTimeInterval: 3)
+        assertRunning("3 seconds after launch")
     }
 
-    func testWebViewLoads() throws {
-        web.waitForWebView(timeout: 15)
-        XCTAssertTrue(app.webViews.firstMatch.exists, "WKWebView should exist")
+    func testWorkoutBuilderIsFirstScreen() throws {
+        waitForBuilder()
+        XCTAssertTrue(web.exists("Generate Workout"), "Generate Workout button missing")
     }
 
-    func testSetupScreenIsInitialScreen() throws {
-        web.waitForWebView()
-        // The setup screen should have workout type pills visible
-        // Look for common text that appears on the setup screen
-        let hasContent = web.waitForText("Strength", timeout: 10)
-            || web.waitForText("HIIT", timeout: 3)
-            || web.waitForText("Generate Workout", timeout: 3)
-        XCTAssertTrue(hasContent, "Setup screen content should be visible on launch")
-    }
-
-    func testBottomNavigationVisible() throws {
-        web.waitForWebView()
-        // Bottom nav items: Build, History, Library, Settings
-        let hasBuild = web.elementExists(withLabel: "Build", timeout: 10)
-        let hasHistory = web.elementExists(withLabel: "History")
-        let hasLibrary = web.elementExists(withLabel: "Library")
-        let hasSettings = web.elementExists(withLabel: "Settings")
-        XCTAssertTrue(hasBuild || hasHistory || hasLibrary || hasSettings,
-                      "At least one bottom nav item should be visible")
-    }
-
-    func testCanNavigateBetweenTabs() throws {
-        web.waitForWebView()
-        // Tap Settings
-        if web.elementExists(withLabel: "Settings", timeout: 10) {
-            web.tapElement(withLabel: "Settings")
-            // Settings screen should show profile-related content
-            let hasSettingsContent = web.waitForText("Profile", timeout: 5)
-                || web.waitForText("Age", timeout: 3)
-                || web.waitForText("Sound", timeout: 3)
-            XCTAssertTrue(hasSettingsContent, "Settings screen should show settings content")
+    func testBottomNavigationShowsAllTabs() throws {
+        waitForBuilder()
+        for tab in ["Build", "History", "Library", "Settings"] {
+            XCTAssertTrue(web.exists(tab), "Bottom nav tab '\(tab)' missing")
         }
+    }
+
+    func testRelaunchAfterTerminate() throws {
+        waitForBuilder()
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10))
+        app.launch()
+        assertRunning("after relaunch")
+        waitForBuilder()
     }
 }

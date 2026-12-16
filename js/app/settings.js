@@ -106,7 +106,22 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') followSystemFont();
 });
 
+
+// Body weight and the profile (age band, height, pregnancy, mobility limits)
+// are health information: they live in PROFILE_KEY, which is never synced to
+// iCloud (App Review guideline 5.1.3(ii)). Everything in wk_settings syncs.
+const PROFILE_KEY = 'wk_profile';
+
+function applyProfile(p) {
+  if (!p || typeof p !== 'object') return;
+  if (typeof p.weightKg === 'number') App.state.userWeightKg = p.weightKg;
+  if (p.userProfile && typeof p.userProfile === 'object') {
+    App.state.userProfile = { ...window.capability.DEFAULT_PROFILE, height_cm: 170, ...p.userProfile };
+  }
+}
+
 function loadAppSettings() {
+  let legacyProfile = null;
   try {
     const raw = localStorage.getItem('wk_settings');
     if (raw) {
@@ -119,9 +134,10 @@ function loadAppSettings() {
       }
       if (typeof s.theme === 'string') App.state.currentTheme = s.theme;
       if (typeof s.fontIdx === 'number') App.state.currentFontIdx = s.fontIdx;
-      if (typeof s.weightKg === 'number') App.state.userWeightKg = s.weightKg;
-      if (s.userProfile && typeof s.userProfile === 'object') {
-        App.state.userProfile = { ...window.capability.DEFAULT_PROFILE, height_cm: 170, ...s.userProfile };
+      // Older builds kept body weight and the profile here (synced to iCloud).
+      // Read them once, then move them to the local-only key below.
+      if (typeof s.weightKg === 'number' || (s.userProfile && typeof s.userProfile === 'object')) {
+        legacyProfile = { weightKg: s.weightKg, userProfile: s.userProfile };
       }
       if (s.exerciseSettings && typeof s.exerciseSettings === 'object') {
         App.state.exerciseSettings = { ...window.capability.DEFAULT_EXERCISE_SETTINGS, ...s.exerciseSettings };
@@ -146,6 +162,14 @@ function loadAppSettings() {
       }
     }
   } catch (e) {}
+  let profile = null;
+  try { profile = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) {}
+  applyProfile(profile || legacyProfile);
+  if (legacyProfile) {
+    // Move the health fields out of the synced key and push the clean copy,
+    // which replaces the old one in iCloud.
+    writeSettings(!profile);
+  }
   // Restore last custom duration
   try {
     const cd = localStorage.getItem('wk_custom_dur');
@@ -219,14 +243,20 @@ function importBackup(file) {
   reader.readAsText(file);
 }
 
-function saveAppSettings() {
+// Writes wk_settings (synced) and, unless writeProfile is false, the
+// local-only profile.
+function writeSettings(writeProfile) {
   try {
+    if (writeProfile !== false) {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({
+        weightKg: App.state.userWeightKg,
+        userProfile: App.state.userProfile,
+      }));
+    }
     localStorage.setItem('wk_settings', JSON.stringify({
       soundEnabled: App.state.soundEnabled, voiceEnabled: App.state.voiceEnabled, musicEnabled: App.state.musicEnabled,
       musicSource: App.state.musicSource,
       theme: App.state.currentTheme, fontIdx: App.state.currentFontIdx,
-      weightKg: App.state.userWeightKg,
-      userProfile: App.state.userProfile,
       exerciseSettings: App.state.exerciseSettings,
       userGoals: App.state.userGoals,
       yogaExperience: App.state.config.yogaExperience,
@@ -237,6 +267,10 @@ function saveAppSettings() {
     }));
     App.watch.cloudPush('wk_settings');
   } catch (e) {}
+}
+
+function saveAppSettings() {
+  writeSettings(true);
   updateProfileCount();
 }
 

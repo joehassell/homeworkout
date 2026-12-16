@@ -6,6 +6,15 @@ import Combine
 
 @MainActor
 class WorkoutSessionManager: NSObject, ObservableObject {
+    /// One manager for the app: the SwiftUI views and the WKApplicationDelegate
+    /// (launch from iPhone, crash recovery) share it.
+    static let shared = WorkoutSessionManager()
+
+    /// A start or state update older than this is from a workout that is
+    /// already over (a stale applicationContext or a queued transfer that
+    /// arrived when the app next opened), so it must not start a session.
+    static let maxCommandAge: TimeInterval = 30
+
     // MARK: - Published UI State
 
     @Published var isActive = false
@@ -47,6 +56,12 @@ class WorkoutSessionManager: NSObject, ObservableObject {
     private var localTimer: Timer?
     private var zoneTimer: Timer?
     private var lastSyncTimestamp: Date?
+    private var isStartingSession = false
+    /// When the current workout started here; an end command sent before
+    /// this belongs to an earlier workout.
+    private var sessionStartedAt: TimeInterval = 0
+    /// Estimated max heart rate; 220 minus age once Health gives an age.
+    private var maxHeartRate: Double = 190
 
     // MARK: - Init
 
@@ -64,8 +79,12 @@ class WorkoutSessionManager: NSObject, ObservableObject {
 
     // MARK: - HealthKit Workout Session
 
-    private func startHealthKitSession() {
+    private func startHealthKitSession(configuration: HKWorkoutConfiguration? = nil) {
         guard HKHealthStore.isHealthDataAvailable() else { return }
+        // One session at a time: a workoutStart message and the first state
+        // update can arrive together, and authorization below is async.
+        guard session == nil, !isStartingSession else { return }
+        isStartingSession = true
 
         // Request authorization for the types HKLiveWorkoutDataSource will read.
         // Without this the builder silently collects nothing on first launch.
@@ -74,33 +93,48 @@ class WorkoutSessionManager: NSObject, ObservableObject {
             HKObjectType.workoutType(),
             HKQuantityType(.heartRate),
             HKQuantityType(.activeEnergyBurned),
+            HKCharacteristicType(.dateOfBirth),
         ]
         healthStore.requestAuthorization(toShare: typesToShare, read: typesToRead) { [weak self] _, error in
             if let error = error {
                 NSLog("Watch HK auth error: \(error.localizedDescription)")
             }
             DispatchQueue.main.async {
-                self?.beginWorkoutSession()
+                guard let self = self else { return }
+                self.updateMaxHeartRate()
+                self.beginWorkoutSession(configuration: configuration)
+                self.isStartingSession = false
             }
         }
     }
 
-    private func beginWorkoutSession() {
-        let config = HKWorkoutConfiguration()
-        config.activityType = mapWorkoutType(workoutType)
-        config.locationType = .indoor
+    private func updateMaxHeartRate() {
+        guard let dob = try? healthStore.dateOfBirthComponents(),
+              let birth = Calendar.current.date(from: dob),
+              let age = Calendar.current.dateComponents([.year], from: birth, to: Date()).year,
+              age > 0, age < 120 else { return }
+        maxHeartRate = Double(220 - age)
+    }
+
+    private func beginWorkoutSession(configuration: HKWorkoutConfiguration? = nil) {
+        guard session == nil else { return }
+        let config: HKWorkoutConfiguration
+        if let configuration = configuration {
+            config = configuration
+        } else {
+            config = HKWorkoutConfiguration()
+            config.activityType = mapWorkoutType(workoutType)
+            config.locationType = .indoor
+        }
 
         do {
-            session = try HKWorkoutSession(healthStore: healthStore, configuration: config)
-            builder = session?.associatedWorkoutBuilder()
-            builder?.dataSource = HKLiveWorkoutDataSource(healthStore: healthStore, workoutConfiguration: config)
-
-            session?.delegate = self
-            builder?.delegate = self
+            let newSession = try HKWorkoutSession(healthStore: healthStore, configuration: config)
+            attach(newSession, builder: newSession.associatedWorkoutBuilder(), configuration: config)
 
             let startDate = Date()
-            session?.startActivity(with: startDate)
-            builder?.beginCollection(withStart: startDate) { success, error in
+            sessionStartedAt = startDate.timeIntervalSince1970
+            newSession.startActivity(with: startDate)
+            builder?.beginCollection(withStart: startDate) { _, error in
                 if let error = error {
                     NSLog("Watch: beginCollection error: \(error.localizedDescription)")
                 }
@@ -115,14 +149,55 @@ class WorkoutSessionManager: NSObject, ObservableObject {
         }
     }
 
-    private func endHealthKitSession() {
+    private func attach(_ newSession: HKWorkoutSession, builder newBuilder: HKLiveWorkoutBuilder, configuration: HKWorkoutConfiguration) {
+        session = newSession
+        builder = newBuilder
+        newBuilder.dataSource = HKLiveWorkoutDataSource(healthStore: healthStore, workoutConfiguration: configuration)
+        newSession.delegate = self
+        newBuilder.delegate = self
+    }
+
+    /// The iPhone launched this app for a workout (HKHealthStore.startWatchApp).
+    func startFromPhone(configuration: HKWorkoutConfiguration) {
+        isActive = true
+        startHealthKitSession(configuration: configuration)
+    }
+
+    /// watchOS relaunched the app after it quit mid-workout: pick the
+    /// running session back up so the workout is saved once, not lost.
+    func recoverActiveWorkout() {
+        healthStore.recoverActiveWorkoutSession { [weak self] recovered, error in
+            if let error = error {
+                NSLog("Watch: workout recovery failed: \(error.localizedDescription)")
+            }
+            guard let recovered = recovered else { return }
+            DispatchQueue.main.async {
+                guard let self = self, self.session == nil else { return }
+                self.attach(recovered, builder: recovered.associatedWorkoutBuilder(), configuration: recovered.workoutConfiguration)
+                self.sessionStartedAt = recovered.startDate?.timeIntervalSince1970 ?? Date().timeIntervalSince1970
+                self.isActive = true
+                self.startZoneTimer()
+                self.sendToPhone(["type": "workoutSessionStarted"])
+            }
+        }
+    }
+
+    /// Ends the HealthKit session. `discard` throws the workout away (the
+    /// user discarded it on the phone); otherwise it is saved to Health.
+    private func endHealthKitSession(discard: Bool = false) {
         guard let session = session, let builder = builder else { return }
 
         session.end()
         let localBuilder = builder
-        localBuilder.endCollection(withEnd: Date()) { success, error in
-            if success {
-                localBuilder.finishWorkout { workout, error in
+        if discard {
+            localBuilder.discardWorkout()
+        } else {
+            localBuilder.endCollection(withEnd: Date()) { success, error in
+                if let error = error {
+                    NSLog("Watch: endCollection error: \(error.localizedDescription)")
+                }
+                guard success else { return }
+                localBuilder.finishWorkout { _, error in
                     if let error = error {
                         NSLog("Watch: finishWorkout error: \(error.localizedDescription)")
                     }
@@ -137,6 +212,26 @@ class WorkoutSessionManager: NSObject, ObservableObject {
         // Nil out after capturing builder in closure above
         self.session = nil
         self.builder = nil
+    }
+
+    private func finishLocally(discard: Bool) {
+        let wasActive = isActive
+        isActive = false
+        endHealthKitSession(discard: discard)
+        stopLocalCountdown()
+        if wasActive { fireHaptic(for: "done") }
+    }
+
+    /// False for an end or discard that was sent before the current workout
+    /// started (a queued transfer from an earlier workout).
+    private func isForCurrentWorkout(_ message: [String: Any]) -> Bool {
+        guard let ts = message["timestamp"] as? Double, sessionStartedAt > 0 else { return true }
+        return ts >= sessionStartedAt - 5
+    }
+
+    private static func isFresh(_ message: [String: Any]) -> Bool {
+        guard let ts = message["timestamp"] as? Double else { return false }
+        return Date().timeIntervalSince1970 - ts <= maxCommandAge
     }
 
     // MARK: - Local Countdown Fallback
@@ -198,10 +293,7 @@ class WorkoutSessionManager: NSObject, ObservableObject {
             // End locally now so the UI returns to idle even if the phone is
             // unreachable or doesn't ack. The phone will independently call
             // finishWorkout() and may re-send workoutEnd (idempotent here).
-            endHealthKitSession()
-            stopLocalCountdown()
-            isActive = false
-            fireHaptic(for: "done")
+            finishLocally(discard: false)
         default:
             break
         }
@@ -228,9 +320,8 @@ class WorkoutSessionManager: NSObject, ObservableObject {
     // MARK: - Heart Rate Zone Tracking
 
     private func computeZone(bpm: Double) -> Int {
-        // Estimated max HR = 220 - age (default 30 → 190)
-        let maxHR = 190.0
-        let pct = bpm / maxHR
+        // Estimated max HR = 220 - age from Health (190 if unknown)
+        let pct = bpm / maxHeartRate
         if pct < 0.50 { return 0 }       // Below zone 1
         else if pct < 0.60 { return 1 }  // Z1: 50-60% Rest
         else if pct < 0.70 { return 2 }  // Z2: 60-70% Fat Burn
@@ -344,6 +435,17 @@ extension WorkoutSessionManager: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         Task { @MainActor in
+            // The phone ended or discarded the workout while we missed the
+            // message: finish (or discard) here too.
+            if applicationContext["active"] as? Bool == false {
+                if self.isActive && self.isForCurrentWorkout(applicationContext) {
+                    self.finishLocally(discard: applicationContext["ended"] as? String == "discarded")
+                }
+                return
+            }
+            // The latest context survives until the app next opens, so only
+            // a recent one may start a workout.
+            guard WorkoutSessionManager.isFresh(applicationContext) else { return }
             self.applyState(applicationContext)
             if !self.isActive && applicationContext["exerciseName"] != nil {
                 self.isActive = true
@@ -371,22 +473,27 @@ extension WorkoutSessionManager: WCSessionDelegate {
         Task { @MainActor in
             switch type {
             case "workoutStart":
+                // A start queued while the Watch was away is stale.
+                guard WorkoutSessionManager.isFresh(message) else { return }
                 self.isActive = true
                 if let wt = message["workoutType"] as? String { self.workoutType = wt }
                 self.applyState(message)
                 self.startHealthKitSession()
 
             case "workoutEnd":
-                self.isActive = false
-                self.endHealthKitSession()
-                self.stopLocalCountdown()
-                self.fireHaptic(for: "done")
+                guard self.isForCurrentWorkout(message) else { return }
+                self.finishLocally(discard: false)
+
+            case "workoutDiscard":
+                guard self.isForCurrentWorkout(message) else { return }
+                self.finishLocally(discard: true)
 
             case "hapticCue":
                 let style = message["style"] as? String ?? "click"
                 self.fireHaptic(for: style)
 
             case "stateUpdate":
+                guard WorkoutSessionManager.isFresh(message) else { return }
                 self.applyState(message)
                 if !self.isActive && message["exerciseName"] != nil {
                     self.isActive = true

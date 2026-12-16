@@ -17,14 +17,14 @@ test.describe('Settings screen', () => {
   test('age band pill updates localStorage profile', async ({ page }) => {
     await app.navTo('settings');
     await app.clickSettingPill('age-band-pills', '40-54');
-    const settings = await app.localStorage('wk_settings');
+    const settings = await app.localStorage('wk_profile');
     expect(settings.userProfile.age_band).toBe('40-54');
   });
 
   test('fitness level pill updates localStorage profile', async ({ page }) => {
     await app.navTo('settings');
     await app.clickSettingPill('fitness-pills', 'advanced');
-    const settings = await app.localStorage('wk_settings');
+    const settings = await app.localStorage('wk_profile');
     expect(settings.userProfile.fitness_level).toBe('advanced');
   });
 
@@ -41,7 +41,7 @@ test.describe('Settings screen', () => {
     await app.navTo('settings');
     await page.click('#mobility-pills .pill[data-value="knees"]');
     await page.click('#mobility-pills .pill[data-value="shoulders"]');
-    const settings = await app.localStorage('wk_settings');
+    const settings = await app.localStorage('wk_profile');
     expect(settings.userProfile.mobility_limits).toContain('knees');
     expect(settings.userProfile.mobility_limits).toContain('shoulders');
   });
@@ -113,14 +113,14 @@ test.describe('Settings screen', () => {
   test('age band pill 18-39 updates profile correctly', async ({ page }) => {
     await app.navTo('settings');
     await app.clickSettingPill('age-band-pills', '18-39');
-    const settings = await app.localStorage('wk_settings');
+    const settings = await app.localStorage('wk_profile');
     expect(settings.userProfile.age_band).toBe('18-39');
   });
 
   test('fitness level beginner updates profile correctly', async ({ page }) => {
     await app.navTo('settings');
     await app.clickSettingPill('fitness-pills', 'beginner');
-    const settings = await app.localStorage('wk_settings');
+    const settings = await app.localStorage('wk_profile');
     expect(settings.userProfile.fitness_level).toBe('beginner');
   });
 
@@ -136,13 +136,14 @@ test.describe('Settings screen', () => {
     await page.waitForSelector('#setup.active', { timeout: 10000 });
     await app.navTo('settings');
 
-    const settings = await app.localStorage('wk_settings');
+    const settings = await app.localStorage('wk_profile');
     expect(settings.userProfile.age_band).toBe('55-69');
     expect(settings.userProfile.fitness_level).toBe('intermediate');
 
     const theme = await page.getAttribute('html', 'data-theme');
     expect(theme).toBe('forest');
 
-    expect(settings.units).toBe('imperial');
+    const synced = await app.localStorage('wk_settings');
+    expect(synced.units).toBe('imperial');
   });
 });
