@@ -15,6 +15,18 @@ require('./unit/audit-regressions.test.js');
 require('./unit/groundflow.test.js');
 require('./unit/ios-config.test.js');
 
+// Any other unit test file runs too, so a new file needs no line here.
+{
+  const fs = require('fs');
+  const path = require('path');
+  const listed = new Set(['basics', 'data-and-features', 'workout-quality', 'audit-regressions', 'groundflow', 'ios-config']
+    .map(n => n + '.test.js'));
+  fs.readdirSync(path.join(__dirname, 'unit'))
+    .filter(f => f.endsWith('.test.js') && !listed.has(f))
+    .sort()
+    .forEach(f => require('./unit/' + f));
+}
+
 // Golden master for the generator and other randomised builders.
 require('./characterisation/golden.test.js');
 

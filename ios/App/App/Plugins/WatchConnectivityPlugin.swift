@@ -2,6 +2,7 @@ import Foundation
 import Capacitor
 import WatchConnectivity
 import MediaPlayer
+import HealthKit
 
 @objc(WatchConnectivityPlugin)
 public class WatchConnectivityPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
@@ -15,6 +16,7 @@ public class WatchConnectivityPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDele
     ]
 
     private var session: WCSession?
+    private let healthStore = HKHealthStore()
 
     public override func load() {
         super.load()
@@ -82,42 +84,86 @@ public class WatchConnectivityPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDele
     }
 
     @objc func sendCommand(_ call: CAPPluginCall) {
-        guard let s = session, s.isReachable else {
-            call.resolve(["sent": false, "reason": "not reachable"])
+        guard let s = session, s.activationState == .activated else {
+            call.resolve(["sent": false, "reason": "not activated"])
             return
         }
 
-        var command: [String: Any] = ["type": call.getString("type") ?? "unknown"]
+        let type = call.getString("type") ?? "unknown"
+        let now = Date().timeIntervalSince1970
+        // Every command carries its send time so the Watch can ignore one
+        // that arrives late (it drops starts older than 30 seconds).
+        var command: [String: Any] = ["type": type, "timestamp": now]
         if let data = call.getObject("data") {
             for (k, v) in data { command[k] = v }
+        }
+
+        let isEnd = type == "workoutEnd" || type == "workoutDiscard"
+        if isEnd {
+            // Replace the last workout state with "over", so a Watch that
+            // missed the command (or opens later) never restarts it.
+            do {
+                try s.updateApplicationContext([
+                    "active": false,
+                    "ended": type == "workoutDiscard" ? "discarded" : "finished",
+                    "timestamp": now,
+                ])
+            } catch {
+                NSLog("WatchConnectivity: end context error: \(error.localizedDescription)")
+            }
+        }
+
+        guard s.isReachable else {
+            // Ending must still reach the Watch, late if need be; starting
+            // late would start a workout nobody is doing, so it isn't queued.
+            if isEnd && s.isPaired && s.isWatchAppInstalled {
+                s.transferUserInfo(command)
+                call.resolve(["sent": true, "fallback": "transferUserInfo"])
+            } else {
+                call.resolve(["sent": false, "reason": "not reachable"])
+            }
+            return
         }
 
         s.sendMessage(command, replyHandler: { reply in
             call.resolve(["sent": true, "reply": reply])
         }, errorHandler: { error in
             NSLog("WatchConnectivity: sendMessage error: \(error.localizedDescription)")
-            // Fall back to transferUserInfo for reliability
-            s.transferUserInfo(command)
-            call.resolve(["sent": true, "fallback": "transferUserInfo"])
+            if isEnd {
+                s.transferUserInfo(command)
+                call.resolve(["sent": true, "fallback": "transferUserInfo"])
+            } else {
+                call.resolve(["sent": false, "reason": error.localizedDescription])
+            }
         })
     }
 
     @objc func launchWatchApp(_ call: CAPPluginCall) {
-        guard let s = session, s.isPaired, s.isWatchAppInstalled else {
+        guard let s = session, s.isPaired, s.isWatchAppInstalled, HKHealthStore.isHealthDataAvailable() else {
             call.resolve(["launched": false])
             return
         }
-        // Send wake-up message
-        if s.isReachable {
-            s.sendMessage(["type": "workoutStart"], replyHandler: nil, errorHandler: nil)
+        // Launches the Watch app in the background and hands it the workout
+        // configuration (WKApplicationDelegate.handle(_:) on the Watch).
+        let config = HKWorkoutConfiguration()
+        config.activityType = WatchConnectivityPlugin.activityType(call.getString("type") ?? "")
+        config.locationType = .indoor
+        healthStore.startWatchApp(with: config) { success, error in
+            if let error = error {
+                NSLog("WatchConnectivity: startWatchApp error: \(error.localizedDescription)")
+            }
+            call.resolve(["launched": success])
         }
-        // Also update context (works even when not reachable)
-        do {
-            try s.updateApplicationContext(["wakeUp": true, "timestamp": Date().timeIntervalSince1970])
-        } catch {
-            NSLog("WatchConnectivity: launchWatchApp context error: \(error.localizedDescription)")
+    }
+
+    static func activityType(_ type: String) -> HKWorkoutActivityType {
+        switch type {
+        case "strength": return .traditionalStrengthTraining
+        case "hiit", "isohiit": return .highIntensityIntervalTraining
+        case "conditioning": return .crossTraining
+        case "groundflow": return .flexibility
+        default: return .functionalStrengthTraining
         }
-        call.resolve(["launched": true])
     }
 
     // MARK: - WCSessionDelegate
@@ -188,34 +234,31 @@ public class WatchConnectivityPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDele
             notifyListeners("watchSessionOwnership", data: [
                 "watchOwns": true,
             ])
-            // Set on main thread to avoid data race with plugin calls
-            DispatchQueue.main.async {
-                if let hkPlugin = self.bridge?.plugin(withName: "HealthKitPlugin") as? HealthKitPlugin {
-                    hkPlugin.watchOwnsSession = true
-                }
-            }
+            (bridge?.plugin(withName: "HealthKitPlugin") as? HealthKitPlugin)?.setWatchOwnsSession(true)
 
         case "musicControl":
             let action = message["action"] as? String ?? ""
-            let player = MPMusicPlayerController.systemMusicPlayer
-            switch action {
-            case "play": player.play()
-            case "pause": player.pause()
-            case "next": player.skipToNextItem()
-            case "previous": player.skipToPreviousItem()
-            default: break
+            // MPMusicPlayerController is main-thread only; WatchConnectivity
+            // delivers on a background queue.
+            DispatchQueue.main.async {
+                let player = MPMusicPlayerController.systemMusicPlayer
+                switch action {
+                case "play": player.play()
+                case "pause": player.pause()
+                case "next": player.skipToNextItem()
+                case "previous": player.skipToPreviousItem()
+                default: break
+                }
             }
             notifyListeners("watchMusicControl", data: ["action": action])
 
         case "workoutSessionEnded":
+            // The Watch has saved (or discarded) its workout. Ownership stays
+            // with the Watch until the phone ends its side: clearing it here
+            // made the phone save the same workout a second time.
             notifyListeners("watchSessionOwnership", data: [
                 "watchOwns": false,
             ])
-            DispatchQueue.main.async {
-                if let hkPlugin = self.bridge?.plugin(withName: "HealthKitPlugin") as? HealthKitPlugin {
-                    hkPlugin.watchOwnsSession = false
-                }
-            }
 
         default:
             notifyListeners("watchMessage", data: message as? [String: JSValue] ?? [:])

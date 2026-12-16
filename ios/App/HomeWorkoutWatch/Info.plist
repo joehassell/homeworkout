@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>SimpleWorkoutGen uses your heart rate during workouts to show live data and calculate calories burned.</string>
+	<string>SimpleWorkoutGen uses your heart rate during workouts to show live data and calculate calories burned, and your date of birth to set your heart-rate zones.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>SimpleWorkoutGen saves your completed workouts to Apple Health so they appear in the Fitness app.</string>
 	<key>CFBundleIconFiles</key>
