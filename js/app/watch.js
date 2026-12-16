@@ -187,18 +187,49 @@ const SYNC_KEYS = ['wk_sessions','wk_settings','wk_equipment','wk_focus',
                    'wk_saved_workouts','wk_exercise_prs','wk_weekly_plan','wk_equip_prefs',
                    'wk_program_state','wk_programs_history','wk_milestones','wk_trial_consumed'];
 
+// Keys that are merged with the other device's copy instead of replaced:
+// both devices may have logged workouts or set records since the last sync.
+const MERGED_KEYS = {
+  wk_sessions: (local, remote) => window.storage.mergeSessions(local, remote),
+  wk_exercise_prs: (local, remote) => window.storage.mergePRs(local, remote),
+};
+
+function parseOr(raw, fallback) {
+  try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+}
+
+// Merges a copy from iCloud into localStorage. Returns true when the merged
+// result differs from the iCloud copy, so it should be pushed back.
+function mergeFromCloud(key, cloudValue) {
+  const merge = MERGED_KEYS[key];
+  const localRaw = localStorage.getItem(key);
+  if (!merge) {
+    localStorage.setItem(key, cloudValue);
+    return false;
+  }
+  const empty = key === 'wk_sessions' ? [] : {};
+  const merged = JSON.stringify(merge(parseOr(localRaw, empty), parseOr(cloudValue, empty)));
+  if (merged !== localRaw) localStorage.setItem(key, merged);
+  return cloudValueFor(key, merged) !== cloudValue;
+}
+
 async function initCloudSync() {
   if (!App.native.isNative()) return;
   try {
     const cs = window.Capacitor.Plugins.iCloudSyncPlugin;
 
-    // Load cloud data on startup (cloud fills empty local keys)
+    // Load cloud data on startup: merged keys merge, the rest fill empty
+    // local keys.
     const { pairs } = await cs.loadAllFromCloud({ keys: SYNC_KEYS });
     for (const { key, value } of pairs) {
-      if (value && !localStorage.getItem(key)) {
+      if (!value) continue;
+      if (MERGED_KEYS[key]) {
+        if (mergeFromCloud(key, value)) cloudPush(key);
+      } else if (!localStorage.getItem(key)) {
         localStorage.setItem(key, value);
       }
     }
+    if (window.history_view) window.history_view.refresh();
 
     // Listen for remote changes from other devices
     cs.addListener('cloudSync', (data) => {
@@ -208,15 +239,42 @@ async function initCloudSync() {
         return;
       }
       if (data.key && data.value && SYNC_KEYS.includes(data.key)) {
-        localStorage.setItem(data.key, data.value);
+        if (mergeFromCloud(data.key, data.value)) cloudPush(data.key);
         // Reload relevant state into memory
         if (data.key === 'wk_settings') App.settings.loadAppSettings();
         if (data.key === 'wk_equipment') App.setupUi.loadEquipmentSelection();
         if (data.key === 'wk_focus') App.equipment.loadFocus();
         if (data.key === 'wk_equip_prefs') { App.equipment.loadEquipPrefs(); App.equipment.syncEquipFromPrefs(); }
+        if (data.key === 'wk_sessions' && window.history_view) window.history_view.refresh();
       }
     });
+
+    // iCloud key-value storage holds 1 MB in all. When it's full, writes
+    // are dropped; trim what's synced so the rest keeps working.
+    cs.addListener('cloudQuotaExceeded', () => {
+      cloudHistoryLimit = Math.max(50, Math.floor(cloudHistoryLimit / 2));
+      cloudPush('wk_sessions');
+    });
   } catch (e) { /* degrade silently */ }
+}
+
+// The synced copy of the history is capped (by count and size) to stay
+// inside iCloud's 1 MB key-value quota; the full history stays on the
+// device, and merging never drops local sessions.
+const CLOUD_HISTORY_MAX_CHARS = 400000;
+let cloudHistoryLimit = 300;
+
+function cloudValueFor(key, value) {
+  if (key !== 'wk_sessions') return value;
+  let sessions = parseOr(value, []);
+  if (!Array.isArray(sessions)) return value;
+  sessions = sessions.slice(-cloudHistoryLimit);
+  let out = JSON.stringify(sessions);
+  while (out.length > CLOUD_HISTORY_MAX_CHARS && sessions.length > 1) {
+    sessions = sessions.slice(Math.ceil(sessions.length / 4));
+    out = JSON.stringify(sessions);
+  }
+  return out;
 }
 
 // Push a single key to iCloud whenever localStorage changes
@@ -225,7 +283,7 @@ function cloudPush(key) {
   try {
     const value = localStorage.getItem(key);
     if (value) {
-      window.Capacitor.Plugins.iCloudSyncPlugin.syncToCloud({ key, value });
+      window.Capacitor.Plugins.iCloudSyncPlugin.syncToCloud({ key, value: cloudValueFor(key, value) });
     }
   } catch (e) {}
 }
@@ -235,9 +293,17 @@ function cloudPush(key) {
 const RELAY_KEY = 'swg.watch_relay';
 let isRelaySource = false; // true on iPhone (has Watch), false on iPad
 
+// iCloud throttles frequent key-value writes, so the relay writes at most
+// every RELAY_MIN_MS; the iPad treats data older than RELAY_STALE_MS as stale.
+const RELAY_MIN_MS = 15000;
+const RELAY_STALE_MS = 45000;
+let lastRelayAt = 0;
+
 function relayWatchState() {
   // Only relay if this device has Watch connectivity (iPhone)
   if (!isRelaySource || !App.state.timerState.running) return;
+  if (Date.now() - lastRelayAt < RELAY_MIN_MS) return;
+  lastRelayAt = Date.now();
   try {
     const relay = JSON.stringify({
       hr: App.state.currentHeartRate,
@@ -263,8 +329,8 @@ function applyRelayData(json) {
     const hrEl = document.getElementById('t-hr');
     const hrVal = document.getElementById('t-hr-val');
     const hrSource = document.getElementById('t-hr-source');
-    // Stale data (>10s) — show waiting indicator
-    if (age > 10000) {
+    // Stale data — show waiting indicator
+    if (age > RELAY_STALE_MS) {
       if (hrEl && App.state.timerState.running) {
         hrEl.classList.add('waiting');
         if (hrSource) hrSource.textContent = 'Waiting...';
@@ -293,14 +359,16 @@ function applyRelayData(json) {
     relayStaleTimer = setTimeout(() => {
       if (hrEl) hrEl.classList.add('waiting');
       if (hrSource) hrSource.textContent = 'Waiting...';
-    }, 10000);
+    }, RELAY_STALE_MS);
   } catch (e) {}
 }
 
 
 App.watch = {
   cloudPush,
+  cloudValueFor,
   computeTotalRemaining,
+  mergeFromCloud,
   initCloudSync,
   initWatchConnectivity,
   nativeHaptic,

@@ -107,7 +107,15 @@ public class iCloudSyncPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
 
-        // Only act on server changes or initial sync, not quota violations
+        // The store is over its 1 MB quota and is dropping writes: tell JS so
+        // it can trim what it syncs.
+        if reason == NSUbiquitousKeyValueStoreQuotaViolationChange {
+            NSLog("iCloudSync: key-value store quota exceeded")
+            notifyListeners("cloudQuotaExceeded", data: [:])
+            return
+        }
+
+        // Otherwise only act on server changes or initial sync
         guard reason == NSUbiquitousKeyValueStoreServerChange ||
               reason == NSUbiquitousKeyValueStoreInitialSyncChange else {
             return
