@@ -45,7 +45,7 @@
 .paywall-close {
   position: absolute;
   top: 12px;
-  right: 16px;
+  right: calc(16px + var(--status-corner-clear));
   background: none;
   border: none;
   color: var(--text-dim);
