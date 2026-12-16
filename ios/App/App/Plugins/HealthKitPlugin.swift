@@ -39,6 +39,7 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     private let healthStore = HKHealthStore()
+    private let healthQueue = DispatchQueue(label: "com.nomaen.homeworkout.health")
     private var activeSessionStart: Date?
     private var activeWorkoutType: HKWorkoutActivityType = .functionalStrengthTraining
     private var activeWorkoutTypeString: String = ""
@@ -82,19 +83,20 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve(["status": "unavailable"])
             return
         }
-        // Check a WRITE type — read types always return .sharingDenied on iOS
-        // regardless of whether the user has been asked or not.
-        let workoutType = HKObjectType.workoutType()
-        let status = healthStore.authorizationStatus(for: workoutType)
-        switch status {
-        case .notDetermined:
-            call.resolve(["status": "not_determined"])
-        case .sharingDenied:
-            call.resolve(["status": "denied"])
-        case .sharingAuthorized:
-            call.resolve(["status": "authorized"])
-        @unknown default:
-            call.resolve(["status": "unknown"])
+        // authorizationStatus is a synchronous request to the Health service,
+        // which can take minutes to answer on a freshly booted device. Ask it
+        // off the shared bridge queue; if it doesn't answer in time, report
+        // "unknown" (the app then shows Health as not connected, with Connect).
+        PluginCallAnswer.answer(call, on: healthQueue, fallback: ["status": "unknown"]) { [weak self] in
+            guard let self = self else { return ["status": "unknown"] }
+            // Check a WRITE type — read types always return .sharingDenied on iOS
+            // regardless of whether the user has been asked or not.
+            switch self.healthStore.authorizationStatus(for: HKObjectType.workoutType()) {
+            case .notDetermined: return ["status": "not_determined"]
+            case .sharingDenied: return ["status": "denied"]
+            case .sharingAuthorized: return ["status": "authorized"]
+            @unknown default: return ["status": "unknown"]
+            }
         }
     }
 
@@ -265,14 +267,15 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve(["available": false])
             return
         }
-        do {
-            let dob = try healthStore.dateOfBirthComponents()
+        // dateOfBirthComponents is also a synchronous request to the Health
+        // service: same treatment as checkAuthorizationStatus.
+        PluginCallAnswer.answer(call, on: healthQueue, fallback: ["available": false]) { [weak self] in
+            guard let self = self, let dob = try? self.healthStore.dateOfBirthComponents() else {
+                return ["available": false]
+            }
             let year = dob.year ?? 0
             let currentYear = Calendar.current.component(.year, from: Date())
-            let age = currentYear - year
-            call.resolve(["available": true, "age": age, "year": year])
-        } catch {
-            call.resolve(["available": false])
+            return ["available": true, "age": currentYear - year, "year": year]
         }
     }
 

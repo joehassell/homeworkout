@@ -32,7 +32,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "4FE2BE85ADB69FF5457C135A"
+               BlueprintIdentifier = "BC08FC3CCA0FFAB3FCBDA7C5"
                BuildableName = "AppUITests.xctest"
                BlueprintName = "AppUITests"
                ReferencedContainer = "container:App.xcodeproj">

@@ -1,7 +1,7 @@
 /* Preview, template picker, info modal, timer, strength tools and done screens. */
 /* Preview */
 #preview { gap: 0; }
-.preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding-right: var(--status-corner-clear); }
 .preview-meta { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .meta-tag { font-size: 0.8rem; padding: 4px 10px; border-radius: 6px; background: var(--surface2); color: var(--text-dim); }
 .exercise-list { flex: 1; overflow-y: auto; margin-bottom: 16px; }

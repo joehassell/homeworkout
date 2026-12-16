@@ -25,13 +25,43 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "startRadio", returnType: CAPPluginReturnPromise),
     ]
 
-    private let player = MPMusicPlayerController.systemMusicPlayer
     // "music" → MPMusicPlayerController (Apple Music). "podcasts" → external app launcher only;
     // iOS has no public API to read or control Apple Podcasts playback from another app.
+    // Read and written only on musicQueue.
     private var source: String = "music"
+
+    // MPMusicPlayerController reads are synchronous requests to the system's
+    // media services, which can be slow to answer. The player is created and
+    // used only on this queue, never on the shared bridge queue or the main
+    // thread, and calls that answer JS fall back to a safe state if it
+    // doesn't answer in time (see PluginCallAnswer).
+    private let musicQueue = DispatchQueue(label: "com.nomaen.homeworkout.music")
+    private var playerStorage: MPMusicPlayerController?
+
+    /// Only on musicQueue.
+    private var player: MPMusicPlayerController {
+        dispatchPrecondition(condition: .onQueue(musicQueue))
+        if let p = playerStorage { return p }
+        let p = MPMusicPlayerController.systemMusicPlayer
+        playerStorage = p
+        return p
+    }
+
+    private static let nothingPlaying: [String: Any] = ["isPlaying": false]
 
     public override func load() {
         super.load()
+        // Detect external audio (Apple Podcasts etc.) starting/stopping
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(audioSessionChanged),
+            name: AVAudioSession.silenceSecondaryAudioHintNotification, object: nil
+        )
+        musicQueue.async { [weak self] in self?.startPlaybackNotifications() }
+    }
+
+    /// Only on musicQueue.
+    private func startPlaybackNotifications() {
+        let player = self.player
         NotificationCenter.default.addObserver(
             self, selector: #selector(nowPlayingChanged),
             name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: player
@@ -39,11 +69,6 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.addObserver(
             self, selector: #selector(playbackStateChanged),
             name: .MPMusicPlayerControllerPlaybackStateDidChange, object: player
-        )
-        // Detect external audio (Apple Podcasts etc.) starting/stopping
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(audioSessionChanged),
-            name: AVAudioSession.silenceSecondaryAudioHintNotification, object: nil
         )
         player.beginGeneratingPlaybackNotifications()
     }
@@ -53,18 +78,33 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     deinit {
-        player.endGeneratingPlaybackNotifications()
+        playerStorage?.endGeneratingPlaybackNotifications()
         NotificationCenter.default.removeObserver(self)
+    }
+
+    // MARK: - Running player work off the bridge
+
+    /// Runs `work` with the player on musicQueue and resolves `call` with its
+    /// answer, or with `fallback` if the media services don't answer in time.
+    private func answer(_ call: CAPPluginCall, fallback: [String: Any],
+                        _ work: @escaping (MPMusicPlayerController) -> [String: Any]) {
+        PluginCallAnswer.answer(call, on: musicQueue, fallback: fallback) { [weak self] in
+            guard let self = self else { return fallback }
+            return work(self.player)
+        }
     }
 
     // MARK: - Notification Handlers
 
     @objc private func nowPlayingChanged() {
-        notifyListeners("musicStateChanged", data: buildStateDict())
+        musicQueue.async { [weak self] in
+            guard let self = self else { return }
+            self.notifyListeners("musicStateChanged", data: self.buildStateDict(self.player))
+        }
     }
 
     @objc private func playbackStateChanged() {
-        notifyListeners("musicStateChanged", data: buildStateDict())
+        nowPlayingChanged()
     }
 
     // MARK: - Plugin Methods
@@ -77,9 +117,9 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["available": authorized, "authorized": authorized])
                 // After auth granted, immediately send current state
                 if authorized, let self = self {
-                    DispatchQueue.main.async {
+                    self.musicQueue.async {
                         self.player.beginGeneratingPlaybackNotifications()
-                        self.notifyListeners("musicStateChanged", data: self.buildStateDict())
+                        self.notifyListeners("musicStateChanged", data: self.buildStateDict(self.player))
                     }
                 }
             }
@@ -92,45 +132,54 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func getNowPlaying(_ call: CAPPluginCall) {
-        call.resolve(buildStateDict())
+        answer(call, fallback: Self.nothingPlaying) { [weak self] player in
+            self?.buildStateDict(player) ?? Self.nothingPlaying
+        }
     }
 
     @objc func play(_ call: CAPPluginCall) {
-        // If nothing is queued, try to play the user's entire library
-        if player.nowPlayingItem == nil {
-            let query = MPMediaQuery.songs()
-            if let items = query.items, !items.isEmpty {
-                let collection = MPMediaItemCollection(items: items)
-                player.setQueue(with: collection)
-                player.shuffleMode = .songs
+        answer(call, fallback: ["success": false]) { [weak self] player in
+            // If nothing is queued, try to play the user's entire library
+            if player.nowPlayingItem == nil {
+                let query = MPMediaQuery.songs()
+                if let items = query.items, !items.isEmpty {
+                    let collection = MPMediaItemCollection(items: items)
+                    player.setQueue(with: collection)
+                    player.shuffleMode = .songs
+                }
             }
-        }
-        player.play()
-        // Check if playback actually started after a brief delay
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            let isPlaying = self.player.playbackState == .playing
-            if !isPlaying {
-                self.notifyListeners("musicError", data: [
-                    "error": "No music available. Open Apple Music and play a song first.",
-                ])
+            player.play()
+            // Check if playback actually started after a brief delay
+            self?.musicQueue.asyncAfter(deadline: .now() + 0.5) {
+                if player.playbackState != .playing {
+                    self?.notifyListeners("musicError", data: [
+                        "error": "No music available. Open Apple Music and play a song first.",
+                    ])
+                }
             }
+            return ["success": true]
         }
-        call.resolve(["success": true])
     }
 
     @objc func pause(_ call: CAPPluginCall) {
-        player.pause()
-        call.resolve(["success": true])
+        answer(call, fallback: ["success": false]) { player in
+            player.pause()
+            return ["success": true]
+        }
     }
 
     @objc func next(_ call: CAPPluginCall) {
-        player.skipToNextItem()
-        call.resolve(["success": true])
+        answer(call, fallback: ["success": false]) { player in
+            player.skipToNextItem()
+            return ["success": true]
+        }
     }
 
     @objc func previous(_ call: CAPPluginCall) {
-        player.skipToPreviousItem()
-        call.resolve(["success": true])
+        answer(call, fallback: ["success": false]) { player in
+            player.skipToPreviousItem()
+            return ["success": true]
+        }
     }
 
     @objc func seek(_ call: CAPPluginCall) {
@@ -138,8 +187,10 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("Missing time parameter")
             return
         }
-        player.currentPlaybackTime = time
-        call.resolve(["success": true])
+        answer(call, fallback: ["success": false]) { player in
+            player.currentPlaybackTime = time
+            return ["success": true]
+        }
     }
 
     @objc func getVolume(_ call: CAPPluginCall) {
@@ -176,8 +227,9 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func setSource(_ call: CAPPluginCall) {
         let value = call.getString("source") ?? "music"
-        source = (value == "podcasts") ? "podcasts" : "music"
-        call.resolve(["source": source])
+        let chosen = (value == "podcasts") ? "podcasts" : "music"
+        musicQueue.async { [weak self] in self?.source = chosen }
+        call.resolve(["source": chosen])
     }
 
     // Best-effort auto-detection. Apple gives no public API to read another app's
@@ -185,28 +237,30 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
     //   - MPMusicPlayerController.systemMusicPlayer.nowPlayingItem (Music app)
     //   - AVAudioSession.isOtherAudioPlaying (anything else owning audio focus)
     @objc func getActiveSource(_ call: CAPPluginCall) {
-        let item = player.nowPlayingItem
-        let mediaType: MPMediaType = item?.mediaType ?? []
-        let isPodcastInMusicApp = mediaType.contains(.podcast) || mediaType.contains(.audioBook)
-        let session = AVAudioSession.sharedInstance()
-        let otherPlaying = session.isOtherAudioPlaying
+        let fallback: [String: Any] = ["source": "music", "external": false, "isPlaying": false]
+        answer(call, fallback: fallback) { [weak self] player in
+            let item = player.nowPlayingItem
+            let mediaType: MPMediaType = item?.mediaType ?? []
+            let isPodcastInMusicApp = mediaType.contains(.podcast) || mediaType.contains(.audioBook)
+            let otherPlaying = AVAudioSession.sharedInstance().isOtherAudioPlaying
 
-        var detected = "music"
-        var external = false
-        if item != nil {
-            detected = isPodcastInMusicApp ? "podcasts" : "music"
-        } else if otherPlaying {
-            // External audio app has focus — Apple Podcasts, Spotify, etc.
-            // We can't read its metadata, but we can show podcasts-style UI.
-            detected = "podcasts"
-            external = true
+            var detected = "music"
+            var external = false
+            if item != nil {
+                detected = isPodcastInMusicApp ? "podcasts" : "music"
+            } else if otherPlaying {
+                // External audio app has focus — Apple Podcasts, Spotify, etc.
+                // We can't read its metadata, but we can show podcasts-style UI.
+                detected = "podcasts"
+                external = true
+            }
+            self?.source = detected
+            return [
+                "source": detected,
+                "external": external,
+                "isPlaying": player.playbackState == .playing || (external && otherPlaying),
+            ]
         }
-        source = detected
-        call.resolve([
-            "source": detected,
-            "external": external,
-            "isPlaying": player.playbackState == .playing || (external && otherPlaying),
-        ])
     }
 
     // Skip forward/back by seconds. Only works for media owned by the Music app
@@ -214,30 +268,34 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
     // out of reach — JS falls back to launching Podcasts in that case.
     @objc func skip(_ call: CAPPluginCall) {
         let delta = call.getDouble("seconds") ?? 10
-        guard player.nowPlayingItem != nil else {
-            call.resolve(["skipped": false, "reason": "no item"])
-            return
+        answer(call, fallback: ["skipped": false, "reason": "no answer"]) { player in
+            guard player.nowPlayingItem != nil else {
+                return ["skipped": false, "reason": "no item"]
+            }
+            let next = max(0, player.currentPlaybackTime + delta)
+            player.currentPlaybackTime = next
+            return ["skipped": true, "time": next]
         }
-        let next = max(0, player.currentPlaybackTime + delta)
-        player.currentPlaybackTime = next
-        call.resolve(["skipped": true, "time": next])
     }
 
     @objc func startRadio(_ call: CAPPluginCall) {
-        // Set queue to the user's library shuffled as a radio-like experience
-        let query = MPMediaQuery.songs()
-        if let items = query.items, !items.isEmpty {
-            let collection = MPMediaItemCollection(items: items)
-            player.setQueue(with: collection)
-            player.shuffleMode = .songs
-            player.play()
+        answer(call, fallback: ["success": false]) { player in
+            // Set queue to the user's library shuffled as a radio-like experience
+            let query = MPMediaQuery.songs()
+            if let items = query.items, !items.isEmpty {
+                let collection = MPMediaItemCollection(items: items)
+                player.setQueue(with: collection)
+                player.shuffleMode = .songs
+                player.play()
+            }
+            return ["success": true]
         }
-        call.resolve(["success": true])
     }
 
     // MARK: - Helpers
 
-    private func buildStateDict() -> [String: Any] {
+    /// Only on musicQueue.
+    private func buildStateDict(_ player: MPMusicPlayerController) -> [String: Any] {
         let item = player.nowPlayingItem
         let isPlaying = player.playbackState == .playing
         var dict: [String: Any] = ["isPlaying": isPlaying]

@@ -346,3 +346,33 @@ describe('Generator module — pure entry point', () => {
     assertEqual(JSON.stringify(res.workout), JSON.stringify(App.state.workout));
   });
 });
+
+// ═══════════════════════════════════════════════════
+// Timed sessions fit their duration instead of refusing
+// ═══════════════════════════════════════════════════
+
+describe('Generator — sessions fit the chosen duration', () => {
+  const cases = [
+    ['conditioning', 2, ['bodyweight', 'mat', 'dumbbell', 'resistance band', 'bench']],
+    ['functional', 1, ['bodyweight', 'mat']],
+    ['isohiit', 2, ['bodyweight', 'mat']],
+  ];
+  for (const [type, sets, equip] of cases) {
+    it(`${type} 30 min, ${sets} set(s) is never refused and lands within 30 s`, () => {
+      for (let seed = 1; seed <= 30; seed++) {
+        seedRandom(seed);
+        const res = App.generator.generate({
+          config: { type, duration: 30, intensity: 'moderate', sets, yogaStyle: 'vinyasa' },
+          equipment: new Set(equip), yogaEquipment: new Set(['mat']),
+          profile: { ...window.capability.DEFAULT_PROFILE, fitness_level: 'intermediate', height_cm: 175 },
+          weightKg: 75, settings: { ...window.capability.DEFAULT_EXERCISE_SETTINGS },
+          focus: { ...App.generator.DEFAULT_FOCUS }, goals: [], db: DB, prevWorkout: [],
+        });
+        restoreRandom();
+        assertEqual(res.error, null, `seed ${seed}: ${res.error}`);
+        const off = App.generator.scheduledSec(res.workout) - 1800;
+        assert(Math.abs(off) <= 30, `seed ${seed}: ${off}s off target`);
+      }
+    });
+  }
+});

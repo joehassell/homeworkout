@@ -161,3 +161,16 @@ h2 { font-size: var(--fs-h3); font-weight: 600; color: var(--text-dim); }
   font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-display);
   line-height: 1;
 }
+
+/* === Status capsule corner ===
+   On a folded iPhone Duo's outer screen (466x678 pt, portrait) the system
+   clock / Wi-Fi capsule floats over the top-right corner, about 75 pt wide
+   and 155 pt tall, and iOS reports no safe-area inset for it. Controls in
+   that corner (preview Back, timer sound/voice toggles, paywall close) move
+   left by this much. Only that screen shape matches: a touch screen under
+   500 px wide that is wider than 3:5. Every other iPhone portrait screen is
+   narrower than 3:5, and iPads and landscape phones are wider than 500 px. */
+:root { --status-corner-clear: 0px; }
+@media (hover: none) and (pointer: coarse) and (max-width: 500px) and (min-aspect-ratio: 3/5) {
+  :root { --status-corner-clear: 72px; }
+}
