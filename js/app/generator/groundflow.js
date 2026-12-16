@@ -110,9 +110,27 @@
         if (!extra) break;
         chain.push(extra.name);
       }
-      ordered.push({ ...flow, flowChain: chain, info: flow.info + ' This round: ' + chain.join(', then ') + '.' });
+      ordered.push(withChain(flow, chain));
       usedNames.add(flow.name);
     }
     return ordered;
+  };
+
+  // `flow` is the DB move (or a copy made here); the copy keeps the DB info.
+  function withChain(flow, chain) {
+    const baseInfo = flow.flowBaseInfo || flow.info;
+    return { ...flow, flowBaseInfo: baseInfo, flowChain: chain, info: baseInfo + ' This round: ' + chain.join(', then ') + '.' };
+  }
+
+  // When a round overshoots the duration, drop the last move before the flow
+  // (the flow always stays) and re-name the moves it links. Returns false
+  // when only the flow is left.
+  G.trimGroundflowRound = function (main, usedNames) {
+    const flow = main[main.length - 1];
+    if (main.length < 2 || roleOf(flow) !== 'flow') return false;
+    usedNames.delete(main.splice(main.length - 2, 1)[0].name);
+    const chain = main.filter(e => roleOf(e) === 'travel' || roleOf(e) === 'switch').map(e => e.name);
+    if (chain.length >= 2) main[main.length - 1] = withChain(flow, chain);
+    return true;
   };
 })();
