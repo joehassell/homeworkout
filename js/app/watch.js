@@ -127,6 +127,7 @@ function updateWatchStatus(r) {
 }
 
 function watchSendState() {
+  if (App.state.silentCatchUp) return; // timer catching up after background
   if (!App.native.isNative() || !App.state.timerState.running) return;
   try {
     const w = App.state.workout[App.state.timerState.idx];
@@ -171,6 +172,7 @@ function computeTotalRemaining() {
   return total;
 }
 function nativeHaptic(style) {
+  if (App.state.silentCatchUp) return; // timer catching up after background
   if (!App.native.isNative()) return;
   const H = window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
   if (!H) return;
@@ -300,6 +302,7 @@ const RELAY_STALE_MS = 45000;
 let lastRelayAt = 0;
 
 function relayWatchState() {
+  if (App.state.silentCatchUp) return; // timer catching up after background
   // Only relay if this device has Watch connectivity (iPhone)
   if (!isRelaySource || !App.state.timerState.running) return;
   if (Date.now() - lastRelayAt < RELAY_MIN_MS) return;

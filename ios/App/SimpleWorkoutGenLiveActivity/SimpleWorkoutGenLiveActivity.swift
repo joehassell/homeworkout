@@ -13,6 +13,8 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var exerciseIndex: Int
         var exerciseCount: Int
         var countdownDate: Date
+        // Optional so activities encoded by older builds still decode.
+        var paused: Bool?
     }
 
     var workoutType: String
@@ -43,7 +45,7 @@ struct SimpleWorkoutGenLiveActivity: Widget {
                         Text(context.state.exerciseName)
                             .font(.headline)
                             .lineLimit(1)
-                        Text(timerInterval: Date()...context.state.countdownDate, countsDown: true)
+                        countdownText(context.state)
                             .font(.system(size: 32, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(phaseColor(context.state.phase))
@@ -60,13 +62,13 @@ struct SimpleWorkoutGenLiveActivity: Widget {
                     .foregroundStyle(phaseColor(context.state.phase))
             } compactTrailing: {
                 // Compact trailing: countdown
-                Text(timerInterval: Date()...context.state.countdownDate, countsDown: true)
+                countdownText(context.state)
                     .monospacedDigit()
                     .font(.caption)
                     .frame(width: 44)
             } minimal: {
                 // Minimal: just the countdown
-                Text(timerInterval: Date()...context.state.countdownDate, countsDown: true)
+                countdownText(context.state)
                     .monospacedDigit()
                     .font(.caption)
             }
@@ -96,7 +98,7 @@ struct SimpleWorkoutGenLiveActivity: Widget {
 
             // Timer countdown
             VStack(spacing: 2) {
-                Text(timerInterval: Date()...context.state.countdownDate, countsDown: true)
+                countdownText(context.state)
                     .font(.system(size: 36, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(phaseColor(context.state.phase))
@@ -111,6 +113,18 @@ struct SimpleWorkoutGenLiveActivity: Widget {
     }
 
     // MARK: - Helpers
+
+    // Date()...countdownDate traps when the date has passed (the app was
+    // suspended or killed and no update arrived), so clamp the end. While
+    // paused show the frozen time instead of a running countdown.
+    private func countdownText(_ state: WorkoutActivityAttributes.ContentState) -> Text {
+        if state.paused == true {
+            let left = max(state.remaining, 0)
+            return Text(String(format: "%d:%02d", left / 60, left % 60))
+        }
+        let now = Date()
+        return Text(timerInterval: now...max(now, state.countdownDate), countsDown: true)
+    }
 
     private func phaseLabel(_ phase: String) -> String {
         switch phase {

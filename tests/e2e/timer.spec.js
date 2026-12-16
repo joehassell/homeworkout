@@ -188,3 +188,47 @@ test.describe('Timer screen', () => {
     expect(running).toBe(true);
   });
 });
+
+// ── Resume after the app is closed mid-workout ─────────
+
+test.describe('Resume unfinished workout', () => {
+  test('reopening offers the workout back, paused where it was', async ({ page }) => {
+    const app = new App(page);
+    await app.launch({ localStorage: SILENT });
+    await app.generate();
+    await app.startWorkout();
+    await page.evaluate(() => App.timerUi.skipPhase());
+    const before = await page.evaluate(() => ({ idx: App.state.timerState.idx, phase: App.state.timerState.phase, remaining: App.state.timerState.remaining }));
+    let dialogText = '';
+    page.once('dialog', d => { dialogText = d.message(); d.accept(); });
+    await page.reload();
+    await page.waitForSelector('#timer.active', { timeout: 10000 });
+    expect(dialogText).toMatch(/unfinished .* workout/);
+    const after = await page.evaluate(() => ({ idx: App.state.timerState.idx, phase: App.state.timerState.phase, remaining: App.state.timerState.remaining, paused: App.state.timerState.paused, running: App.state.timerState.running }));
+    expect(after).toEqual({ ...before, paused: true, running: true });
+    await app.timerPause(); // resume
+    expect(await page.evaluate(() => App.state.timerState.paused)).toBe(false);
+  });
+
+  test('declining discards it', async ({ page }) => {
+    const app = new App(page);
+    await app.launch({ localStorage: SILENT });
+    await app.generate();
+    await app.startWorkout();
+    page.once('dialog', d => d.dismiss());
+    await page.reload();
+    await page.waitForSelector('#setup.active', { timeout: 10000 });
+    await page.waitForFunction(() => localStorage.getItem('wk_active_workout') === null);
+    expect(await page.evaluate(() => App.state.timerState.running)).toBe(false);
+  });
+
+  test('stopping a workout leaves nothing to resume', async ({ page }) => {
+    const app = new App(page);
+    await app.launch({ localStorage: SILENT });
+    await app.generate();
+    await app.startWorkout();
+    expect(await page.evaluate(() => localStorage.getItem('wk_active_workout'))).not.toBeNull();
+    await page.evaluate(() => App.done.stopWorkout());
+    expect(await page.evaluate(() => localStorage.getItem('wk_active_workout'))).toBeNull();
+  });
+});

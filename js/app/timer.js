@@ -44,7 +44,8 @@ function startWorkout() {
     App.speech.speak(first.exercise.name + firstDur);
     App.audio.beepWork();
   }
-  App.state.timerState.intervalId = setInterval(tick, 1000);
+  startTicking();
+  App.activeWorkout.save();
   requestWakeLock();
   App.timerUi.enterFullscreen();
   App.timerUi.maybeShowIosFsHint();
@@ -72,6 +73,44 @@ async function requestWakeLock() {
   try {
     if ('wakeLock' in navigator) App.state.wakeLock = await navigator.wakeLock.request('screen');
   } catch(e) {}
+}
+
+// iOS suspends JS timers while the app is in the background, so setInterval
+// can't be trusted to fire once a second. Count the seconds that really
+// passed since the last tick and run that many. Catch-up ticks are silent
+// (no voice, beeps, haptics, Watch or Live Activity traffic) so coming back
+// to the app doesn't replay every cue it missed.
+const MAX_CATCH_UP_SEC = 6 * 60 * 60;
+
+function startTicking() {
+  clearInterval(App.state.timerState.intervalId);
+  App.state.timerState.lastTickAt = Date.now();
+  App.state.timerState.intervalId = setInterval(runTicks, 1000);
+}
+
+function runTicks(nowMs) {
+  const ts = App.state.timerState;
+  const now = nowMs || Date.now();
+  if (!ts.running || ts.paused || !ts.lastTickAt) { ts.lastTickAt = now; return 0; }
+  const due = Math.floor((now - ts.lastTickAt) / 1000);
+  if (due <= 0) return 0;
+  ts.lastTickAt += due * 1000;
+  const n = Math.min(due, MAX_CATCH_UP_SEC);
+  let ran = 0;
+  if (n > 1) {
+    App.state.silentCatchUp = true;
+    try {
+      while (ran < n - 1 && App.state.timerState === ts && ts.running && !ts.paused) { tick(); ran++; }
+    } finally {
+      App.state.silentCatchUp = false;
+    }
+  }
+  if (App.state.timerState === ts && ts.running && !ts.paused) { tick(); ran++; }
+  if (n > 1) {
+    App.health.hkUpdateLiveActivity();
+    App.activeWorkout.save();
+  }
+  return ran;
 }
 
 function tick() {
@@ -126,6 +165,7 @@ function tick() {
 }
 
 function fireSwitchSidesCue() {
+  if (App.state.silentCatchUp) return;
   // Audio chime fires regardless of voice setting (PDR §6.9 Q6).
   App.audio.beep(880, 0.18, 0.32);
   setTimeout(() => App.audio.beep(660, 0.18, 0.32), 220);
@@ -264,6 +304,7 @@ function advancePhase() {
         App.speech.speak('Rest. Last exercise done.');
       }
       App.health.hkUpdateLiveActivity();
+      if (!App.state.silentCatchUp) App.activeWorkout.save();
     } else {
       advanceExercise();
     }
@@ -301,6 +342,7 @@ function advanceYogaPhase() {
     App.speech.speakYoga(next.transitionNarration, App.speech.poseSlug(next.exercise.name));
   }
   App.health.hkUpdateLiveActivity();
+  if (!App.state.silentCatchUp) App.activeWorkout.save();
   App.timerUi.updateTimerUI();
 }
 
@@ -323,15 +365,31 @@ function advanceExercise() {
     App.speech.speak(w.exercise.name + durAnnounce);
   }
   App.health.hkUpdateLiveActivity();
+  if (!App.state.silentCatchUp) App.activeWorkout.save();
 }
 
+
+// Coming back to the foreground: catch the timer up straight away rather
+// than waiting for the next interval, and refresh the Live Activity.
+// Going to the background: save, in case iOS kills the app.
+document.addEventListener('visibilitychange', () => {
+  if (!App.state.timerState.running) return;
+  if (document.visibilityState === 'visible') {
+    runTicks();
+    App.health.hkUpdateLiveActivity();
+  } else {
+    App.activeWorkout.save();
+  }
+});
 
 App.timer = {
   advancePhase,
   finishStrengthSet,
   isStrengthWorkPhase,
   requestWakeLock,
+  runTicks,
   selectStrengthSetRpe,
+  startTicking,
   startWorkout,
   submitStrengthSet
 };
