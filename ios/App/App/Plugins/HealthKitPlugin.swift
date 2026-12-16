@@ -40,10 +40,30 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private let healthStore = HKHealthStore()
     private let healthQueue = DispatchQueue(label: "com.nomaen.homeworkout.health")
-    private var activeSessionStart: Date?
     private var activeWorkoutType: HKWorkoutActivityType = .functionalStrengthTraining
     private var activeWorkoutTypeString: String = ""
-    var watchOwnsSession = false
+
+    // Session state is written from the bridge queue, HealthKit callbacks
+    // and the WatchConnectivity queue, so it sits behind a lock.
+    private let stateLock = NSLock()
+    private var _activeSessionStart: Date?
+    private var _watchOwnsSession = false
+
+    private var activeSessionStart: Date? {
+        get { stateLock.lock(); defer { stateLock.unlock() }; return _activeSessionStart }
+        set { stateLock.lock(); _activeSessionStart = newValue; stateLock.unlock() }
+    }
+
+    /// True once the Watch reports it is recording this workout; the phone
+    /// then doesn't save its own copy. Cleared when the phone's workout
+    /// ends or is discarded, never by the Watch.
+    func setWatchOwnsSession(_ owns: Bool) {
+        stateLock.lock(); _watchOwnsSession = owns; stateLock.unlock()
+    }
+
+    private var watchOwnsSession: Bool {
+        stateLock.lock(); defer { stateLock.unlock() }; return _watchOwnsSession
+    }
 
     // Live Activity (stored as Any to avoid availability issues at the property level)
     private var currentActivityRef: Any?
@@ -138,7 +158,7 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         activeWorkoutType = mapWorkoutType(type)
         activeWorkoutTypeString = type
         activeSessionStart = Date()
-        watchOwnsSession = false
+        setWatchOwnsSession(false)
 
         // Start Live Activity (iOS 16.2+, Pro only)
         let isPro = call.getBool("isPro") ?? false
@@ -162,13 +182,17 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             endLiveActivity()
         }
 
-        guard let startDate = activeSessionStart else {
+        // After the app was killed mid-workout, JS resumes the workout and
+        // passes its own start time (ms since 1970).
+        let resumedStart = call.getDouble("startedAt").map { Date(timeIntervalSince1970: $0 / 1000) }
+        guard let startDate = activeSessionStart ?? resumedStart else {
             call.resolve(["success": false, "reason": "no active session"])
             return
         }
 
         if watchOwnsSession {
             activeSessionStart = nil
+            setWatchOwnsSession(false)
             call.resolve(["success": true, "savedBy": "watch"])
             return
         }
@@ -199,24 +223,47 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             metadata["SimpleWorkoutGenExerciseCount"] = exerciseCount
         }
 
-        let workout = HKWorkout(
-            activityType: activeWorkoutType,
+        // HKWorkoutBuilder replaces the HKWorkout initializer deprecated in
+        // iOS 17, and saves the calorie estimate as a real active-energy
+        // sample attached to the workout.
+        let config = HKWorkoutConfiguration()
+        config.activityType = activeWorkoutType
+        config.locationType = .indoor
+        let builder = HKWorkoutBuilder(healthStore: healthStore, configuration: config, device: .local())
+        let energySample = HKQuantitySample(
+            type: HKQuantityType(.activeEnergyBurned),
+            quantity: energyBurned,
             start: startDate,
-            end: endDate,
-            duration: duration,
-            totalEnergyBurned: energyBurned,
-            totalDistance: nil,
-            metadata: metadata
+            end: endDate
         )
 
-        healthStore.save(workout) { success, error in
+        let finish: (Bool, Error?) -> Void = { [weak self] success, error in
             if let error = error {
                 NSLog("HealthKit save error: \(error.localizedDescription)")
             }
-            DispatchQueue.main.async {
-                self.activeSessionStart = nil
-            }
+            self?.activeSessionStart = nil
             call.resolve(["success": success])
+        }
+
+        builder.beginCollection(withStart: startDate) { ok, error in
+            guard ok else { return finish(false, error) }
+            builder.add([energySample]) { _, error in
+                if let error = error {
+                    // Saving the workout matters more than the calorie sample.
+                    NSLog("HealthKit energy sample error: \(error.localizedDescription)")
+                }
+                builder.addMetadata(metadata) { _, error in
+                    if let error = error {
+                        NSLog("HealthKit metadata error: \(error.localizedDescription)")
+                    }
+                    builder.endCollection(withEnd: endDate) { ok, error in
+                        guard ok else { return finish(false, error) }
+                        builder.finishWorkout { workout, error in
+                            finish(workout != nil, error)
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -225,6 +272,7 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             endLiveActivity()
         }
         activeSessionStart = nil
+        setWatchOwnsSession(false)
         call.resolve(["success": true])
     }
 
