@@ -15,6 +15,8 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var exerciseIndex: Int
         var exerciseCount: Int
         var countdownDate: Date
+        // Optional so activities encoded by older builds still decode.
+        var paused: Bool?
     }
 
     var workoutType: String
@@ -67,6 +69,25 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // Live Activity (stored as Any to avoid availability issues at the property level)
     private var currentActivityRef: Any?
+
+    public override func load() {
+        // A Live Activity outlives the app process. If the app was killed
+        // mid-workout, the old activity would sit on the Lock Screen with a
+        // frozen timer, so end any that this process didn't start.
+        if #available(iOS 16.2, *) {
+            Task {
+                for activity in Activity<WorkoutActivityAttributes>.activities {
+                    if let current = self.currentActivityRef as? Activity<WorkoutActivityAttributes>,
+                       current.id == activity.id { continue }
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
+            }
+        }
+    }
+
+    // Lock Screen marks the activity stale (dimmed) if no update arrives by
+    // this time after the current phase should have ended.
+    private static let liveActivityStaleGrace: TimeInterval = 120
 
     // MARK: - MET values for calorie estimation
 
@@ -353,11 +374,15 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             elapsed: 0,
             exerciseIndex: exerciseIndex,
             exerciseCount: exerciseCount,
-            countdownDate: Date().addingTimeInterval(TimeInterval(remaining))
+            countdownDate: Date().addingTimeInterval(TimeInterval(max(remaining, 0))),
+            paused: false
         )
 
         do {
-            let content = ActivityContent(state: state, staleDate: nil)
+            let content = ActivityContent(
+                state: state,
+                staleDate: Date().addingTimeInterval(TimeInterval(max(remaining, 0)) + Self.liveActivityStaleGrace)
+            )
             let activity = try Activity.request(
                 attributes: attributes,
                 content: content,
@@ -380,7 +405,8 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             phase: call.getString("phase") ?? "work",
             elapsed: call.getInt("elapsed") ?? 0,
             exerciseIndex: call.getInt("exerciseIndex") ?? 0,
-            exerciseCount: call.getInt("exerciseCount") ?? 0
+            exerciseCount: call.getInt("exerciseCount") ?? 0,
+            paused: call.getBool("paused") ?? false
         )
         call.resolve(["updated": true])
     }
@@ -392,9 +418,11 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         phase: String,
         elapsed: Int,
         exerciseIndex: Int,
-        exerciseCount: Int
+        exerciseCount: Int,
+        paused: Bool
     ) {
         guard let activity = currentActivityRef as? Activity<WorkoutActivityAttributes> else { return }
+        let left = TimeInterval(max(remaining, 0))
 
         let state = WorkoutActivityAttributes.ContentState(
             exerciseName: exerciseName,
@@ -403,11 +431,14 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             elapsed: elapsed,
             exerciseIndex: exerciseIndex,
             exerciseCount: exerciseCount,
-            countdownDate: Date().addingTimeInterval(TimeInterval(remaining))
+            countdownDate: Date().addingTimeInterval(left),
+            paused: paused
         )
+        // While paused nothing counts down, so the content can't go stale.
+        let stale: Date? = paused ? nil : Date().addingTimeInterval(left + Self.liveActivityStaleGrace)
 
         Task {
-            await activity.update(ActivityContent(state: state, staleDate: nil))
+            await activity.update(ActivityContent(state: state, staleDate: stale))
         }
     }
 

@@ -188,3 +188,59 @@ test.describe('Timer screen', () => {
     expect(running).toBe(true);
   });
 });
+
+// ── Resume after the app is closed mid-workout ─────────
+
+test.describe('Resume unfinished workout', () => {
+  let dialogs;
+  test.beforeEach(({ page }) => {
+    dialogs = 0;
+    page.on('dialog', d => { dialogs++; d.dismiss(); });
+  });
+
+  test('reopening shows a banner, and Resume brings it back paused where it was', async ({ page }) => {
+    const app = new App(page);
+    await app.launch({ localStorage: SILENT });
+    await app.generate();
+    await app.startWorkout();
+    await page.evaluate(() => App.timerUi.skipPhase());
+    const before = await page.evaluate(() => ({ idx: App.state.timerState.idx, phase: App.state.timerState.phase, remaining: App.state.timerState.remaining }));
+    await page.reload();
+    await page.waitForSelector('#setup.active');
+    await expect(page.locator('#resume-banner')).toBeVisible();
+    await expect(page.locator('#resume-banner-text')).toContainText(/unfinished .* workout/);
+    expect(dialogs).toBe(0); // never blocks the app with a dialog
+    await page.click('#resume-banner >> text=Resume');
+    await page.waitForSelector('#timer.active');
+    const after = await page.evaluate(() => ({ idx: App.state.timerState.idx, phase: App.state.timerState.phase, remaining: App.state.timerState.remaining, paused: App.state.timerState.paused, running: App.state.timerState.running }));
+    expect(after).toEqual({ ...before, paused: true, running: true });
+    await app.timerPause(); // resume
+    expect(await page.evaluate(() => App.state.timerState.paused)).toBe(false);
+  });
+
+  test('Discard removes it', async ({ page }) => {
+    const app = new App(page);
+    await app.launch({ localStorage: SILENT });
+    await app.generate();
+    await app.startWorkout();
+    await page.reload();
+    await page.waitForSelector('#setup.active');
+    await page.click('#resume-banner >> text=Discard');
+    await expect(page.locator('#resume-banner')).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('wk_active_workout'))).toBeNull();
+    expect(await page.evaluate(() => App.state.timerState.running)).toBe(false);
+  });
+
+  test('stopping a workout leaves nothing to resume', async ({ page }) => {
+    const app = new App(page);
+    await app.launch({ localStorage: SILENT });
+    await app.generate();
+    await app.startWorkout();
+    expect(await page.evaluate(() => localStorage.getItem('wk_active_workout'))).not.toBeNull();
+    await page.evaluate(() => App.done.stopWorkout());
+    expect(await page.evaluate(() => localStorage.getItem('wk_active_workout'))).toBeNull();
+    await page.reload();
+    await page.waitForSelector('#setup.active');
+    await expect(page.locator('#resume-banner')).toBeHidden();
+  });
+});

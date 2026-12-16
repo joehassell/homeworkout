@@ -218,6 +218,8 @@ function togglePause() {
     App.state.timerState.pausedAt = null;
   }
   updateTimerUI();
+  App.health.hkUpdateLiveActivity();
+  App.activeWorkout.save();
 }
 
 function skipPhase() {
