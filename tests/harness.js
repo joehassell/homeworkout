@@ -105,6 +105,7 @@ function loadModule(file) {
 // Load in dependency order
 loadModule('js/exercises.js');
 loadModule('js/exercises-extended.js');
+loadModule('js/exercises-groundflow.js');
 loadModule('js/builder.js');
 loadModule('js/yoga-data.js');
 loadModule('js/yoga.js');

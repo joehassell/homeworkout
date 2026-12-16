@@ -33,6 +33,7 @@
       <button type="button" class="pill" data-value="functional" onclick="selectPill(this)">Functional<span class="pill-sub">Multi-joint</span></button>
       <button type="button" class="pill" data-value="yoga" onclick="selectPill(this)">Yoga<span class="pill-sub">Mind &amp; body</span></button>
       <button type="button" class="pill" data-value="isohiit" onclick="selectPill(this)">ISOHIIT<span class="pill-sub">Band &amp; bodyweight</span></button>
+      <button type="button" class="pill" data-value="groundflow" onclick="selectPill(this)">Ground Flow<span class="pill-sub">Mobility</span></button>
     </div>
     <div class="template-link-wrap"><a href="#" class="template-link" onclick="event.preventDefault();showTemplatePicker()">or choose a template &rarr;</a></div>
   </div>
@@ -105,7 +106,7 @@
     </div>
   </div>
 
-  <div class="option-group">
+  <div class="option-group" id="focus-group">
     <label>Focus<span class="focus-hint" id="focus-hint">tap to cycle: include → boost → exclude</span></label>
     <div class="focus-pills" id="focus-pills">
       <button type="button" class="pill focus-pill fs-include" data-region="upper" onclick="cycleFocus(this)">Upper</button>
@@ -741,6 +742,7 @@
 <script src="js/entitlement.js"></script>
 <script src="js/exercises.js"></script>
 <script src="js/exercises-extended.js"></script>
+<script src="js/exercises-groundflow.js"></script>
 <script src="js/builder.js"></script>
 <script src="js/yoga-data.js"></script>
 <script src="js/yoga.js"></script>
@@ -764,6 +766,7 @@
 <script src="js/app/generator/timing.js"></script>
 <script src="js/app/generator/blocks.js"></script>
 <script src="js/app/generator/main-pool.js"></script>
+<script src="js/app/generator/groundflow.js"></script>
 <script src="js/app/generator/generate.js"></script>
 <script src="js/app/core.js"></script>
 <script src="js/app/audio.js"></script>

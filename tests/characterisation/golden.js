@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 const { PROFILES, EQUIPMENT } = require('../../tools/workout-audit/profiles.js');
 
-const TYPES = ['strength', 'hiit', 'isohiit', 'conditioning', 'functional'];
+const TYPES = ['strength', 'hiit', 'isohiit', 'conditioning', 'functional', 'groundflow'];
 const DURATIONS = [15, 30, 45];
 const SETS = [1, 2, 3];
 const INTENSITIES = ['light', 'moderate', 'high'];

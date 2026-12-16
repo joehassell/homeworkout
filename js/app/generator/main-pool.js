@@ -62,7 +62,8 @@
     const interSetTotal = (o.sets - 1) * avgInterSet;
     const remainingForMain = Math.max(avgEntry, mainBudget - interSetTotal);
     const mainCount = Math.max(1, Math.round(remainingForMain / (o.sets * avgEntry)));
-    const maxPerSet = o.sets <= 2 ? Math.min(pool.length, 20) : 10;
+    // o.maxPerSet lets a type that can repeat moves go past the pool size.
+    const maxPerSet = o.maxPerSet || (o.sets <= 2 ? Math.min(pool.length, 20) : 10);
     return Math.min(mainCount, maxPerSet);
   };
 

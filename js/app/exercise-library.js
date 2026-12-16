@@ -99,7 +99,7 @@ function renderExerciseLibrary() {
     { key: 'full',     label: 'Full Body',          cats: ['full-body','carry'] },
     { key: 'cardio',   label: 'Cardio & Plyo',     cats: ['cardio','plyo'] },
     { key: 'mobility', label: 'Mobility & Stretching', cats: ['mobility'] },
-    { key: 'animal',   label: 'Animal Movements',  cats: ['animal'] },
+    { key: 'animal',   label: 'Animal Movements',  cats: ['animal', 'flow'] },
     { key: 'yoga',     label: 'Yoga Poses',         cats: ['yoga-seated','yoga-standing','yoga-floor','yoga-balance','yoga-inversion','yoga-transition','yoga-prone','yoga-supine','yoga-kneeling'] },
   ];
 

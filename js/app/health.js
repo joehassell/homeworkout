@@ -182,7 +182,7 @@ const HR_ZONES = [
 ];
 
 const WORKOUT_TARGET_ZONE = {
-  strength: 2, hiit: 4, conditioning: 3, functional: 3, yoga: 1,
+  strength: 2, hiit: 4, conditioning: 3, functional: 3, yoga: 1, groundflow: 2,
 };
 
 function getHRMax() {

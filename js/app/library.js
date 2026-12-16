@@ -10,7 +10,7 @@ function saveWorkoutToLibrary() {
   if (!App.state.workout.length) return;
   const entry = {
     id: crypto.randomUUID(),
-    name: App.state.config.type.charAt(0).toUpperCase() + App.state.config.type.slice(1) + ' ' + App.state.config.duration + 'min',
+    name: (App.generator.TYPE_LABELS[App.state.config.type] || App.state.config.type.charAt(0).toUpperCase() + App.state.config.type.slice(1)) + ' ' + App.state.config.duration + 'min',
     rating: 3,
     created: new Date().toISOString(),
     config: { ...App.state.config },
@@ -117,7 +117,7 @@ function renderLibrary() {
           '<div class="library-card-date">' + dateStr + '</div>' +
         '</div>' +
         '<div class="library-card-meta">' +
-          '<span class="meta-tag">' + App.preview.escapeHtml(w.config.type).toUpperCase() + '</span>' +
+          '<span class="meta-tag">' + App.preview.escapeHtml(App.generator.typeTag(w.config.type)) + '</span>' +
           '<span class="meta-tag">' + w.config.duration + ' min</span>' +
           '<span class="library-card-stars">' + stars + '</span>' +
         '</div>' +
@@ -140,7 +140,7 @@ function renderLibrary() {
 
   // Templates section — grouped by type
   const allTemplates = window.templates ? window.templates.TEMPLATES : [];
-  const TPL_TYPE_LABELS = { strength: 'Strength', hiit: 'HIIT', conditioning: 'Conditioning', functional: 'Functional', yoga: 'Yoga' };
+  const TPL_TYPE_LABELS = { strength: 'Strength', hiit: 'HIIT', conditioning: 'Conditioning', functional: 'Functional', groundflow: 'Mobility Ground Flow', yoga: 'Yoga' };
   const tplByType = {};
   allTemplates.forEach(t => {
     if (!tplByType[t.type]) tplByType[t.type] = [];
@@ -191,8 +191,8 @@ App.state.activeTemplateName = null;
 function showTemplatePicker() {
   const allTpls = window.templates.TEMPLATES;
   const list = document.getElementById('template-list');
-  const typeOrder = ['strength', 'hiit', 'isohiit', 'conditioning', 'functional', 'yoga'];
-  const typeLabels = { strength:'Strength', hiit:'HIIT', isohiit:'ISOHIIT', conditioning:'Conditioning', functional:'Functional', yoga:'Yoga' };
+  const typeOrder = ['strength', 'hiit', 'isohiit', 'conditioning', 'functional', 'groundflow', 'yoga'];
+  const typeLabels = { strength:'Strength', hiit:'HIIT', isohiit:'ISOHIIT', conditioning:'Conditioning', functional:'Functional', groundflow:'Mobility Ground Flow', yoga:'Yoga' };
   const grouped = {};
   for (const t of allTpls) {
     if (!grouped[t.type]) grouped[t.type] = [];
