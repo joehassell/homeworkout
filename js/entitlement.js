@@ -142,8 +142,9 @@
     return !_isNative() || isPro();
   }
 
+  // Text size is an accessibility setting, so it is free for everyone.
   function canUseFontScale() {
-    return !_isNative() || isPro();
+    return true;
   }
 
   function canStartProgram(programId) {

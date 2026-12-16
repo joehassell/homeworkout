@@ -41,9 +41,71 @@ function stepFont(delta) {
     Paywall.open('settings');
     return;
   }
+  setFollowSystemFont(false);
   applyFontScale(App.state.currentFontIdx + delta);
   saveAppSettings();
 }
+
+// ── Follow the iPhone's text size ─────────────────────
+// Until the user picks a size with A−/A+, the app follows Settings >
+// Display & Brightness > Text Size (Dynamic Type). Tapping the middle "A"
+// goes back to following it. WebKit exposes the system size through the
+// -apple-system-body font, whose default ("Large") is 17px.
+const FONT_FOLLOW_KEY = 'wk_font_follows_system';
+const SYSTEM_BODY_PX = 17;
+
+function followsSystemFont() {
+  const v = localStorage.getItem(FONT_FOLLOW_KEY);
+  if (v === '1') return true;
+  if (v === '0') return false;
+  // No choice recorded: someone who already moved off 1.0× keeps their size.
+  return App.state.currentFontIdx === 1;
+}
+
+function setFollowSystemFont(on) {
+  try { localStorage.setItem(FONT_FOLLOW_KEY, on ? '1' : '0'); } catch (e) {}
+}
+
+function systemFontScale() {
+  if (!App.native.isNative() || !document.body || !document.createElement) return null;
+  const el = document.createElement('span');
+  el.style.font = '-apple-system-body';
+  if (!el.style.font) return null; // not WebKit
+  el.style.position = 'absolute';
+  el.style.visibility = 'hidden';
+  el.textContent = 'A';
+  document.body.appendChild(el);
+  const px = parseFloat(getComputedStyle(el).fontSize);
+  document.body.removeChild(el);
+  return px > 0 ? px / SYSTEM_BODY_PX : null;
+}
+
+function nearestFontIdx(scale) {
+  let best = 0;
+  FONT_STEPS.forEach((s, i) => { if (Math.abs(s - scale) < Math.abs(FONT_STEPS[best] - scale)) best = i; });
+  return best;
+}
+
+function followSystemFont() {
+  if (!followsSystemFont()) return;
+  const scale = systemFontScale();
+  if (scale == null) return;
+  applyFontScale(nearestFontIdx(scale));
+}
+
+function resetFontToSystem() {
+  setFollowSystemFont(true);
+  const scale = systemFontScale();
+  applyFontScale(scale == null ? 1 : nearestFontIdx(scale));
+  saveAppSettings();
+  if (App.music && App.music.showToast) App.music.showToast('Text size follows your iPhone setting');
+}
+
+// The user may change Text Size in iOS Settings while the app is open.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') followSystemFont();
+});
+
 
 // Body weight and the profile (age band, height, pregnancy, mobility limits)
 // are health information: they live in PROFILE_KEY, which is never synced to
@@ -359,6 +421,9 @@ function updateProfileCount() {
 
 App.settings = {
   FONT_STEPS,
+  followSystemFont,
+  nearestFontIdx,
+  resetFontToSystem,
   applyTheme,
   exportBackup,
   importBackup,

@@ -49,6 +49,7 @@ App.ui = {
     removeExercise: App.preview.removeExercise,
     renderExerciseLibrary: App.exerciseLibrary.renderExerciseLibrary,
     replaySavedWorkout: App.library.replaySavedWorkout,
+    resetFontToSystem: App.settings.resetFontToSystem,
     restartExercise: App.timerUi.restartExercise,
     resumeSavedWorkout: App.activeWorkout.resumeSaved,
     saveHeightSetting: App.settings.saveHeightSetting,

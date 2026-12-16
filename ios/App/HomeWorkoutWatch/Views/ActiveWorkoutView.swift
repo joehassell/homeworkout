@@ -19,6 +19,10 @@ struct ActiveWorkoutView: View {
 struct WorkoutPageView: View {
     @EnvironmentObject var manager: WorkoutSessionManager
 
+    // The countdown grows with the wearer's text size but can shrink to fit
+    // a 41 mm screen.
+    @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 42
+
     private let zoneNames = ["", "Rest", "Fat Burn", "Cardio", "Tempo", "Peak"]
     private let zoneColors: [Color] = [.clear, .blue, .green, .yellow, .orange, .red]
 
@@ -45,14 +49,16 @@ struct WorkoutPageView: View {
                         Image(systemName: "iphone.slash")
                             .font(.caption2)
                             .foregroundStyle(.red)
+                            .accessibilityLabel("iPhone not connected")
                     }
                 }
 
                 // Work/rest duration context
                 if manager.workSec > 0 || manager.restSec > 0 {
                     Text("Work \(manager.workSec)s \u{2192} Rest \(manager.restSec)s")
-                        .font(.system(size: 10))
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
+                        .accessibilityLabel("Work \(manager.workSec) seconds, rest \(manager.restSec) seconds")
                 }
 
                 // Exercise name
@@ -65,10 +71,13 @@ struct WorkoutPageView: View {
 
                 // Countdown timer
                 Text(formatTime(manager.remaining))
-                    .font(.system(size: 42, weight: .bold, design: .rounded))
+                    .font(.system(size: timerSize, weight: .bold, design: .rounded))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(phaseColor)
                     .frame(maxWidth: .infinity)
+                    .accessibilityLabel(spokenTime(manager.remaining) + " left")
 
                 // Heart rate + zone pill + calories
                 if manager.heartRate > 0 {
@@ -77,7 +86,7 @@ struct WorkoutPageView: View {
                     // Compact HR zone pill
                     if manager.currentZone > 0 && manager.currentZone <= 5 {
                         Text("Z\(manager.currentZone) \(zoneNames[manager.currentZone])")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .font(.system(.caption2, design: .rounded, weight: .bold))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
                             .background(zoneColors[manager.currentZone].opacity(0.2))
@@ -88,17 +97,17 @@ struct WorkoutPageView: View {
                     HStack(spacing: 12) {
                         if manager.activeCalories > 0 {
                             Label("\(Int(manager.activeCalories)) kcal", systemImage: "flame.fill")
-                                .font(.system(size: 11))
+                                .font(.caption2)
                                 .foregroundStyle(.orange)
                         }
                         if manager.avgHeartRate > 0 {
                             Text("avg \(Int(manager.avgHeartRate))")
-                                .font(.system(size: 11))
+                                .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
                         if manager.peakHeartRate > 0 {
                             Text("peak \(Int(manager.peakHeartRate))")
-                                .font(.system(size: 11))
+                                .font(.caption2)
                                 .foregroundStyle(.red.opacity(0.7))
                         }
                     }
@@ -145,6 +154,13 @@ struct WorkoutPageView: View {
         }
     }
 
+    private func spokenTime(_ seconds: Int) -> String {
+        let m = seconds / 60
+        let s = seconds % 60
+        if m == 0 { return "\(s) seconds" }
+        return s == 0 ? "\(m) minutes" : "\(m) minutes \(s) seconds"
+    }
+
     private func formatTime(_ seconds: Int) -> String {
         let m = seconds / 60
         let s = seconds % 60
@@ -176,6 +192,7 @@ struct WatchMusicView: View {
                         .font(.title)
                         .foregroundStyle(.white.opacity(0.7))
                 )
+                .accessibilityHidden(true)
 
             // Song info
             if !manager.musicTitle.isEmpty {
@@ -201,6 +218,7 @@ struct WatchMusicView: View {
                     Image(systemName: "backward.fill")
                         .font(.body)
                 }
+                .accessibilityLabel("Previous track")
                 .buttonStyle(.plain)
 
                 Button {
@@ -209,20 +227,17 @@ struct WatchMusicView: View {
                     Image(systemName: manager.musicIsPlaying ? "pause.circle.fill" : "play.circle.fill")
                         .font(.system(size: 36))
                 }
+                .accessibilityLabel(manager.musicIsPlaying ? "Pause music" : "Play music")
                 .buttonStyle(.plain)
 
                 Button { manager.sendMusicControl("next") } label: {
                     Image(systemName: "forward.fill")
                         .font(.body)
                 }
+                .accessibilityLabel("Next track")
                 .buttonStyle(.plain)
             }
             .foregroundStyle(.primary)
-
-            // AirPlay indicator
-            Image(systemName: "airplayaudio")
-                .font(.caption)
-                .foregroundStyle(.secondary)
 
             Spacer(minLength: 4)
         }
