@@ -119,6 +119,10 @@ if (typeof DB !== 'undefined' && !window.DB) window.DB = DB;
 loadModule('js/program-resolver.js');
 loadModule('js/storage.js');
 
+// Exercise guides (js/guides/*.js), in the order index.html loads them.
+const _html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+[..._html.matchAll(/<script src="(js\/guides\/[^"]+)"><\/script>/g)].forEach(m => loadModule(m[1]));
+
 // Load the app scripts (js/app/*.js) in the order index.html loads them.
 // They are classic scripts sharing one global scope, like in the browser.
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
