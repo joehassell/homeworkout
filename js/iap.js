@@ -17,7 +17,8 @@
     FOUNDERS: 'com.nomaen.homeworkout.pro.lifetime.founders',
   };
 
-  // Fallback prices (NZ locale) shown if StoreKit is unavailable
+  // Sample prices for the web build only, where there is no App Store. The
+  // iOS app never shows these: without StoreKit products it shows an error.
   var FALLBACK_PRODUCTS = [
     { id: PRODUCTS.MONTHLY,  title: 'Pro Monthly',            price: 5.99,  priceString: '$5.99/mo',  period: 'monthly' },
     { id: PRODUCTS.YEARLY,   title: 'Pro Yearly',             price: 29.00, priceString: '$29/yr',    period: 'yearly' },
@@ -43,15 +44,14 @@
    */
   async function getProducts() {
     var bridge = _native();
-    if (bridge) {
-      try {
-        var result = await bridge.getProducts();
-        return result.products || FALLBACK_PRODUCTS;
-      } catch (e) {
-        console.warn('[IAP] getProducts failed, using fallbacks', e);
-      }
+    if (!bridge) return FALLBACK_PRODUCTS;
+    try {
+      var result = await bridge.getProducts();
+      return (result && Array.isArray(result.products)) ? result.products : [];
+    } catch (e) {
+      console.warn('[IAP] getProducts failed', e);
+      return [];
     }
-    return FALLBACK_PRODUCTS;
   }
 
   /**
@@ -102,29 +102,24 @@
     if (!bridge) return;
     try {
       var ent = await bridge.getEntitlement();
-      if (ent && window.Entitlement) {
-        window.Entitlement.set(ent);
-      }
+      applyStoreEntitlement(ent);
     } catch (e) {
       console.warn('[IAP] refreshEntitlement failed', e);
     }
   }
 
-  /**
-   * Get remaining founders slots.
-   * Returns {remaining: number, available: boolean}
-   */
-  async function getFoundersStatus() {
-    var bridge = _native();
-    if (!bridge) {
-      return { remaining: 1000, available: true };
+  // Local grants (Pro Mondays, the milestone trial) aren't App Store
+  // purchases, so StoreKit reporting "free" must not wipe one that is still
+  // running.
+  var LOCAL_GRANT_SOURCES = ['promo_monday', 'milestone_trial'];
+
+  function applyStoreEntitlement(ent) {
+    if (!ent || !window.Entitlement) return;
+    var current = window.Entitlement.get();
+    if (ent.tier !== 'pro' && LOCAL_GRANT_SOURCES.indexOf(current.source) !== -1 && window.Entitlement.isPro()) {
+      return;
     }
-    try {
-      var result = await bridge.getFoundersStatus();
-      return result;
-    } catch (e) {
-      return { remaining: 1000, available: true }; // fallback: allow
-    }
+    window.Entitlement.set(ent);
   }
 
   /**
@@ -149,13 +144,21 @@
   // Do an initial entitlement refresh on load (deferred)
   setTimeout(function () { refreshEntitlement(); }, 100);
 
+  // Renewals, refunds, Ask to Buy approvals and purchases on other devices
+  // arrive through StoreKit's transaction listener in the plugin.
+  (function listenForStoreChanges() {
+    var bridge = _native();
+    if (!bridge || typeof bridge.addListener !== 'function') return;
+    try { bridge.addListener('entitlementChanged', applyStoreEntitlement); } catch (e) {}
+  })();
+
   window.IAP = {
     PRODUCTS: PRODUCTS,
     getProducts: getProducts,
     purchase: purchase,
     restore: restore,
     refreshEntitlement: refreshEntitlement,
-    getFoundersStatus: getFoundersStatus,
+    applyStoreEntitlement: applyStoreEntitlement,
     observeEntitlement: observeEntitlement,
   };
 })();

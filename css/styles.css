@@ -124,6 +124,12 @@ h2 { font-size: 1.2rem; font-weight: 600; color: var(--text-dim); margin-bottom:
 .gen-error { color: var(--exclude); font-size: 0.85rem; padding: 6px 10px; border-radius: 8px;
   background: var(--red-soft); border: 1px solid var(--exclude); margin-bottom: 8px; display: none; }
 .gen-error.visible { display: block; }
+.resume-banner { display: none; background: var(--surface2); border: 1px solid var(--accent); border-radius: 12px;
+  padding: 12px 14px; margin: 0 0 12px; }
+.resume-banner.visible { display: block; }
+.resume-banner p { margin: 0 0 10px; font-size: 0.95rem; }
+.resume-banner-actions { display: flex; gap: 8px; }
+.resume-banner-actions .btn { flex: 1; }
 .rest-reason {
   display: inline-block; font-size: 0.75rem; font-weight: 600;
   padding: 4px 10px; border-radius: 999px;

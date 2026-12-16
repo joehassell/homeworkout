@@ -5,13 +5,16 @@
 function stopWorkout() {
   App.state.timerState.running = false;
   clearInterval(App.state.timerState.intervalId);
+  App.activeWorkout.clear();
   if (App.state.pendingStrengthSetResolve) { App.state.pendingStrengthSetResolve({ weight: null, reps: null, rpe: null }); App.state.pendingStrengthSetResolve = null; }
   const strengthOverlay = document.getElementById('strength-set-overlay');
   if (strengthOverlay) strengthOverlay.classList.remove('active');
   App.library.releaseWakeLock();
   App.timerUi.exitFullscreen();
   App.health.hkDiscardWorkout();
-  App.watch.watchSendCommand('workoutEnd', {});
+  // Discard, not end: the Watch throws its recording away instead of
+  // saving it to Health.
+  App.watch.watchSendCommand('workoutDiscard', {});
   App.setupUi.showScreen('setup');
 }
 
@@ -42,6 +45,7 @@ function discardWorkout() {
 function showWorkoutFinished() {
   App.state.timerState.running = false;
   clearInterval(App.state.timerState.intervalId);
+  App.activeWorkout.clear();
   App.state.timerState.phase = 'done';
   App.audio.beepDone();
   // Show "Workout Finished" in the timer screen
@@ -63,6 +67,7 @@ function showWorkoutFinished() {
 function finishWorkout() {
   App.state.timerState.running = false;
   clearInterval(App.state.timerState.intervalId);
+  App.activeWorkout.clear();
   App.library.releaseWakeLock();
   App.audio.beepDone();
   App.timerUi.exitFullscreen();

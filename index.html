@@ -24,6 +24,14 @@
     <p>Build your session</p>
   </div>
 
+  <div class="resume-banner" id="resume-banner" role="region" aria-label="Unfinished workout">
+    <p id="resume-banner-text">You have an unfinished workout.</p>
+    <div class="resume-banner-actions">
+      <button type="button" class="btn btn-primary" onclick="resumeSavedWorkout()">Resume</button>
+      <button type="button" class="btn" onclick="discardSavedWorkout()">Discard</button>
+    </div>
+  </div>
+
   <div class="option-group">
     <label>Workout Type</label>
     <div class="option-pills" id="type-pills">
@@ -779,6 +787,7 @@
 <script src="js/app/timer.js"></script>
 <script src="js/app/timer-ui.js"></script>
 <script src="js/app/done.js"></script>
+<script src="js/app/active-workout.js"></script>
 <script src="js/app/library.js"></script>
 <script src="js/app/plan.js"></script>
 <script src="js/app/handlers.js"></script>
