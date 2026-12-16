@@ -5,6 +5,7 @@
 App.equipment.loadEquipPrefs();
 App.setupUi.loadEquipmentSelection();
 App.settings.loadAppSettings();
+App.settings.followSystemFont();
 App.equipment.loadFocus();
 App.equipment.rebuildBuildEquipment();
 // Entitlement: sync UI on tier changes

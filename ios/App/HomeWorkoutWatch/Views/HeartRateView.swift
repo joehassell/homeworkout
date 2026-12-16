@@ -25,5 +25,7 @@ struct HeartRateView: View {
                 .foregroundStyle(.secondary)
         }
         .font(.caption)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Heart rate \(Int(bpm)) beats per minute")
     }
 }

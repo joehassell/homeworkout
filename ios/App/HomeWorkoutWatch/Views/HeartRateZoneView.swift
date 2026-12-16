@@ -48,15 +48,15 @@ struct HeartRateZoneView: View {
                     let isCurrent = zone == manager.currentZone
                     HStack(spacing: 6) {
                         Text("Z\(zone)")
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                            .font(.system(.caption2, design: .rounded, weight: .bold))
                             .foregroundStyle(zoneColors[zone - 1])
                             .frame(width: 22)
                         Text(zoneNames[zone - 1])
-                            .font(.system(size: 11))
+                            .font(.caption2)
                             .foregroundStyle(isCurrent ? .primary : .secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text(formatZoneTime(manager.zoneHistory[zone] ?? 0))
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.system(.caption2, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 2)
@@ -74,7 +74,7 @@ struct HeartRateZoneView: View {
                             .font(.caption)
                             .fontWeight(.semibold)
                         Text("Avg")
-                            .font(.system(size: 9))
+                            .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
                     VStack(spacing: 2) {
@@ -83,7 +83,7 @@ struct HeartRateZoneView: View {
                             .fontWeight(.semibold)
                             .foregroundStyle(.red)
                         Text("Peak")
-                            .font(.system(size: 9))
+                            .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
                     VStack(spacing: 2) {
@@ -91,7 +91,7 @@ struct HeartRateZoneView: View {
                             .font(.caption)
                             .fontWeight(.semibold)
                         Text("In Zone")
-                            .font(.system(size: 9))
+                            .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
                 }

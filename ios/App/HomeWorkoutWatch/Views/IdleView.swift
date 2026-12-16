@@ -10,6 +10,7 @@ struct IdleView: View {
             Image(systemName: "figure.run")
                 .font(.system(size: 36))
                 .foregroundStyle(.blue)
+                .accessibilityHidden(true)
 
             Text("SimpleWorkoutGen")
                 .font(.headline)

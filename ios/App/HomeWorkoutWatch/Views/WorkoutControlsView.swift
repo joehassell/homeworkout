@@ -16,6 +16,7 @@ struct WorkoutControlsView: View {
                         .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.bordered)
+                .accessibilityLabel("Restart exercise")
 
                 // Pause / Resume
                 Button {
@@ -27,6 +28,7 @@ struct WorkoutControlsView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(manager.isPaused ? .green : .orange)
+                .accessibilityLabel(manager.isPaused ? "Resume" : "Pause")
 
                 // Skip
                 Button {
@@ -37,6 +39,7 @@ struct WorkoutControlsView: View {
                         .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.bordered)
+                .accessibilityLabel("Skip")
             }
 
             // End Workout (saves progress on phone, ends HK session here)
