@@ -110,38 +110,19 @@ function initWatchConnectivity() {
 
 function updateWatchStatus(r) {
   const statusEl = document.getElementById('watch-status');
-  const btnEl = document.getElementById('watch-install-btn');
   if (!statusEl) return;
   if (r.paired && r.installed) {
     statusEl.textContent = r.reachable ? 'Connected' : 'Paired (not reachable)';
     statusEl.classList.add('connected');
     statusEl.classList.remove('disconnected');
-    if (btnEl) btnEl.textContent = 'Open Watch App';
   } else if (r.paired) {
     statusEl.textContent = 'Watch paired — app not installed';
     statusEl.classList.remove('connected');
     statusEl.classList.add('disconnected');
-    if (btnEl) btnEl.textContent = 'Install on Watch';
   } else {
     statusEl.textContent = 'No Apple Watch paired';
     statusEl.classList.remove('connected');
     statusEl.classList.add('disconnected');
-    if (btnEl) btnEl.textContent = 'Open Watch App';
-  }
-}
-
-function openWatchAppSettings() {
-  // Deep-link to the Watch app on iPhone where the user can install the companion
-  if (App.native.isNative()) {
-    try {
-      // Open the Apple Watch app's "My Watch" screen
-      window.Capacitor.Plugins.App && window.Capacitor.Plugins.App.openUrl({ url: 'itms-watchs://' });
-    } catch (e) {
-      // Fallback: open the Watch app via general settings URL
-      try {
-        window.Capacitor.Plugins.App && window.Capacitor.Plugins.App.openUrl({ url: 'App-prefs:WATCH' });
-      } catch (e2) {}
-    }
   }
 }
 
@@ -323,7 +304,6 @@ App.watch = {
   initCloudSync,
   initWatchConnectivity,
   nativeHaptic,
-  openWatchAppSettings,
   relayWatchState,
   watchSendCommand,
   watchSendState
