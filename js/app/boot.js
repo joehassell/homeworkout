@@ -38,7 +38,10 @@ if (window.Entitlement) {
 }
 // Defer non-critical native init so first paint isn't blocked
 setTimeout(() => {
-  App.health.initHealthKit();
+  // Offer to resume a workout the app was killed during, once HealthKit
+  // is ready so the resumed session can log to Health.
+  Promise.resolve(App.health.initHealthKit()).catch(() => {})
+    .then(() => App.activeWorkout.offerResume());
   App.watch.initWatchConnectivity();
   App.watch.initCloudSync();
   App.music.initMusic();

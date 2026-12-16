@@ -23,6 +23,7 @@ function getSpeechPlugin() {
 }
 
 function speak(text) {
+  if (App.state.silentCatchUp) return; // timer catching up after background
   if (!App.state.voiceEnabled) return;
   var sp = App.native.isNative() && getSpeechPlugin();
   if (sp) {
@@ -52,6 +53,7 @@ let yogaNarrationNextAt = 0;
 let yogaAudioPlaying = null; // current Audio element
 
 function speakYoga(text, slug, cueIndex) {
+  if (App.state.silentCatchUp) return; // timer catching up after background
   if (!App.state.voiceEnabled) return;
   // Custom engine: try pre-recorded audio (Pro only)
   if (App.state.voiceEngine === 'custom' && Entitlement.isPro() && slug) {
@@ -126,6 +128,7 @@ function scheduleYogaNarration() {
 }
 
 function yogaChime() {
+  if (App.state.silentCatchUp) return; // timer catching up after background
   if (!App.state.soundEnabled) return;
   App.audio.beep(528, 0.6, 0.12);
   setTimeout(() => App.audio.beep(792, 0.8, 0.08), 300);

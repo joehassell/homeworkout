@@ -43,6 +43,7 @@ document.addEventListener('touchstart', unlockAudio, { once: true });
 document.addEventListener('click', unlockAudio, { once: true });
 
 function beep(freq, duration, vol=0.3) {
+  if (App.state.silentCatchUp) return; // timer catching up after background
   if (!App.state.soundEnabled) return;
   try {
     ensureAudio();

@@ -156,6 +156,7 @@ async function hkDiscardWorkout() {
 }
 
 function hkUpdateLiveActivity() {
+  if (App.state.silentCatchUp) return; // timer catching up after background
   if (!App.state.healthKitReady || !healthKitSessionId || !App.native.isNative()) return;
   if (!Entitlement.isPro()) return; // Live Activity is Pro-only
   const w = App.state.workout[App.state.timerState.idx];
@@ -168,6 +169,7 @@ function hkUpdateLiveActivity() {
       elapsed: App.state.timerState.elapsed || 0,
       exerciseIndex: App.state.timerState.idx,
       exerciseCount: App.state.workout.length,
+      paused: !!App.state.timerState.paused,
     });
   } catch (e) {}
 }
