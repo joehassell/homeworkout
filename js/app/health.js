@@ -88,10 +88,9 @@ async function reconnectHealthKit() {
   if (!App.native.isNative()) return;
   try {
     const hk = window.Capacitor.Plugins.HealthKitPlugin;
-    // Always request authorization — iOS will show the prompt if not yet asked,
-    // or silently succeed if already granted. If the user previously denied,
-    // requestAuthorization still resolves (Apple won't re-prompt) but we detect
-    // it via the granted flag and open Settings as fallback.
+    // Always request authorization: iOS shows the prompt if not yet asked.
+    // `granted` is whether saving workouts is allowed after the prompt (the
+    // plugin re-checks; iOS won't re-prompt after a denial).
     const { granted } = await hk.requestAuthorization();
     if (granted) {
       App.state.healthKitReady = true;
@@ -101,10 +100,10 @@ async function reconnectHealthKit() {
       if (actionEl) actionEl.style.display = 'none';
       await fetchHealthKitData(hk);
     } else {
-      // User denied — open iOS Settings so they can toggle Health permissions
-      if (window.Capacitor.Plugins.App) {
-        window.Capacitor.Plugins.App.openUrl({ url: 'App-prefs:Health' });
-      }
+      // Access was turned off. iOS has no public link to the Health access
+      // screen, so say where it is.
+      const statusEl = document.getElementById('health-status');
+      if (statusEl) statusEl.textContent = 'To allow access: Health app > Profile > Apps > SimpleWorkoutGen';
     }
   } catch (e) {
     await initHealthKit();
