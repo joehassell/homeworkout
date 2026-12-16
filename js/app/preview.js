@@ -65,7 +65,8 @@ const CATEGORY_PLACEHOLDER = {
   'core': 'placeholder-core.svg', 'isometric': 'placeholder-core.svg',
   'plyo': 'placeholder-cardio.svg', 'cardio': 'placeholder-cardio.svg',
   'full-body': 'placeholder-default.svg', 'carry': 'placeholder-default.svg',
-  'animal': 'placeholder-default.svg', 'mobility': 'placeholder-yoga.svg',
+  'animal': 'placeholder-default.svg', 'flow': 'placeholder-default.svg',
+  'mobility': 'placeholder-yoga.svg',
   'yoga-standing': 'placeholder-yoga.svg', 'yoga-floor': 'placeholder-yoga.svg',
   'yoga-seated': 'placeholder-yoga.svg', 'yoga-balance': 'placeholder-yoga.svg',
   'yoga-inversion': 'placeholder-yoga.svg', 'yoga-transition': 'placeholder-yoga.svg',
@@ -157,7 +158,7 @@ function renderPreview() {
     ? '<span class="meta-tag">' + App.state.workout.filter(w => w.section === 'yoga').length + ' poses</span>'
     : '<span class="meta-tag">' + sets + ' &times; ' + mainPerSet + ' exercises</span>';
   document.getElementById('preview-meta').innerHTML = tplHeader +
-    '<span class="meta-tag">'+App.state.config.type.toUpperCase()+'</span>'+
+    '<span class="meta-tag">'+App.generator.typeTag(App.state.config.type)+'</span>'+
     (isYoga ? '<span class="meta-tag">' + (App.state.config.yogaStyle || 'vinyasa') + '</span>' : '<span class="meta-tag">'+App.state.config.intensity+'</span>') +
     '<span class="meta-tag">~'+totalMin+' min</span>'+
     countTag;

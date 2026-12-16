@@ -80,8 +80,11 @@
   }
 
   G.generate = function (input) {
-    const { config, focus, goals, settings, db } = input;
+    const { config, goals, settings, db } = input;
     if (config.type === 'yoga') return generateYoga(input);
+    const isFlow = config.type === 'groundflow';
+    // Mobility Ground Flow hides the focus chips, so ignore saved focus.
+    const focus = isFlow ? { ...G.DEFAULT_FOCUS } : input.focus;
 
     const keep = (error) => ({ workout: undefined, error });
     const clear = (error) => ({ workout: [], error });
@@ -93,6 +96,7 @@
     if (config.type === 'hiit' && profile.pregnancy_safe_only) {
       return clear('HIIT is not recommended during pregnancy. Try Conditioning, Functional, or a low-impact Yoga style instead.');
     }
+    if (isFlow && profile.pregnancy_safe_only) return clear(G.GROUNDFLOW_REFUSAL);
 
     // Filter equipment to only type-relevant items (prevents using invisible equipment)
     const typeEquipment = input.typeEquipment || G.TYPE_EQUIPMENT;
@@ -116,7 +120,9 @@
     }
 
     const usedNames = new Set();
-    const warmupEntries = G.buildWarmup(db, config.type, equipment, wDur, usedNames, caps, profile, settings);
+    const warmupEntries = isFlow
+      ? G.buildGroundflowWarmup(db, equipment, wDur, usedNames, caps, profile, settings)
+      : G.buildWarmup(db, config.type, equipment, wDur, usedNames, caps, profile, settings);
     if (warmupEntries.length === 0) {
       return keep('No warm-up movements available for the selected equipment.');
     }
@@ -133,9 +139,13 @@
       window.capability.equipmentMatches(e, equipment) &&
       !excludedCats.has(e.cat) &&
       !MAIN_BLOCK_EXCLUDED_CATS.has(e.cat) &&
+      (!isFlow || G.isGroundflowMain(e)) &&
       !usedNames.has(e.name) &&
       window.capability.isAllowed(e, caps, profile, settings)
     );
+    if (isFlow && !G.groundflowViable(pool)) {
+      return clear(equipment.has('mat') ? G.GROUNDFLOW_REFUSAL : G.GROUNDFLOW_NEEDS_MAT);
+    }
     const MIN_POOL = 4;
     if (pool.length < MIN_POOL) {
       return keep(
@@ -161,11 +171,14 @@
     const mainCount = G.estimateMainCount(pool, {
       type: config.type, intensity: config.intensity, sets, totalSec,
       warmupSec: wDur, cooldownSec: cdDur, focus,
+      maxPerSet: isFlow ? (sets <= 2 ? 20 : 10) : undefined,
     });
     pool = G.weightByDifficulty(pool, profile.fitness_level);
     if (config.type === 'strength') pool = G.prioritiseCompounds(pool, equipment);
 
-    const mainExercises = G.pickMainExercises(pool, config.type, mainCount, focus, usedNames);
+    const mainExercises = isFlow
+      ? G.pickGroundflowMain(pool, mainCount, usedNames, sets)
+      : G.pickMainExercises(pool, config.type, mainCount, focus, usedNames);
     if (mainExercises.length === 0) {
       return keep('Could not assemble a main block. Try widening equipment or focus.');
     }

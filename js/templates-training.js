@@ -1,5 +1,6 @@
-// Workout templates for strength, HIIT, conditioning, functional, ISOHIIT and
-// custom sessions. js/templates.js puts them before the yoga templates.
+// Workout templates for strength, HIIT, conditioning, functional, ISOHIIT,
+// custom and Mobility Ground Flow sessions. js/templates.js puts the training
+// ones before the yoga templates and the ground flow ones after.
 (function () {
   'use strict';
 
@@ -379,6 +380,52 @@
         { name:'Flat Dumbbell Fly', sets:3, reps:'8-10', rest_sec:60 },
         { name:'Cat-Cow', sets:1, reps:'30s', rest_sec:10 },
         { name:'Downward Dog', sets:1, reps:'30s', rest_sec:0 },
+      ]},
+  ];
+
+  // Mobility Ground Flow templates. js/templates.js puts them after the yoga
+  // templates so the earlier templates keep their positions.
+  window.templateData.groundflow = [
+    { id:'tpl_flow_basics', name:'Ground Flow Basics', type:'groundflow', duration_min:20,
+      min_fitness:'untrained', min_equipment:['bodyweight','mat'],
+      description:'Gentle holds, a slow crawl and easy switches, linked into a short flow.',
+      exercises:[
+        { name:'Wrist Circles & Rocks', sets:1, reps:'45s', rest_sec:15 },
+        { name:'Static Beast Hold', sets:3, reps:'30s', rest_sec:30 },
+        { name:'Static Crab Hold', sets:3, reps:'30s', rest_sec:30 },
+        { name:'Slow Beast Crawl', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Half Kickthrough', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Front Step', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Flow Sequence', sets:2, reps:'60s', rest_sec:45 },
+      ]},
+    { id:'tpl_flow_builder', name:'Ground Flow Builder', type:'groundflow', duration_min:30,
+      min_fitness:'beginner', min_equipment:['bodyweight','mat'],
+      description:'Reaches, crawls and switches that build toward a longer flow.',
+      exercises:[
+        { name:'Wrist Circles & Rocks', sets:1, reps:'60s', rest_sec:15 },
+        { name:'Loaded Beast', sets:3, reps:'40s', rest_sec:25 },
+        { name:'Beast Reach', sets:2, reps:'40s', rest_sec:20 },
+        { name:'Ape Reach', sets:2, reps:'40s', rest_sec:20 },
+        { name:'Bear Crawl', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Lateral Ape', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Side Kickthrough', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Underswitch', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Flow Sequence', sets:3, reps:'75s', rest_sec:45 },
+      ]},
+    { id:'tpl_flow_long', name:'Long Ground Flow', type:'groundflow', duration_min:40,
+      min_fitness:'intermediate', min_equipment:['bodyweight','mat'],
+      description:'Every travelling move and switch, finishing with long continuous flows.',
+      exercises:[
+        { name:'Wrist Circles & Rocks', sets:1, reps:'60s', rest_sec:15 },
+        { name:'Static Beast Hold', sets:3, reps:'45s', rest_sec:25 },
+        { name:'Crab Reach', sets:3, reps:'40s', rest_sec:20 },
+        { name:'Ape Walk', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Leopard Crawl', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Scorpion Reach', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Side Kickthrough', sets:3, reps:'45s', rest_sec:30 },
+        { name:'Underswitch', sets:3, reps:'45s', rest_sec:30 },
+        { name:'Front Step', sets:3, reps:'40s', rest_sec:30 },
+        { name:'Flow Sequence', sets:4, reps:'90s', rest_sec:60 },
       ]},
   ];
 })();

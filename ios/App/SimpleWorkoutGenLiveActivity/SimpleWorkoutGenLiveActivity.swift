@@ -50,7 +50,7 @@ struct SimpleWorkoutGenLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(context.attributes.workoutType.uppercased())
+                    Text(typeTag(context.attributes.workoutType))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -101,7 +101,7 @@ struct SimpleWorkoutGenLiveActivity: Widget {
                     .monospacedDigit()
                     .foregroundStyle(phaseColor(context.state.phase))
 
-                Text(context.attributes.workoutType.uppercased())
+                Text(typeTag(context.attributes.workoutType))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -119,6 +119,14 @@ struct SimpleWorkoutGenLiveActivity: Widget {
         case "warmup": return "Warm-up"
         case "cooldown": return "Cooldown"
         default: return phase.capitalized
+        }
+    }
+
+    // Matches App.generator.typeTag in js/app/generator/constants.js.
+    private func typeTag(_ type: String) -> String {
+        switch type {
+        case "groundflow": return "MOBILITY GROUND FLOW"
+        default: return type.uppercased()
         }
     }
 

@@ -55,6 +55,7 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         "hiit": 8.0,
         "conditioning": 6.0,
         "functional": 5.0,
+        "groundflow": 4.0,
     ]
 
     // MARK: - Workout type mapping
@@ -66,6 +67,7 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         case "conditioning": return .crossTraining
         case "functional": return .functionalStrengthTraining
         case "isohiit": return .highIntensityIntervalTraining
+        case "groundflow": return .flexibility
         default: return .functionalStrengthTraining
         }
     }
