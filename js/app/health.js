@@ -101,10 +101,10 @@ async function reconnectHealthKit() {
       if (actionEl) actionEl.style.display = 'none';
       await fetchHealthKitData(hk);
     } else {
-      // User denied — open iOS Settings so they can toggle Health permissions
-      if (window.Capacitor.Plugins.App) {
-        window.Capacitor.Plugins.App.openUrl({ url: 'App-prefs:Health' });
-      }
+      // Access was turned off. iOS has no public link to the Health access
+      // screen, so say where it is.
+      const statusEl = document.getElementById('health-status');
+      if (statusEl) statusEl.textContent = 'To allow access: Health app > Profile > Apps > SimpleWorkoutGen';
     }
   } catch (e) {
     await initHealthKit();
