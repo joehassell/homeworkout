@@ -65,10 +65,12 @@ pick_xcode() { # $1 = stable|beta
   for app in /Applications/Xcode_*.app; do
     [[ -d "$app" ]] || continue
     ver="${app#/Applications/Xcode_}"; ver="${ver%.app}"
+    # Plain ifs, not `[[ ]] &&`: under pipefail a false test on the last
+    # app would fail the whole pipeline and kill the script (no beta Xcode).
     if [[ "$ver" =~ ^[0-9.]+$ ]]; then
-      [[ "$want" == "stable" ]] && printf '%s %s\n' "$ver" "$app"
+      if [[ "$want" == "stable" ]]; then printf '%s %s\n' "$ver" "$app"; fi
     else
-      [[ "$want" == "beta" ]] && printf '%s %s\n' "$(printf '%s' "$ver" | grep -oE '^[0-9.]+')" "$app"
+      if [[ "$want" == "beta" ]]; then printf '%s %s\n' "$(printf '%s' "$ver" | grep -oE '^[0-9.]+')" "$app"; fi
     fi
   done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -d' ' -f2-
 }
