@@ -103,7 +103,8 @@
     strength:     [['lower-squat','lower-hinge'], ['push-h','push-v'], ['pull-h','pull-v']],
     conditioning: [['lower-squat','lower-hinge','plyo'], ['push-h','push-v','full-body'], ['pull-h','pull-v']],
     functional:   [['lower-squat','lower-hinge'], ['push-h','push-v','full-body'], ['pull-h','pull-v','carry']],
-    hiit:         [['plyo','cardio','full-body'], ['push-h','push-v','full-body'], ['pull-h','pull-v']],
+    // HIIT's push slot takes only a real push: a full-body move used to fill it.
+    hiit:         [['plyo','cardio','full-body'], ['push-h','push-v'], ['pull-h','pull-v']],
   };
   // For HIIT: weight categories to favor cardio/plyo over pull
   const HIIT_CAT_WEIGHT = { plyo: 4, cardio: 3, 'full-body': 3, core: 2, 'push-h': 2, 'push-v': 1, 'pull-h': 1, 'pull-v': 1 };

@@ -166,6 +166,19 @@
       }
     }
 
+    // HIIT push fallback: the only HIIT-tagged pushes need a medicine ball or
+    // are advanced (Plyo Push-Ups), so most beginner and elderly sessions had
+    // no push at all. When the pool has none, add the gentle push variants.
+    if (config.type === 'hiit' && !pool.some(e => e.cat === 'push-h' || e.cat === 'push-v') &&
+        !excludedCats.has('push-h')) {
+      pool = pool.concat(db.filter(e =>
+        G.HIIT_PUSH_FALLBACK.includes(e.name) &&
+        window.capability.equipmentMatches(e, equipment) &&
+        !usedNames.has(e.name) &&
+        window.capability.isAllowed(e, caps, profile, settings)
+      ));
+    }
+
     if (goals.length > 0) pool = G.applyGoalWeighting(pool, goals);
     if (G.hasLoadedEquipment(equipment)) pool = G.demoteFallbacks(pool);
     const mainCount = G.estimateMainCount(pool, {
