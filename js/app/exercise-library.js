@@ -34,7 +34,7 @@ function getAllExercises() {
     muscles: p.muscles || [],
     types: ['yoga'],
     diff: p.diff || 1,
-    info: p.narration ? p.narration[0] : '',
+    info: p.info || (p.narration ? p.narration[0] : ''),
     sanskrit: p.sanskrit,
     _isYoga: true,
   }));

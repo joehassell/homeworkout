@@ -121,6 +121,16 @@
 .modal-instructions { font-size: 0.95rem; line-height: 1.6; color: var(--text); }
 .modal-instructions p { margin-bottom: 10px; }
 .modal-instructions strong { color: var(--accent); font-weight: 600; }
+.modal-instructions .guide-summary { font-weight: 600; font-size: 1rem; margin-bottom: 14px; }
+.modal-instructions .guide-section { margin-bottom: 14px; }
+.modal-instructions .guide-section h3 {
+  font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--accent); margin: 0 0 4px; font-weight: 700;
+}
+.modal-instructions .guide-section p { margin-bottom: 4px; }
+.modal-instructions .guide-section ol,
+.modal-instructions .guide-section ul { margin: 0; padding-left: 20px; }
+.modal-instructions .guide-section li { margin-bottom: 4px; }
 .modal-close {
   margin-top: 20px; width: 100%; padding: 14px; border-radius: 12px;
   border: none; background: var(--accent); color: #fff; font-size: 1rem;

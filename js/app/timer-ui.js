@@ -37,7 +37,7 @@ function updateTimerUI() {
   const isYoga = App.state.config.type === 'yoga';
   if (App.state.timerState.phase === 'work') {
     if (isYoga && w.exercise.sanskrit) {
-      App.state.timerEls.name.innerHTML = w.exercise.name + ' <span class="sanskrit-name">' + w.exercise.sanskrit + '</span>';
+      App.state.timerEls.name.innerHTML = w.exercise.name + ' <span class="sanskrit-name">' + w.exercise.sanskrit + '</span> ' + App.preview.infoBtn(w.exercise.name);
     } else {
       App.state.timerEls.name.innerHTML = w.exercise.name + ' ' + App.preview.infoBtn(w.exercise.name);
     }

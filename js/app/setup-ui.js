@@ -6,7 +6,7 @@
 // INFO MODAL
 // ═══════════════════════════════════════════════════
 function showInfo(exerciseName) {
-  const ex = DB.find(e => e.name === exerciseName);
+  const ex = App.exerciseGuide.findExercise(exerciseName);
   if (!ex) return;
 
   // Pause timer if running
@@ -19,9 +19,11 @@ function showInfo(exerciseName) {
   }
 
   document.getElementById('modal-title').textContent = ex.name;
+  const equip = ex.equip || (App.exerciseGuide.isYoga(ex) ? ['mat'] : []);
   document.getElementById('modal-meta').innerHTML =
-    '<strong>Equipment:</strong> ' + ex.equip.join(', ') +
-    ' &middot; <strong>Muscles:</strong> ' + ex.muscles.join(', ');
+    (ex.sanskrit ? '<em>' + ex.sanskrit + '</em> &middot; ' : '') +
+    '<strong>Equipment:</strong> ' + equip.join(', ') +
+    ' &middot; <strong>Muscles:</strong> ' + (ex.muscles || []).join(', ');
   // Add 1RM calculator for strength-applicable exercises
   var ormHtml = '';
   if (ex.types && ex.types.indexOf('strength') >= 0) {
@@ -38,7 +40,7 @@ function showInfo(exerciseName) {
       '</div>' + ormHtml;
     }
   }
-  document.getElementById('modal-body').innerHTML = '<img class="info-exercise-img" src="' + App.preview.exerciseImageUrl(ex) + '" alt="">' + '<p>' + ex.info + '</p>' + ormHtml;
+  document.getElementById('modal-body').innerHTML = '<img class="info-exercise-img" src="' + App.preview.exerciseImageUrl(ex) + '" alt="">' + App.exerciseGuide.renderGuideHtml(ex) + ormHtml;
   document.getElementById('info-modal').classList.add('active');
 }
 
