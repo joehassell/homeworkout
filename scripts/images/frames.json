@@ -224,11 +224,11 @@
   "avoid": "bar bouncing off chest, wrists bent back"
  },
  "strength-barbell-clean": {
-  "view": "three-quarter front-side view from slightly above, figure facing to the viewer's right and angled about 30 degrees towards the viewer; the barbell runs left-right across the picture so both plates are clearly visible beside the shoulders",
-  "pose": "Catch position of a clean: a full front squat, hips below knees, feet flat, torso upright. The barbell rests on the front of the shoulders against the throat. Front rack: fingertips under the bar just outside the shoulders, UPPER ARMS LIFTED PARALLEL TO THE FLOOR with elbows pointing straight FORWARD and high in front of the bar. Chest up, head forward.",
+  "view": "front view, camera at chest height; the barbell runs left-right across the picture",
+  "pose": "Catch of a clean at the bottom of a full front squat: hips below knees, knees out over the toes, feet flat, torso upright. Front rack: the bar sits across the front of both shoulders against the throat, fingertips under the bar just outside the shoulders, and BOTH ELBOWS POINT STRAIGHT AT THE CAMERA at shoulder height, so the upper arms are seen end-on (foreshortened) and the elbows appear in front of the chest. No part of the arms hangs down.",
   "equipment": "one Olympic barbell with a round plate on each end",
   "highlight": "glutes, quads, upper back",
-  "avoid": "elbows pointing down, the bar on the upper back behind the neck, the bar held in the hands at chest height, rounded back"
+  "avoid": "elbows pointing down, upper arms vertical, the bar behind the neck, a dumbbell"
  },
  "strength-bear-crawl": {
   "view": "pure side view, figure facing right",
@@ -252,11 +252,12 @@
   "avoid": "pulling on handles, leaning forward, loose belt"
  },
  "strength-bent-over-barbell-row": {
-  "view": "three-quarter front-side view from slightly above, figure facing to the viewer's right and angled about 30 degrees towards the viewer; the barbell runs left-right across the picture so both plates are clearly visible on either side of the body",
-  "pose": "Top of the row. Feet hip-width, knees softly bent. Torso hinged forward to about 40 degrees above horizontal with a long flat back. BOTH hands hold ONE long Olympic barbell with an overhand grip just wider than the thighs; the bar is pulled up to touch the lower ribs. Both elbows bent and driven up and back behind the torso. Head neutral, eyes on the floor a metre ahead.",
+  "view": "pure side view, figure facing right; the barbell is seen end-on so it appears as one round plate at the lower ribs",
+  "pose": "Top of a bent-over barbell row: feet hip-width, knees softly bent, torso hinged forward to about 25 degrees above horizontal, flat back. Both hands overhand on the barbell, pulled up to touch the lower ribs, elbows driven up behind the back. Copy the body position from the stick-figure pose sketch exactly (in the sketch blue = the figure's RIGHT arm and leg, red = the figure's LEFT arm and leg, black = head and spine, a circle near the hands = the barbell seen end-on); ignore the sketch's colours and drawing style.",
   "equipment": "one long Olympic barbell with a round weight plate on each end",
   "highlight": "upper back, lats, rear shoulders, biceps",
-  "avoid": "a dumbbell or kettlebell, one-handed rowing, arms hanging straight, rounded back, standing upright"
+  "avoid": "a dumbbell or kettlebell, one-handed rowing, arms hanging straight, rounded back, standing upright",
+  "pose_ref": "refs/pose/bent-row.jpg"
  },
  "strength-bent-over-row": {
   "view": "pure side view, figure facing right",
@@ -672,11 +673,11 @@
   "avoid": "bending elbows, shrugging shoulders, arching the back"
  },
  "strength-figure-four-stretch": {
-  "view": "three-quarter view from the figure's feet and side, slightly above, figure lying with head to the viewer's left",
-  "pose": "Lying on the back on a mat, head and shoulders down. The bottom leg is bent, thigh pulled towards the chest, shin parallel to the floor. The other leg's ANKLE rests across the bottom leg's thigh just below the knee, with that knee turned out wide to the side, so the two legs form the number 4. Both hands thread behind the bottom thigh, one between the legs, and pull it gently towards the chest.",
+  "view": "view from the figure's feet end of the mat, looking towards the head, camera slightly above",
+  "pose": "Lying on the back on a mat, head and shoulders down at the far end. The left knee is bent and the left thigh is pulled up towards the chest, left shin horizontal. The right ankle is crossed over the left thigh just below the left knee, and the right knee falls OPEN out to the side towards the floor, so the legs form the number 4. Both hands hold behind the left thigh. Nothing points straight up at the ceiling.",
   "equipment": "a thin exercise mat",
   "highlight": "glutes, outer hip",
-  "avoid": "a leg pointing straight up, legs uncrossed, hugging both knees, the crossed knee pointing at the ceiling"
+  "avoid": "any leg pointing straight up, feet on the floor, uncrossed legs, hugging both knees"
  },
  "strength-fire-hydrants": {
   "view": "front view",
@@ -854,11 +855,11 @@
   "avoid": "sitting down fully on the bench, heels sliding off the wedge, leaning forward"
  },
  "strength-heel-taps": {
-  "view": "three-quarter view from the feet end, slightly above, head at the back of the picture",
-  "pose": "Lying on the back on a mat, knees bent at 90 degrees, both feet flat and a little wider than the hips. Head and shoulder blades curled up off the mat. Both arms straight, reaching down along the floor beside the body. The torso bends sideways so the near hand's fingertips touch the OUTSIDE of the near HEEL, down at the floor level beside the foot. The other arm is straight and hovers just off the mat.",
+  "view": "pure side view, figure facing right, camera at mat height, figure lying with head to the viewer's left",
+  "pose": "Lying on the back on a mat, both knees bent and pointing up, both feet flat on the mat. The head and shoulder blades are curled up off the mat, chin tucked. The near arm is straight, reaching down along the floor past the hip so the near fingertips touch the near heel. The torso is crunched slightly sideways towards that heel. The far arm is straight beside the body, just off the mat.",
   "equipment": "a thin exercise mat",
   "highlight": "obliques, stomach",
-  "avoid": "reaching for the knee, hands behind the head, a sit-up, feet off the floor"
+  "avoid": "hands behind the head, reaching to the knees, lying flat with the head down, feet lifted"
  },
  "strength-high-knees": {
   "view": "pure side view, figure facing right",
@@ -875,11 +876,12 @@
   "avoid": "head losing contact with stick, lower back losing contact with stick, bending knees too much"
  },
  "strength-hip-openers-90-90": {
-  "view": "view from the front and above at about 45 degrees down onto the mat",
-  "pose": "Sitting upright on a mat in the 90/90 position. FRONT leg: thigh points straight forward from the hip, knee bent 90 degrees, shin running across in front of the body to the side, outer side of thigh, knee and ankle resting on the mat. BACK leg: thigh points straight out to the SIDE from the hip (at 90 degrees to the front thigh), knee bent 90 degrees, shin pointing backwards, inner side of the knee and ankle on the mat. Both knees form clean right angles, like two Ls. Torso tall over the front shin, fingertips on the mat beside the hips.",
+  "view": "view from directly above, like a floor plan, figure facing the bottom of the picture",
+  "pose": "Sitting tall on the floor in the 90/90 position, both legs bent so the legs make two right angles like a pinwheel. FRONT leg: thigh points straight forward from the hip, knee bent 90 degrees, shin runs across in front of the body parallel to the front edge of the mat, outer side of the leg on the mat. BACK leg: thigh points straight out sideways from the other hip, knee bent 90 degrees, shin points straight backwards, inner side of the leg on the mat. Torso upright, fingertips on the mat beside the hips. Copy the body position from the stick-figure pose sketch exactly (in the sketch blue = the figure's RIGHT arm and leg, red = the figure's LEFT arm and leg, black = head and spine, a circle near the hands = the barbell seen end-on); ignore the sketch's colours and drawing style.",
   "equipment": "a thin exercise mat",
   "highlight": "outer hips, hip fronts",
-  "avoid": "pigeon pose with the back leg straight behind, cross-legged sitting, the front foot tucked into the groin"
+  "avoid": "any straight leg, pigeon pose, cross-legged sitting, the front foot tucked into the groin",
+  "pose_ref": "refs/pose/ninety-ninety.jpg"
  },
  "strength-hip-thrust": {
   "view": "pure side view, figure facing right",
@@ -1302,11 +1304,11 @@
   "avoid": "hips sagging, arms completely locked straight"
  },
  "strength-power-cleans": {
-  "view": "three-quarter front-side view from slightly above, figure facing to the viewer's right and angled about 30 degrees towards the viewer; the barbell runs left-right across the picture so both plates are clearly visible beside the shoulders",
-  "pose": "Catch position of a power clean: a QUARTER squat (thighs well above parallel), hips back, feet flat shoulder-width, torso upright. The barbell rests on the front of the shoulders. Front rack: fingertips under the bar just outside the shoulders, UPPER ARMS LIFTED PARALLEL TO THE FLOOR with both elbows pointing straight FORWARD and high. Chest up, head forward. Standing on a wooden lifting platform.",
+  "view": "front view, camera at chest height; the barbell runs left-right across the picture",
+  "pose": "Catch of a power clean in a QUARTER squat (thighs well above parallel), knees out, feet flat, torso upright, standing on a low wooden lifting platform. Front rack: the bar sits across the front of both shoulders against the throat, fingertips under the bar just outside the shoulders, and BOTH ELBOWS POINT STRAIGHT AT THE CAMERA at shoulder height, so the upper arms are seen end-on (foreshortened) and the elbows appear in front of the chest. No part of the arms hangs down.",
   "equipment": "one Olympic barbell with round plates, a low square lifting platform",
   "highlight": "glutes, hamstrings, upper back",
-  "avoid": "elbows pointing down, a deep squat, the bar behind the neck, the bar held in the hands"
+  "avoid": "elbows pointing down, upper arms vertical, a deep squat, the bar behind the neck, a dumbbell"
  },
  "strength-preacher-curls": {
   "view": "pure side view, figure facing right",
@@ -2051,11 +2053,11 @@
   "avoid": "rounding the back, straight knee locked hard"
  },
  "yoga-hero-pose": {
-  "view": "three-quarter front view from slightly above so the feet and seat are visible",
-  "pose": "Kneeling on a mat with knees together. The two feet point straight back, tops of the feet flat on the mat, and are spread a little wider than the hips, one on each side of the hips. The buttocks sit ON THE MAT in the gap BETWEEN the two feet, not on the heels; the heels are visible beside the outer hips. Torso tall and upright, hands resting on the thighs, head level.",
+  "view": "three-quarter BACK view from above and behind, so the soles of the feet and the seat are clearly visible",
+  "pose": "Kneeling with knees together on a mat. The feet are spread apart, one on each side of the hips, tops of the feet flat on the mat, soles facing up, toes pointing straight back towards the viewer. The buttocks sit flat ON THE MAT in the space between the two feet; each foot lies along the outside of a hip. Torso tall and upright, hands on thighs.",
   "equipment": "a thin exercise mat",
   "highlight": "quadriceps, ankles",
-  "avoid": "sitting on top of the heels, feet together under the buttocks, leaning back"
+  "avoid": "sitting on the heels, feet together under the buttocks, a cushion"
  },
  "yoga-legs-up-the-wall": {
   "view": "pure side view, figure facing right",
@@ -2121,11 +2123,11 @@
   "avoid": "locking knees, holding head up, flat back"
  },
  "yoga-revolved-triangle": {
-  "view": "three-quarter front view, figure's front foot pointing to the viewer's right",
-  "pose": "REVOLVED (twisted) triangle. Feet about a metre apart, front foot to the viewer's right pointing right, back foot turned out 45 degrees. Both legs straight. Hips square. The torso hinges forward over the front leg and TWISTS so the chest faces the viewer: the hand OPPOSITE the front leg (the back-leg-side hand) is placed flat on the mat on the OUTSIDE of the front foot, crossing the body. The other arm reaches straight up to the ceiling. Head looks up at the top hand.",
+  "view": "three-quarter view from the side of the front leg, camera at hip height; the front foot points to the viewer's right",
+  "pose": "Revolved Triangle (Parivrtta Trikonasana). Feet a metre apart, hips square, both legs straight. The torso hinges forward over the front leg until almost parallel to the floor, then TWISTS AWAY from the front leg: the hand of the BACK-leg side reaches across the body and is flat on the mat on the OUTSIDE of the front foot (the side of the foot nearest the camera). The front-leg-side arm reaches straight up to the ceiling. The chest faces away from the front leg. Gaze up at the top hand.",
   "equipment": "a thin exercise mat",
   "highlight": "hamstrings, obliques, spine",
-  "avoid": "ordinary triangle pose with the same-side hand down, a side bend with no twist, bent knees"
+  "avoid": "ordinary Triangle Pose with the front-leg-side hand down, bent knees, no twist"
  },
  "yoga-savasana": {
   "view": "three-quarter view",
@@ -2177,18 +2179,18 @@
   "avoid": "rounding back to straighten leg, hip hiking up, leaning back"
  },
  "yoga-supine-twist": {
-  "view": "view from above and to the side, about 60 degrees down onto the mat, figure's head at the viewer's left",
-  "pose": "Lying on the back on a mat. The bottom leg is straight along the mat. The other knee is bent 90 degrees and has been taken ACROSS the body so that bent knee rests on the mat on the opposite side, beyond the straight leg; the hips are rolled onto their side. The hand on the same side as the straight leg rests on the outside of the crossed knee. The other arm stretches straight out sideways on the mat at shoulder height, palm up. BOTH shoulder blades stay flat on the mat. Head turned to look along the outstretched arm. The spine visibly twists.",
+  "view": "view from directly above the mat at a steep angle, figure's head at the top of the picture",
+  "pose": "Lying on the back. Both arms stretched straight out sideways in a T on the mat, palms down, both shoulders flat on the mat. The left leg is straight down the mat. The right knee is bent 90 degrees and has dropped ACROSS the body to the figure's left, so the right knee rests on the mat to the left of the straight left leg; the pelvis is rolled onto its left side. The head is turned to the figure's right, looking along the right arm, away from the knee. The left hand may rest on top of the right knee instead of being in the T.",
   "equipment": "a thin exercise mat",
   "highlight": "back, outer hip, chest",
-  "avoid": "lying flat with no twist, the knee pointing at the ceiling, shoulders lifted, hugging the knee"
+  "avoid": "the bent knee pointing up at the ceiling, both legs straight, shoulders lifted, lying on the side"
  },
  "yoga-tree-pose": {
   "view": "front view",
-  "pose": "Standing tall on a mat on the straight leg on the viewer's left. The other leg (viewer's right) is bent with the knee turned out to the side; the sole of that foot presses flat against the INNER UPPER THIGH of the standing leg, high up near the groin, clearly well above the knee. Hips level. Hands together in prayer at the centre of the chest. Head facing forward.",
+  "pose": "Standing tall on a mat on the straight leg on the viewer's left. The other leg is bent with its knee turned out to the viewer's right and pointing diagonally down. The sole of the lifted foot presses flat against the INNER CALF of the standing leg, halfway between the ankle and the knee, toes pointing down and slightly off the floor. There is a clear gap between the lifted foot and the standing knee. Hips level. Hands together in prayer at the chest.",
   "equipment": "a thin exercise mat",
   "highlight": "glutes, core, ankles",
-  "avoid": "the foot touching or pressing on the knee, the foot at knee height, the lifted foot on the floor"
+  "avoid": "the foot touching the knee, the foot on the thigh, the foot on the floor"
  },
  "yoga-triangle": {
   "view": "pure side view, figure facing right",
