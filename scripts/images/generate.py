@@ -80,7 +80,8 @@ def main():
     print(f'{len(jobs)} images with {MODEL}, {len(ref_parts)} reference images')
     done = 0
     with cf.ThreadPoolExecutor(workers) as ex:
-        for out, status in ex.map(generate, jobs):
+        for fut in cf.as_completed([ex.submit(generate, j) for j in jobs]):
+            out, status = fut.result()
             done += 1
             if status != 'exists':
                 print(f'[{done}/{len(jobs)}] {os.path.basename(out)} {status}', flush=True)

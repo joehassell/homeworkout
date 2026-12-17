@@ -127,10 +127,10 @@
  },
  "strength-archer-pull-up": {
   "view": "front view",
-  "pose": "The figure is at the top of the movement. The hands grip the chin-up bar with a very wide overhand grip. The body is pulled over to the viewer's left. The arm on the viewer's left is fully bent, with the chin positioned over that hand. The arm on the viewer's right is completely straight, extending along the length of the bar. The torso remains upright. The legs are straight and held together, hanging straight down.",
-  "equipment": "a chin-up bar",
+  "pose": "Figure hangs from a high pull-up bar with a very wide overhand grip, both feet off the floor, legs straight and together. The body is pulled up and shifted towards the viewer's left: chin above the bar beside the viewer's-left hand, that arm deeply bent with the elbow pointing down. The other arm (viewer's right) is almost fully straight, extended sideways along the bar. Torso upright, no swinging.",
+  "equipment": "a high horizontal pull-up bar",
   "highlight": "back, biceps",
-  "avoid": "bending the straight arm, swinging the body"
+  "avoid": "standing on the floor, bar resting on the shoulders, both arms bent equally"
  },
  "strength-arnold-press": {
   "view": "front view",
@@ -280,11 +280,11 @@
   "avoid": "arched lower back, leg lifted higher than hip height, hips rotated"
  },
  "strength-bodyweight-pull-up-iso-hang": {
-  "view": "front view",
-  "pose": "The figure is hanging from a pull-up bar. Both hands grip the bar with an overhand grip, shoulder-width apart. The elbows are fully bent, pulling the body up so the chin is positioned above the bar. The shoulders are pulled down, away from the ears. The legs are hanging straight down, off the floor, and held still. The torso is upright and the head is looking straight ahead.",
-  "equipment": "a pull-up bar",
+  "view": "pure side view, figure facing right",
+  "pose": "Figure holds the top of a pull-up: hanging from a high bar with both hands, palms facing away, chin just above the bar, elbows fully bent and pointing down, shoulders pulled down. Both feet well off the floor, legs straight and together or knees slightly bent with ankles crossed. Body still and vertical.",
+  "equipment": "a high horizontal pull-up bar",
   "highlight": "lats, upper back, biceps",
-  "avoid": "chin dropping below bar, shrugging, swinging legs"
+  "avoid": "feet touching the floor, standing under the bar, chin below the bar"
  },
  "strength-bosu-ball-squat": {
   "view": "front view",
@@ -315,11 +315,11 @@
   "avoid": "crashing onto the box, relaxing on the box, back rounding"
  },
  "strength-box-step-down": {
-  "view": "front view",
-  "pose": "The figure stands on a sturdy box, facing the viewer. The leg on the viewer's left is bent, supporting the body's weight on the box, with the knee tracking directly over the toes. The leg on the viewer's right hangs off the side of the box, straight, with the heel lightly tapping the floor. The hips remain perfectly level, and the torso is slightly pitched forward for balance. The arms are held down by the sides.",
-  "equipment": "a sturdy box or step",
+  "view": "pure side view, figure facing right",
+  "pose": "Figure stands on top of a knee-height box on the leg nearest the viewer, that knee bent about 60 degrees with the knee over the toes and hips pushed slightly back. The other leg hangs straight in front of the box, its heel lowering towards the floor and almost touching it. Arms reach forward for balance, chest up.",
+  "equipment": "a sturdy box about knee height",
   "highlight": "quads, glutes",
-  "avoid": "knee caving inwards, hip dropping on the free side"
+  "avoid": "standing on the floor beside the box, both feet on the box, knee caving in"
  },
  "strength-broad-jumps": {
   "view": "pure side view, figure facing right",
@@ -938,11 +938,11 @@
   "avoid": "leaning to one side, arching off the pad, shrugging"
  },
  "strength-jump-squat": {
-  "view": "front view",
-  "pose": "The figure is suspended mid-air, at the highest point of the jump, in the middle of a 180-degree turn. The body is upright and facing the viewer. The legs are straight but not locked, feet shoulder-width apart and hovering above the floor. Both arms are bent at the elbows and swinging upward to assist the jump. The torso is tall and straight. The head is turned slightly to the side, leading the rotation.",
+  "view": "three-quarter view",
+  "pose": "Figure is in mid-air during a jump, both feet clearly off the floor (about 30 cm gap under the feet), legs nearly straight with toes pointing down. The body is turning: hips and shoulders rotated about 90 degrees partway through a half-turn. Both arms swing up above shoulder height. A soft contact shadow on the floor directly below shows the figure is airborne.",
   "equipment": "none",
   "highlight": "quads, glutes, calves",
-  "avoid": "landing stiff-legged, knees caving in"
+  "avoid": "feet on the floor, standing still, arms at the sides"
  },
  "strength-jumping-jack-seals": {
   "view": "front view",
@@ -1009,10 +1009,10 @@
  },
  "strength-l-sit": {
   "view": "pure side view, figure facing right",
-  "pose": "Figure is suspended in the air, supported by straight arms with hands gripping the edge of a flat bench beside the hips. The shoulders are pushed down away from the ears. The torso is upright and perfectly vertical. Both legs are held straight out in front, parallel to the floor, forming a 90-degree L-shape with the torso. The knees are locked straight and the toes are pointed forward. The head looks straight ahead.",
+  "pose": "Figure is supported on a flat bench only by both hands: hands grip the bench edge beside the hips, arms completely straight and vertical, shoulders pushed down. The buttocks are lifted clearly off the bench, a few centimetres above it. Both legs are straight, together and held out horizontally in front, level with the floor, toes pointed. Torso upright. The body forms an L shape.",
   "equipment": "a flat bench",
   "highlight": "core, hip flexors, triceps",
-  "avoid": "shoulders shrugged, bent arms, legs dropping"
+  "avoid": "buttocks resting on the bench, bent arms, legs drooping to the floor"
  },
  "strength-l-sit-pull-up": {
   "view": "pure side view, figure facing right",
@@ -1197,11 +1197,11 @@
   "avoid": "dropping quickly, feet resting on the box"
  },
  "strength-neutral-grip-pull-ups": {
-  "view": "three-quarter view",
-  "pose": "The figure is at the top of the pull-up. The hands grip the parallel handles of the chin-up bar with palms facing each other. The elbows are bent and pulled down tight to the sides of the ribs. The chest is lifted, and the chin is positioned clearly above the level of the handles. The shoulders are pulled down away from the ears. The legs are straight and held together, hanging straight down. The head looks forward.",
-  "equipment": "a chin-up bar with parallel handles",
+  "view": "pure side view, figure facing right",
+  "pose": "Figure hangs from parallel handles on a high pull-up bar, palms facing each other, at the top of a pull-up: chin just above the handles, elbows fully bent and tucked close to the ribs, chest lifted towards the bar. Both feet hang well off the floor (at least 40 cm of empty space beneath them), knees slightly bent, ankles crossed.",
+  "equipment": "a high pull-up bar with parallel handles",
   "highlight": "lats, upper back, biceps",
-  "avoid": "swinging legs, shrugging shoulders"
+  "avoid": "feet touching the floor, standing under the bar, chin below the bar"
  },
  "strength-nordic-hamstring-curl": {
   "view": "pure side view, figure facing right",
@@ -1435,11 +1435,11 @@
   "avoid": "rounding the back, legs swinging to the side"
  },
  "strength-scissor-kicks": {
-  "view": "three-quarter view",
-  "pose": "The figure lies on their back on a thin exercise mat. The head and shoulders rest flat on the floor. The arms are straight by the sides with hands tucked under the buttocks. Both legs hover a few centimetres off the floor, kept completely straight with the knees locked. The legs are crossed over each other at the ankles, with the RIGHT leg on top of the LEFT leg. The lower back is pressed firmly into the mat.",
+  "view": "pure side view, figure facing right",
+  "pose": "Figure lies on its back on the mat, head and shoulders slightly lifted, arms along the sides with palms down. Both legs are straight and lifted clearly off the floor: the near leg raised to about 45 degrees, the far leg lower at about 20 degrees, so the legs form an open scissor shape. Lower back pressed into the mat, toes pointed.",
   "equipment": "a thin exercise mat",
   "highlight": "lower stomach, inner thighs",
-  "avoid": "lower back arching, legs dropping to the floor"
+  "avoid": "legs resting on the floor, bent knees, both legs at the same height"
  },
  "strength-seated-cable-row": {
   "view": "pure side view, figure facing right",
@@ -1519,11 +1519,11 @@
   "avoid": "leaning towards the bell, arm drifting away from the side, shoulder shrugging up"
  },
  "strength-single-leg-balance": {
-  "view": "front view",
-  "pose": "The figure stands tall, facing the viewer. The leg on the viewer's left is straight with a very slight bend in the knee, bearing all the body weight with the foot flat on the floor. The leg on the viewer's right is bent at the knee, with the foot lifted entirely off the floor. The hips are perfectly level, not dropping on either side. The arms hang relaxed by the sides. The chest is up, and the head looks straight forward at the viewer.",
+  "view": "pure side view, figure facing right",
+  "pose": "Figure stands tall on the leg furthest from the viewer, that knee soft but straight, foot flat. The near leg is lifted in front: thigh raised level with the hip, knee bent 90 degrees, shin hanging vertically, foot clearly off the floor. Arms held out to the sides at shoulder height for balance. Torso upright, eyes forward, hips level.",
   "equipment": "none",
   "highlight": "ankles, feet, side of standing hip",
-  "avoid": "locking the standing knee, hip on the lifted side dropping, gripping hard with toes"
+  "avoid": "both feet on the floor, walking stride, leaning sideways"
  },
  "strength-single-leg-glute-bridge": {
   "view": "pure side view, figure facing right",
@@ -2213,10 +2213,10 @@
  },
  "yoga-warrior-ii": {
   "view": "front view",
-  "pose": "The figure stands on a thin exercise mat facing the viewer. The leg on the viewer's left is bent with the knee directly over the ankle, pointing towards the toes. The leg on the viewer's right is straight with the knee locked, foot turned slightly inward. The torso is upright, shoulders stacked over the hips. Both arms are extended straight out to the sides at shoulder height, parallel to the floor, palms facing down. The head is turned to look over the bent leg's hand on the viewer's left.",
+  "pose": "Very wide stance along the mat, about one leg-length between the feet. The leg on the viewer's LEFT is deeply bent: knee directly above the ankle, shin vertical, thigh almost level with the floor, foot pointing to the viewer's left. The leg on the viewer's RIGHT is completely straight with the knee locked, foot turned in slightly and flat. Pelvis low. Torso upright and facing the viewer, shoulders over hips. Arms straight out to the sides at shoulder height, palms down. Head turned to the viewer's left, looking over the left hand.",
   "equipment": "a thin exercise mat",
   "highlight": "front thigh, inner thigh of the back leg, shoulders",
-  "avoid": "front knee drifting inwards, leaning the torso over the front leg, shoulders creeping up towards the ears"
+  "avoid": "both knees bent like a squat, back leg bent, torso leaning over the front leg"
  },
  "yoga-warrior-iii": {
   "view": "pure side view, figure facing right",
