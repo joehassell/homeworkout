@@ -265,6 +265,12 @@ function doneActionRecord() {
 function _completeProgramDayIfActive() {
   if (!App.state.activeProgramDay || !window.ProgramState) return;
   var pw = App.state.activeProgramDay;
+  // Only the program day's own workout completes it: a workout generated or
+  // loaded since then doesn't, and the stale day is dropped.
+  var fromThisDay = App.state.workout.some(function (w) {
+    return w._programMeta && w._programMeta.week === pw.week && w._programMeta.day === pw.day;
+  });
+  if (!fromThisDay) { App.state.activeProgramDay = null; return; }
   window.ProgramState.completeDay(pw.week, pw.day, App.state.pendingSessionId, App.state.pendingRpe);
   App.state.activeProgramDay = null;
 }

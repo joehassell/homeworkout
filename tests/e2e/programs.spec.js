@@ -209,3 +209,40 @@ test.describe('Program enrollment flow', () => {
     }
   });
 });
+
+test.describe('Program day completion', () => {
+  const programState = {
+    active_program_id: 'prog_first_move_v1', difficulty_track: 'A', current_week: 1, current_day: 1,
+    completed: [], missed: [], paused: null, swaps: {}, amrap_log: [],
+    schedule: { days_of_week: ['Mon', 'Wed', 'Fri'], preferred_time: '07:00' },
+    profile_snapshot: { fitness_level: 'beginner', equipment: ['bodyweight', 'mat'] },
+  };
+  const resolved = { title: 'Day 1', exercises: [{ name: 'Air Squat', sets: 2, reps: 10, rest_sec: 60 }] };
+
+  test('recording the program day\'s own workout completes the day', async ({ page }) => {
+    const app = new App(page);
+    await app.launch({ localStorage: { wk_program_state: programState } });
+    const completed = await page.evaluate((r) => {
+      App.preview.startProgramWorkout(r, { week: 1, day: 1 });
+      App.done.doneActionRecord();
+      return ProgramState.loadState().completed.map(c => [c.week, c.day]);
+    }, resolved);
+    expect(completed).toEqual([[1, 1]]);
+  });
+
+  test('a workout generated after starting a program day does not complete it', async ({ page }) => {
+    const app = new App(page);
+    await app.launch({ localStorage: { wk_program_state: programState } });
+    await page.evaluate((r) => {
+      App.preview.startProgramWorkout(r, { week: 1, day: 1 });
+      App.setupUi.showScreen('setup'); // back out without doing the program day
+    }, resolved);
+    await app.selectType('conditioning');
+    await app.generate();
+    const res = await page.evaluate(() => {
+      App.done.doneActionRecord();
+      return { completed: ProgramState.loadState().completed.length, active: App.state.activeProgramDay };
+    });
+    expect(res).toEqual({ completed: 0, active: null });
+  });
+});
