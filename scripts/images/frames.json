@@ -1771,11 +1771,11 @@
   "avoid": "legs drifting down, pulling with the neck"
  },
  "strength-toes-to-bar": {
-  "view": "pure side view, figure facing right",
-  "pose": "Figure hanging from a chinup bar with an overhand grip. The arms are mostly straight, pulling down slightly on the bar. The torso is tilted backward. The hips are curled up high, and both legs are raised straight up with knees locked, so that the toes are touching the chinup bar between the hands. The head is looking up towards the bar.",
-  "equipment": "a chinup bar",
-  "highlight": "stomach, hip flexors, lats",
-  "avoid": "big swings, bending arms a lot, dropping legs"
+  "view": "three-quarter front view from slightly below; the bar runs left to right across the top of the picture, parallel to the bottom edge",
+  "pose": "Figure hangs from a free-standing pull-up bar, both hands gripping the bar overhand about shoulder-width apart, arms straight. The body faces the viewer. The hips are curled up and both legs are raised together in front of the body, knees almost straight, so the feet come up between the two arms and the toes touch the bar between the hands. The feet do NOT grip or wrap the bar; only the tips of the toes lightly touch it. The torso leans back slightly, head neutral. The body hangs well below the bar, nothing touches the floor.",
+  "equipment": "a free-standing pull-up bar frame with two upright posts, the horizontal bar running left to right",
+  "highlight": "stomach and hip flexors",
+  "avoid": "bar running towards the viewer, feet hooked over or holding the bar like hands, feet on the floor, bent arms"
  },
  "strength-towel-row": {
   "view": "pure side view, figure facing right",
