@@ -32,7 +32,6 @@ function generateWorkout() {
     focus: App.state.focusState,
     goals: App.state.userGoals,
     db: DB,
-    prevWorkout: App.state.workout,
   });
 
   if (App.state.config.type === 'yoga') {

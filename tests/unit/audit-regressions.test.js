@@ -409,3 +409,26 @@ describe('HIIT — push balance', () => {
     });
   }
 });
+
+// ═══════════════════════════════════════════════════
+// Yoga: a too-short session is refused, not the old workout again
+// ═══════════════════════════════════════════════════
+
+describe('Yoga — too-short session', () => {
+  it('a 4 min yoga session is refused and does not keep the previous workout', () => {
+    App.state.selectedEquipment = new Set(['bodyweight', 'mat']);
+    App.state.config = { type: 'hiit', duration: 20, intensity: 'moderate', sets: 1, yogaStyle: 'vinyasa' };
+    App.generatorUi.generateWorkout();
+    assert(App.state.workout.length > 0, 'setup: HIIT workout not generated');
+    App.state.config = { type: 'yoga', duration: 4, intensity: 'moderate', sets: 1, yogaStyle: 'vinyasa', yogaExperience: 'confident' };
+    const res = App.generator.generate({
+      config: App.state.config, equipment: App.state.selectedEquipment, yogaEquipment: new Set(['mat']),
+      profile: { ...window.capability.DEFAULT_PROFILE, height_cm: 175 }, weightKg: 75,
+      settings: { ...window.capability.DEFAULT_EXERCISE_SETTINGS }, focus: { ...App.generator.DEFAULT_FOCUS },
+      goals: [], db: DB, prevWorkout: App.state.workout,
+    });
+    assert(/too short/.test(res.error || ''), `expected a too-short error, got ${res.error}`);
+    App.generatorUi.generateWorkout();
+    assertEqual(App.state.workout.length, 0, 'previous HIIT workout is still shown');
+  });
+});
