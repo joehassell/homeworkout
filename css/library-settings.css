@@ -333,7 +333,9 @@ html.is-native .settings-row.is-native-only { display: flex; }
 .timer-exercise-img.entering { opacity: 0; transform: scale(0.95); }
 .timer-exercise-img.visible { opacity: 1; transform: scale(1); }
 .timer-exercise-img.rest { opacity: 0.3; }
-.info-exercise-img { width: 100%; max-height: 200px; border-radius: 12px; object-fit: cover; margin-bottom: 12px; }
+/* Exercise images are square renders on a #F2F3F5 studio background: show the whole
+   figure in the (i) sheet and let the background fill the sides. */
+.info-exercise-img { width: 100%; height: 240px; border-radius: 12px; object-fit: contain; background: #F2F3F5; margin-bottom: 12px; }
 #history h2, #settings h2, #library h2, #preview h2, #done h2 {
   font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em;
 }
