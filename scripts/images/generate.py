@@ -75,7 +75,15 @@ def main():
     frames = json.load(open(os.path.join(HERE, 'frames.json')))
     os.makedirs(RAW, exist_ok=True)
     ref_parts = refs()
-    jobs = [(s, n, prompt_for(moves[s]['name'], f), ref_parts)
+    def pose_ref(f):
+        # Optional per-move pose reference (any style): only its pose is copied.
+        if not f.get('pose_ref'):
+            return []
+        data = base64.b64encode(open(os.path.join(HERE, f['pose_ref']), 'rb').read()).decode()
+        return [{'text': 'The final image is a POSE reference only: copy its exact body position, '
+                         'but keep the 3D style of the other references.'},
+                {'inline_data': {'mime_type': 'image/jpeg', 'data': data}}]
+    jobs = [(s, n, prompt_for(moves[s]['name'], f), ref_parts + pose_ref(f))
             for s, f in frames.items() if only is None or s in only for n in range(1, variants + 1)]
     print(f'{len(jobs)} images with {MODEL}, {len(ref_parts)} reference images')
     done = 0

@@ -388,6 +388,7 @@
 
   const CENTERING = {
     name: "Centering Breath",
+    image: "yoga-centering-breath.webp",
     sanskrit: "Pranayama",
     cat: "yoga-seated",
     muscles: ["full body"],

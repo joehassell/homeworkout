@@ -11,6 +11,7 @@ require('./harness');
 require('./unit/basics.test.js');
 require('./unit/data-and-features.test.js');
 require('./unit/exercise-guides.test.js');
+require('./unit/exercise-images.test.js');
 require('./unit/workout-quality.test.js');
 require('./unit/audit-regressions.test.js');
 require('./unit/groundflow.test.js');

@@ -35,7 +35,7 @@ describe('Mobility Ground Flow', () => {
   });
 
   it('new moves are groundflow-only, so other types never pick them', () => {
-    const added = DB.filter(e => e.cat === 'flow' || (e.cat === 'animal' && !e.image));
+    const added = DB.filter(e => e.cat === 'flow' || (e.cat === 'animal' && (e.image || '').startsWith('flow-')));
     assert(added.length >= 12, `Only ${added.length} new moves`);
     for (const e of added) {
       assertEqual(e.types.join(','), 'groundflow', `${e.name} types`);

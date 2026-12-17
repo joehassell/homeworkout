@@ -1716,10 +1716,10 @@
  },
  "strength-strict-muscle-up-negative": {
   "view": "pure side view, figure facing right",
-  "pose": "The figure is in the middle of the transition phase, lowering from above the bar. The hands grip the chin-up bar with a false grip, wrists rolled over the top of the bar. The elbows are deeply bent and tucked close to the body. The torso is leaning back slightly over the bar as the body lowers. The legs are straight and held together, pointing down and slightly forward. A box is on the floor below.",
-  "equipment": "a chin-up bar, a plyometric box",
+  "pose": "Figure is ABOVE a high pull-up bar in the top support position of a muscle-up: both hands grip the bar beside the hips, arms nearly straight and locked, the bar touching the front of the hips. Torso upright and leaning slightly forward over the bar, shoulders down. Both legs hang straight below the bar, together, feet well off the floor.",
+  "equipment": "a high horizontal pull-up bar",
   "highlight": "chest, back, arms",
-  "avoid": "dropping quickly, wrists slipping below the bar"
+  "avoid": "standing on the floor or a box, chest below the bar, bent arms"
  },
  "strength-suitcase-carry": {
   "view": "front view",
@@ -1877,10 +1877,10 @@
  },
  "strength-weighted-pull-up": {
   "view": "pure side view, figure facing right",
-  "pose": "The figure is hanging from a high horizontal bar, pulled up to the top position. The hands grip the bar with palms facing away. The chin is lifted completely over the level of the bar. The elbows are bent and pulled down to the sides. The legs hang straight down, and the feet are clamped together, securely holding a dumbbell between the arches of the feet. The body is straight and vertical, with shoulders pulled down away from the ears.",
-  "equipment": "a high horizontal pull-up bar and one dumbbell",
+  "pose": "Figure hangs from a high pull-up bar at the top of a pull-up: hands overhand on the bar, chin just above it, elbows bent and pointing down. A dip belt around the hips holds one dumbbell hanging on a short chain between the thighs. Legs straight together, feet well off the floor with empty space beneath.",
+  "equipment": "a high pull-up bar and one dumbbell hanging from a dip belt",
   "highlight": "lats, upper back, biceps",
-  "avoid": "swinging body, chin below bar, shrugged shoulders"
+  "avoid": "standing on the floor, dumbbell on the floor, bar held at chest height"
  },
  "strength-wide-grip-push-ups": {
   "view": "front view",
@@ -1935,7 +1935,7 @@
   "view": "front view",
   "pose": "Sitting cross-legged on a small cushion on the floor. The spine is tall and straight, with the chest lifted and shoulders relaxed down away from the ears. The leg on the viewer's left is bent and crossed over or under the leg on the viewer's right, which is also bent. Hands rest gently on the knees. The head is neutral, facing straight ahead with eyes closed.",
   "equipment": "a thin exercise mat and a small cushion",
-  "highlight": "full body",
+  "highlight": "nothing: no coral glow anywhere, the whole figure plain",
   "avoid": "slumping, tense shoulders"
  },
  "yoga-chair-pose": {
@@ -2101,10 +2101,10 @@
  },
  "yoga-plow-pose": {
   "view": "pure side view, figure facing right",
-  "pose": "The figure lies on a thin exercise mat with a folded blanket under the shoulders. The back of the head rests on the floor. The hips are lifted high above the shoulders. Both legs are completely straight and extended over the head, with the toes resting on the floor behind the head. Both elbows are bent, with the hands supporting the lower back. The spine is long, and the neck is straight and still, looking up.",
-  "equipment": "a thin exercise mat, a folded blanket",
+  "pose": "Figure lies on its back with shoulders on a folded blanket and the back of the head on the mat. The hips are lifted directly above the shoulders and the torso is vertical. Both legs are straight and together, swung back OVER the head so the toes touch the mat beyond the top of the head. Arms lie flat on the mat behind the back, pointing away from the feet, hands clasped. The body forms an upside-down V.",
+  "equipment": "a thin exercise mat and a folded blanket under the shoulders",
   "highlight": "back, hamstrings",
-  "avoid": "head turned to the side, knees bent to force toes to the floor"
+  "avoid": "feet on the floor in front of the hips like a bridge, bent knees, head turned"
  },
  "yoga-pyramid-pose": {
   "view": "pure side view, figure facing right",
@@ -2131,7 +2131,7 @@
   "view": "three-quarter view",
   "pose": "Lying completely flat on the back. Legs are straight and spaced slightly apart, with the feet falling open naturally to the sides. Arms are resting on the floor by the sides, angled slightly away from the body, with the palms facing up. The head rests neutrally on the floor, facing the ceiling, with eyes closed. The entire body appears heavy, relaxed, and still.",
   "equipment": "a thin exercise mat",
-  "highlight": "full body",
+  "highlight": "nothing: no coral glow anywhere, the whole figure plain",
   "avoid": "fidgeting, tense muscles, bent knees"
  },
  "yoga-seated-forward-fold": {
@@ -2216,7 +2216,8 @@
   "pose": "Very wide stance along the mat, about one leg-length between the feet. The leg on the viewer's LEFT is deeply bent: knee directly above the ankle, shin vertical, thigh almost level with the floor, foot pointing to the viewer's left. The leg on the viewer's RIGHT is completely straight with the knee locked, foot turned in slightly and flat. Pelvis low. Torso upright and facing the viewer, shoulders over hips. Arms straight out to the sides at shoulder height, palms down. Head turned to the viewer's left, looking over the left hand.",
   "equipment": "a thin exercise mat",
   "highlight": "front thigh, inner thigh of the back leg, shoulders",
-  "avoid": "both knees bent like a squat, back leg bent, torso leaning over the front leg"
+  "avoid": "both knees bent like a squat, back leg bent, torso leaning over the front leg",
+  "pose_ref": "refs/pose/warrior-ii.jpg"
  },
  "yoga-warrior-iii": {
   "view": "pure side view, figure facing right",
